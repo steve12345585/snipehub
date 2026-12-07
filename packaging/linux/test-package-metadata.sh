@@ -50,7 +50,8 @@ check_packages() {
 check_packages x86_64 x86_64-unknown-linux-gnu unset 2.35 amd64
 check_packages aarch64 aarch64-unknown-linux-gnu unset 2.35 arm64
 check_packages riscv64 riscv64gc-unknown-linux-gnu 2.39 2.39 riscv64
+check_packages i686 i686-unknown-linux-gnu unset 2.35 i386
 check_packages x86_64 x86_64-unknown-linux-gnu "" 2.35 amd64
 check_packages x86_64 x86_64-unknown-linux-gnu 2.40 2.40 amd64
 
-echo "All 5 glibc metadata cases passed (deb and rpm)."
+echo "All 6 glibc metadata cases passed (deb and rpm)."

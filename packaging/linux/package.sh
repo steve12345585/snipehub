@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Build and package ArtCraft Launcher for Linux (<arch> is x86_64, aarch64 or riscv64):
+# Build and package ArtCraft Launcher for Linux (<arch> is x86_64, aarch64, riscv64 or i686):
 #
 #   $DIST/artcraft-launcher-<version>-linux-<arch>.AppImage  any distro with glibc >= the build host's
 #   $DIST/artcraft-launcher-<version>-linux-<arch>.AppImage.zsync  delta updates (needs zsyncmake)
@@ -15,9 +15,9 @@
 # and sets GLIBC_FLOOR accordingly. Set it for other build baselines too. Optional:
 # desktop-file-validate, appstreamcli, zsyncmake (the zsync package) for the AppImage's .zsync.
 #
-# Cross builds (CI: riscv64, deb/rpm/tar.gz): set CROSS_ARCH (riscv64), CROSS_TARGET (the Rust
-# triple), CROSS_COMPILE (binutils prefix, for strip) and optionally EMULATOR (e.g. qemu-riscv64)
-# to smoke-test the CLI.
+# Cross builds (CI: riscv64 / i686, deb/rpm/tar.gz): set CROSS_ARCH, CROSS_TARGET (the Rust
+# triple), CROSS_COMPILE (binutils prefix, for strip) and optionally EMULATOR (e.g. qemu-riscv64
+# or qemu-i386) to smoke-test the CLI. AppImage is not built for riscv64 or i686.
 set -euo pipefail
 # shellcheck source=../env.sh
 . "$(dirname "${BASH_SOURCE[0]}")/../env.sh"
@@ -52,6 +52,7 @@ done
 
 ARCH="${CROSS_ARCH:-$(uname -m)}"
 case "$ARCH" in
+  i686 | i386) ARCH=i686; DEB_ARCH=i386 ;;
   riscv64) DEB_ARCH=riscv64 ;;
   x86_64) DEB_ARCH=amd64 ;;
   aarch64 | arm64) ARCH=aarch64; DEB_ARCH=arm64 ;;
@@ -115,6 +116,8 @@ if has deb || has rpm; then
   export GLIBC_FLOOR="${GLIBC_FLOOR:-2.35}"
   # nfpm expands env vars in fields like `version` and `arch`, but not in `contents[].src`.
   sed "s|\${STAGE}|$STAGE|g" "$HERE/nfpm.yaml" >"$WORK/nfpm.yaml"
+  # i686 RPMs use the 32-bit soname marker, not ()(64bit).
+  if [ "$ARCH" = i686 ]; then sed -i 's|()(64bit)|()(32bit)|g' "$WORK/nfpm.yaml"; fi
   for fmt in deb rpm; do
     if has "$fmt"; then (cd "$ROOT" && nfpm package -f "$WORK/nfpm.yaml" -p "$fmt" -t "$DIST/$BASENAME.$fmt"); fi
   done
