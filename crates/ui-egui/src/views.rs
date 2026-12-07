@@ -406,7 +406,9 @@ impl LauncherUi {
             if widgets::glyph_button(ui, widgets::Glyph::Close, tl!("Dismiss")).clicked() {
                 self.launcher_update = None;
             }
-            if self.caps.self_update {
+            if cfg!(all(target_os = "linux", target_arch = "x86")) {
+                // i386 ships through apt; no downloadable build to offer.
+            } else if self.caps.self_update {
                 if widgets::button(ui, tl!("Update and restart"), Kind::Primary, 0.0)
                     .on_hover_text(tl!("Downloads the new version, replaces this one and opens it again"))
                     .clicked()

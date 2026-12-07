@@ -179,7 +179,9 @@ impl LauncherUi {
         ui.set_width(480.0f32.min(ui.ctx().content_rect().width() - 80.0));
         let title = fmt(tl!("ArtCraft Launcher {version} is available."), &[("version", &r.version_label())]);
         Self::title(ui, Some(crate::icons::artcraft_mark()), &title, "");
-        let message = if self.caps.self_update {
+        let message = if cfg!(all(target_os = "linux", target_arch = "x86")) {
+            fmt(tl!("You have {current} — this release is 64-bit only. On 32-bit, updates arrive via the OS package channel: run sudo apt update && sudo apt upgrade."), &[("current", env!("CARGO_PKG_VERSION"))])
+        } else if self.caps.self_update {
             tl!("A new version is available. Would you like to relaunch with the updated version?")
         } else {
             tl!("A new version is available. Download it to replace this version?")
@@ -190,7 +192,9 @@ impl LauncherUi {
         ui.horizontal(|ui| {
             widgets::hud_link(ui, tl!("What's new"), &r.html_url);
             ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
-                if self.caps.self_update {
+                if cfg!(all(target_os = "linux", target_arch = "x86")) {
+                    // i386 ships through apt; no downloadable build to offer.
+                } else if self.caps.self_update {
                     if widgets::button(ui, tl!("Update and restart"), Kind::Primary, 0.0)
                         .on_hover_text(tl!("Downloads the new version, replaces this one and opens it again"))
                         .clicked()
