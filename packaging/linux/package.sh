@@ -114,6 +114,7 @@ if has deb || has rpm; then
   export NFPM_ARCH="$DEB_ARCH"
   # Match the build runner: Ubuntu 22.04 normally, Ubuntu 24.04 for RISC-V in CI.
   export GLIBC_FLOOR="${GLIBC_FLOOR:-2.35}"
+  export DEBREV="${DEBREV:-1}"
   # nfpm expands env vars in fields like `version` and `arch`, but not in `contents[].src`.
   sed "s|\${STAGE}|$STAGE|g" "$HERE/nfpm.yaml" >"$WORK/nfpm.yaml"
   # i686 RPMs use the 32-bit soname marker, not ()(64bit).
