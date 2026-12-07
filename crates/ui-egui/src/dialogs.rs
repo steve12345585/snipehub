@@ -182,9 +182,9 @@ impl LauncherUi {
         let message = if cfg!(all(target_os = "linux", target_arch = "x86")) {
             fmt(tl!("You have {current} — this release is 64-bit only. On 32-bit, updates arrive via the OS package channel: run sudo apt update && sudo apt upgrade."), &[("current", env!("CARGO_PKG_VERSION"))])
         } else if self.caps.self_update {
-            tl!("A new version is available. Would you like to relaunch with the updated version?")
+            tl!("A new version is available. Would you like to relaunch with the updated version?").to_string()
         } else {
-            tl!("A new version is available. Download it to replace this version?")
+            tl!("A new version is available. Download it to replace this version?").to_string()
         };
         ui.label(RichText::new(message).color(t.muted));
         ui.add_space(14.0);
