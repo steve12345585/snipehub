@@ -1,6 +1,10 @@
-# Notices come only from a signed file on getartcraft.com
+# Notices come only from a signed website/catalog file
 
-Announcements and alerts are text that every launcher puts on the user's screen, an alert in a dialog they must acknowledge, so the launcher shows them only from `launcher-announcements.toml` on getartcraft.com, signed with the same Ed25519 key as the hosted catalog and checked against the key built into the launcher. The storyteller release feed's `important_notices`, which the launcher read before, carried them unsigned behind HTTPS alone, and its app renames are no longer turned into announcements; renames are announced in the signed file when wanted.
+> Downstream update: SnipeHub applies the same decision, but the live file is the signed downstream
+> `published/launcher-announcements.toml` in `steve12345585/snipehub-assets`, not a file hosted by
+> getartcraft.com. The original upstream host name below is retained as historical context.
+
+Announcements and alerts are text that every launcher puts on the user's screen, an alert in a dialog they must acknowledge, so the launcher shows them only from `launcher-announcements.toml` on the pinned catalog host, signed with the same Ed25519 key as the hosted catalog and checked against the key built into the launcher. The storyteller release feed's `important_notices`, which the launcher read before, carried them unsigned behind HTTPS alone, and its app renames are no longer turned into announcements; renames are announced in the signed file when wanted.
 
 ## Considered options
 

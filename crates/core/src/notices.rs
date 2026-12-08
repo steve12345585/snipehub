@@ -1,5 +1,5 @@
-//! Announcements and alerts: ArtCraft's messages to every launcher, read only from a file on
-//! getartcraft.com signed with the hosted catalog's key (docs/adr/0002). Nothing unsigned is
+//! Announcements and alerts: SnipeHub's messages to every launcher, read only from a signed
+//! downstream file with the hosted catalog's key (docs/adr/0002). Nothing unsigned is
 //! ever shown as a notice.
 //!
 //! The signature proves who wrote the file, not when: a notice's signed `expires` bounds how long
@@ -13,8 +13,9 @@ use crate::hosted_catalog::{check_signature, pinned_key};
 use crate::release::{safe_web_link, truncate};
 use crate::time::parse_rfc3339;
 
-pub const NOTICES_URL: &str = "https://getartcraft.com/launcher-announcements.toml";
-pub const NOTICES_SIGNATURE_URL: &str = "https://getartcraft.com/launcher-announcements.toml.sig";
+pub const NOTICES_URL: &str = "https://raw.githubusercontent.com/steve12345585/snipehub-assets/main/published/launcher-announcements.toml";
+pub const NOTICES_SIGNATURE_URL: &str =
+    "https://raw.githubusercontent.com/steve12345585/snipehub-assets/main/published/launcher-announcements.toml.sig";
 pub const MAX_NOTICES_BYTES: usize = 64 << 10;
 /// Of each kind; further rows are ignored.
 const MAX_NOTICES: usize = 20;

@@ -11,8 +11,8 @@ use ed25519_dalek::{Signature, VerifyingKey, pkcs8::DecodePublicKey};
 use serde::Deserialize;
 use sha2::{Digest as _, Sha256};
 
-const CATALOG_URL: &str = "https://getartcraft.com/launcher-catalog.toml";
-const SIGNATURE_URL: &str = "https://getartcraft.com/launcher-catalog.toml.sig";
+const CATALOG_URL: &str = "https://raw.githubusercontent.com/steve12345585/snipehub-assets/main/published/launcher-catalog.toml";
+const SIGNATURE_URL: &str = "https://raw.githubusercontent.com/steve12345585/snipehub-assets/main/published/launcher-catalog.toml.sig";
 const PUBLIC_KEY_PEM: &str = include_str!("assets/launcher-catalog-public-key.pem");
 const MAX_CATALOG_BYTES: usize = 1 << 20;
 const MAX_SIGNATURE_BYTES: usize = 128;
@@ -231,8 +231,19 @@ fn load_verified_catalog(agent: &ureq::Agent, cache: &Path, key: &VerifyingKey) 
         && !override_dir.trim().is_empty()
     {
         let dir = PathBuf::from(override_dir);
-        let toml = fs::read(dir.join("launcher-catalog.toml"))?;
-        let sig = fs::read(dir.join("launcher-catalog.toml.sig"))?;
+        let candidates = [
+            (dir.join("launcher-catalog.toml"), dir.join("launcher-catalog.toml.sig")),
+            (dir.join("published").join("launcher-catalog.toml"), dir.join("published").join("launcher-catalog.toml.sig")),
+            (dir.join("catalog.toml"), dir.join("catalog.toml.sig")),
+        ];
+        let mut pair = None;
+        for (toml_path, sig_path) in candidates {
+            if let (Ok(toml), Ok(sig)) = (fs::read(toml_path), fs::read(sig_path)) {
+                pair = Some((toml, sig));
+                break;
+            }
+        }
+        let (toml, sig) = pair.ok_or("SNIPE_HUB_CATALOG_DIR has no readable signed catalog pair")?;
         verify_signature(&toml, &sig, key)?;
         return Ok((toml, sig));
     }
@@ -281,11 +292,15 @@ fn load_verified_icon(agent: &ureq::Agent, cache: &Path, app: &App) -> Result<Ve
     if let Ok(override_dir) = env::var("SNIPE_HUB_CATALOG_DIR")
         && !override_dir.trim().is_empty()
     {
-        let candidate = PathBuf::from(override_dir).join("launcher-app-icons").join(format!("{}-{}.png", app.id, app.icon_sha256));
-        if let Ok(bytes) = fs::read(&candidate)
-            && sha256_hex(&bytes) == app.icon_sha256
-        {
-            return Ok(bytes);
+        let override_dir = PathBuf::from(override_dir);
+        let file_name = format!("{}-{}.png", app.id, app.icon_sha256);
+        for directory in ["app-icons", "launcher-app-icons"] {
+            let candidate = override_dir.join(directory).join(&file_name);
+            if let Ok(bytes) = fs::read(&candidate)
+                && sha256_hex(&bytes) == app.icon_sha256
+            {
+                return Ok(bytes);
+            }
         }
     }
 

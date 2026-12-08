@@ -28,9 +28,9 @@ fn setup() -> (tempfile::TempDir, NativeBackend, Requests) {
 }
 fn assert_catalog_only(requests: &Requests, label: &str) {
     let requests = requests.lock().unwrap();
-    assert!(!requests.is_empty(), "{label} should ask ArtCraft");
+    assert!(!requests.is_empty(), "{label} should ask the signed catalog host");
     assert!(requests.iter().all(|url| matches!(url.as_str(), CATALOG_URL | SIGNATURE_URL)), "{label}: {requests:?}");
-    println!("{label}: getartcraft.com={}, api.github.com=0, github.com=0, payloads=0", requests.len());
+    println!("{label}: catalog-host={}, api.github.com=0, github.com=0, payloads=0", requests.len());
 }
 #[test]
 fn cold_warm_manual_scheduled_and_failed_catalog_refresh_never_contact_github() {
@@ -57,15 +57,7 @@ fn cold_warm_manual_scheduled_and_failed_catalog_refresh_never_contact_github() 
     backend.shared.events.lock().unwrap().clear();
     backend.replay_cache();
     assert!(requests.lock().unwrap().is_empty(), "warm cache is rendered before any network work");
-    assert!(
-        backend
-            .shared
-            .events
-            .lock()
-            .unwrap()
-            .iter()
-            .any(|event| matches!(event, Event::Latest { latest: LatestRelease::Found(_), from: Origin::ArtCraftApi, .. }))
-    );
+    assert!(!backend.shared.events.lock().unwrap().iter().any(|event| matches!(event, Event::Latest { from: Origin::ArtCraftApi, .. })));
     *backend.shared.nightly_state.lock().unwrap() = nightly_lookup::State::load(&backend.paths);
     *backend.shared.feed_throttle.lock().unwrap() = FeedThrottle::new();
     backend.check(false);
@@ -153,7 +145,7 @@ fn install_verifies_only_the_exact_selected_build_before_requesting_its_payload(
             .iter()
             .any(|event| matches!(event, Event::NightlyJobFinished { operation: NightlyOperation::Install, result: Err(why), .. } if why.contains("intercepted")))
     );
-    println!("selected install: getartcraft.com=0, api.github.com=0, github.com=2 (selected descriptor + selected payload), other apps=0");
+    println!("selected install: catalog-host=0, api.github.com=0, github.com=2 (selected descriptor + selected payload), other apps=0");
 }
 #[cfg(any(target_os = "linux", target_os = "macos", target_os = "windows"))] // A Nightly install plan is staged only there.
 #[test]

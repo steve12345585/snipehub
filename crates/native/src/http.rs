@@ -3,6 +3,7 @@
 use std::io::{Read, Write};
 use std::path::Path;
 
+use snipe_hub_core::hosted_catalog::CATALOG_RESOURCE_PREFIX;
 use snipe_hub_core::protocol::{CANCELLED, PAUSED};
 use std::time::Duration;
 
@@ -37,7 +38,7 @@ pub enum Fetched {
 #[derive(Clone)]
 pub struct Http {
     small: ureq::Agent,
-    /// ArtCraft's release feed: a short timeout, so a slow server never holds up a check.
+    /// The signed catalog feed: a short timeout, so a slow server never holds up a check.
     feed: ureq::Agent,
     no_redirect: ureq::Agent,
     download: ureq::Agent,
@@ -536,7 +537,7 @@ impl Http {
         Self::get_bytes_with(&self.no_redirect, url, MAX_RESPONSE_BYTES).map_err(|error| error.why)
     }
 
-    /// Catalog resources remain on the pinned HTTPS website; redirect responses are refused.
+    /// Catalog resources remain on the pinned HTTPS catalog host; redirect responses are refused.
     pub fn get_catalog_bytes(&self, url: &str, max: usize) -> Result<Option<Vec<u8>>, String> {
         self.get_catalog_feed_bytes(url, max).map_err(|e| e.why)
     }
@@ -547,8 +548,8 @@ impl Http {
             transport.requests.lock().unwrap_or_else(std::sync::PoisonError::into_inner).push(url.into());
             return (transport.get)(url, max);
         }
-        if !url.starts_with("https://getartcraft.com/") {
-            return Err(FeedError::failed("catalog resources must use the pinned HTTPS website"));
+        if !url.starts_with(CATALOG_RESOURCE_PREFIX) {
+            return Err(FeedError::failed("catalog resources must use the pinned HTTPS catalog host"));
         }
         Self::get_bytes_with(&self.no_redirect, url, max)
     }

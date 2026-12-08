@@ -47,14 +47,18 @@ Packaging facts the code relies on:
 
 ## Signed catalog at build and runtime
 
-For an offline or reproducible build, set `SNIPE_HUB_CATALOG_DIR` to a pinned snapshot containing
-`launcher-catalog.toml`, its detached `.sig`, and the `launcher-app-icons/<id>-<sha256>.png`
-files. The build verifies the signature and icon digests. The default network build uses a
-verified cache under the Cargo target directory (or `SNIPE_HUB_CATALOG_CACHE_DIR`).
-Windows packaging consumes the verified icons emitted by that exact build, without a second
-network fetch. With `-SkipBuild`, pass `-CatalogOutputDir` if multiple core build outputs exist.
+For an offline or reproducible build, set `SNIPE_HUB_CATALOG_DIR` to a pinned downstream
+`snipehub-assets` checkout. The build accepts either `published/launcher-catalog.toml` with its
+detached `.sig` or a root-level signed `launcher-catalog.toml` pair, and reads content-addressed
+icons from `app-icons/` (with the older `launcher-app-icons/` layout still accepted for pinned
+snapshots). The build verifies the signature and icon digests. The default network build uses a
+verified cache under the Cargo target directory (or `SNIPE_HUB_CATALOG_CACHE_DIR`). Windows
+packaging consumes the verified icons emitted by that exact build, without a second network fetch.
+With `-SkipBuild`, pass `-CatalogOutputDir` if multiple core build outputs exist.
 
-The signed release catalog supplies stable release and Nightly discovery information. Automated
-Nightly installation/update checks intentionally still use the GitHub Nightly verifier, which
-validates the platform-specific descriptor and checksums and retains the existing scheduling
-and rollback protections. A signed discovery entry alone is not permission to install a Nightly.
+The first downstream trust-root milestone signs catalog metadata, icons, screenshots and notices,
+but does not yet reproduce upstream's static release-metadata enrichment. Apps and channels without
+signed release tables continue to use the approved GitHub release source. Automated Nightly
+installation/update checks intentionally still use the GitHub Nightly verifier, which validates the
+platform-specific descriptor and checksums and retains the existing scheduling and rollback
+protections. A signed discovery entry alone is not permission to install a Nightly.

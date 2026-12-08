@@ -129,20 +129,41 @@ mod tests {
         std::fs::write(&saved, png).unwrap();
 
         let mut net = true;
-        let hit = fetch_cached_icon(None, &cache, "catalog-nightly-icon", "https://getartcraft.com/unused.png", &digest, &mut net);
+        let hit = fetch_cached_icon(
+            None,
+            &cache,
+            "catalog-nightly-icon",
+            "https://raw.githubusercontent.com/steve12345585/snipehub-assets/unused.png",
+            &digest,
+            &mut net,
+        );
         assert_eq!(hit.as_deref(), Some(png));
 
         std::fs::write(&saved, b"not a png").unwrap();
-        let miss = fetch_cached_icon(None, &cache, "catalog-nightly-icon", "https://getartcraft.com/unused.png", &digest, &mut net);
+        let miss = fetch_cached_icon(
+            None,
+            &cache,
+            "catalog-nightly-icon",
+            "https://raw.githubusercontent.com/steve12345585/snipehub-assets/unused.png",
+            &digest,
+            &mut net,
+        );
         assert!(miss.is_none());
 
         net = false;
-        let offline = fetch_cached_icon(None, &cache, "catalog-nightly-icon", "https://getartcraft.com/unused.png", &digest, &mut net);
+        let offline = fetch_cached_icon(
+            None,
+            &cache,
+            "catalog-nightly-icon",
+            "https://raw.githubusercontent.com/steve12345585/snipehub-assets/unused.png",
+            &digest,
+            &mut net,
+        );
         assert!(offline.is_none());
     }
 
     #[test]
-    #[ignore = "requires the live signed catalog at getartcraft.com"]
+    #[ignore = "requires the live signed downstream catalog"]
     fn live_catalog_is_verified_cached_and_activated() {
         let dir = tempfile::tempdir().unwrap();
         let paths = Paths::under(dir.path());

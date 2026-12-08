@@ -4513,7 +4513,7 @@ mod tests {
             _ => panic!("unexpected URL {url}"),
         })
         .unwrap();
-        assert!(!feed.apps.is_empty());
+        assert!(feed.channel_aware);
         let dir = tempfile::tempdir().unwrap();
         let paths = Paths::under(dir.path());
         crate::paths::write_atomic(&paths.feed_cache(), &serde_json::to_vec(&saved).unwrap()).unwrap();

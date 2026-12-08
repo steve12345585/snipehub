@@ -103,11 +103,10 @@ licensed like those apps. Refresh them from the source path, never redraw them.
 
 ## Hosted catalog verification
 
-| Path                                                 | Title                                     | Author        | Source                                               | License           |
-| ---------------------------------------------------- | ----------------------------------------- | ------------- | ---------------------------------------------------- | ----------------- |
-| `crates/core/assets/launcher-catalog-public-key.pem` | Launcher catalog Ed25519 verification key | ArtCraft Team | Maintainer-supplied website catalog signing keypair  | MIT OR Apache-2.0 |
-| `crates/core/catalog.toml`                           | Bundled launcher catalog                  | ArtCraft Team | `storytold/artcraft-services` PR #205                | MIT OR Apache-2.0 |
-| `crates/core/tests/fixtures/hosted-catalog.toml.sig` | Detached catalog signature test fixture   | ArtCraft Team | Signature of the bundled catalog with its pinned key | MIT OR Apache-2.0 |
+| Path | Title | Author | Source | License |
+|---|---|---|---|---|
+| `crates/core/assets/launcher-catalog-public-key.pem` | Downstream launcher catalog Ed25519 verification key | Snipe Group Limited | Generated for the `steve12345585/snipehub-assets` signing trust root; public part only | LicenseRef-Public-Domain |
+| Build-time embedded launcher catalog data | Upstream launcher application metadata and descriptions | ArtCraft Team and the application contributors | `storytold/craft-launcher-assets`, mirrored downstream in `steve12345585/snipehub-assets` and embedded only after Ed25519 verification | MIT OR Apache-2.0 |
 
 ## Linux release signing key
 

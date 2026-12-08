@@ -1,10 +1,12 @@
-//! The release feed from the signed website catalog:
-//! `GET https://getartcraft.com/launcher-catalog.toml` and `.sig`.
+//! The release feed from the signed downstream catalog:
+//! `GET https://raw.githubusercontent.com/steve12345585/snipehub-assets/main/published/launcher-catalog.toml` and `.sig`.
 //!
-//! The website build statically generates each app's stable, prerelease, and nightly release
-//! metadata into `launcher-catalog.toml` and signs it with the pinned Ed25519 key, so the
-//! launcher doesn't have to poll GitHub (which allows 60 unauthenticated requests an hour).
-//! GitHub stays the fallback: for apps or channels the catalog doesn't list, entries older than
+//! The downstream catalog build may statically generate each app's stable, prerelease, and nightly
+//! release metadata into `launcher-catalog.toml` and sign it with the pinned Ed25519 key, so the
+//! launcher doesn't have to poll GitHub (which allows 60 unauthenticated requests an hour). During
+//! the first downstream trust-root milestone the signed catalog carries metadata only, so GitHub is
+//! still the usual release source. GitHub remains the fallback: for apps or channels the catalog
+//! doesn't list, entries older than
 //! [`MAX_AGE`], or when the catalog doesn't answer or fails signature verification.
 //!
 //! A developer can still serve a JSON feed and builds from their own machine instead (see

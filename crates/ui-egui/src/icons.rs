@@ -158,7 +158,7 @@ fn nightly_icon_revision(id: &str) -> &'static str {
 }
 
 /// Deep-background nightly artwork: prefers the signed hosted catalog's nightly icon from
-/// `getartcraft.com/launcher-nightly-icons/`, falling back to bundled artwork for offline use.
+/// the downstream catalog assets repository, falling back to bundled artwork for offline use.
 /// Community or future unknown brands retain their supplied artwork, never a runtime tint.
 fn nightly_app(id: &str) -> Option<ImageSource<'static>> {
     if let Some(png) = snipe_hub_core::hosted_catalog::nightly_icon(id) {

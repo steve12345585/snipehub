@@ -1,4 +1,4 @@
-//! The signed notices file from getartcraft.com: fetched at launch and at most every
+//! The signed downstream notices file: fetched at launch and at most every
 //! [`REFRESH`] after. The latest verified copy is kept in memory and on disk, and verified again,
 //! with its dates read afresh, every time it is served.
 use std::path::{Path, PathBuf};
