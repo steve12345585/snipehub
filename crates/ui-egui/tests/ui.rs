@@ -5270,9 +5270,9 @@ fn saved_filters_are_migrated_on_ui_construction() {
 /// three widths that matter visually.
 fn assert_header_at_width(h: &mut Harness<'_, Option<LauncherUi>>, bar: snipe_hub_ui_egui::TitleBar, theme: egui::Theme, width: f32) {
     let brand = h
-        .get_all_by_role_and_label(egui::accesskit::Role::Button, "ArtCraft")
+        .get_all_by_role_and_label(egui::accesskit::Role::Button, "SnipeHub")
         .find(|n| n.rect().top() <= 20.0)
-        .expect("header ArtCraft home button")
+        .expect("header SnipeHub home button")
         .rect();
     assert!((brand.height() - 62.0).abs() <= 1.0, "{bar:?} {width}: brand height {brand:?}");
     let header_bottom = brand.bottom();
@@ -7250,7 +7250,7 @@ fn at_scroll_zero_the_first_row_starts_whole_below_the_toolbar() {
                 let (mut h, _) = harness_at(view, egui::Theme::Dark, true, scale);
                 h.set_size(egui::vec2(1600.0, 900.0));
                 h.run_steps(8);
-                // "ArtCraft" also names the header's wordmark: take the tab on the All apps row.
+                // Take the origin tab on the All apps row, not any other control with the same label.
                 let row = h.get_by_label("All apps").rect().center().y;
                 h.query_all_by_label(tab).find(|n| (n.rect().center().y - row).abs() < 2.0).expect("the origin tab").click();
                 h.run_steps(8);
@@ -7293,7 +7293,7 @@ fn redesigned_header_adapts_below_1200_px_and_moves_search_when_narrow() {
         assert!(h.query_by_label("SnipeCreate family").is_none(), "{width}: legacy 48px header must stay retired");
         assert!(h.query_by_label("Show apps as a table").is_none(), "{width}: legacy view toggle must stay retired");
         let brand = h
-            .get_all_by_role_and_label(egui::accesskit::Role::Button, "ArtCraft")
+            .get_all_by_role_and_label(egui::accesskit::Role::Button, "SnipeHub")
             .find(|n| n.rect().top() <= 20.0)
             .expect("header brand button")
             .rect();

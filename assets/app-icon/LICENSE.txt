@@ -1,9 +1,9 @@
 SnipeHub app icon and wordmark files (every file in this directory)
 
-These files are derived from the Snipe logomark supplied in the SnipeOS branding export
-(`snipe-logomark-1024.png`, provenance catalogued in the downstream SOURCE_MANIFEST.tsv).
-They are Snipe Group Limited brand assets. They are NOT open source and are NOT covered by the
-MIT OR Apache-2.0 licence that applies to the upstream codebase.
+These files are derived from the supplied SnipeHub brand artwork (`SNIPEHUB-icon.png` and
+`SNIPEhUB-WORD.png`, with matching PSD source files) in the owner's logo-assets export. They are
+Snipe Group Limited brand assets. They are NOT open source and are NOT covered by the MIT OR
+Apache-2.0 licence that applies to the upstream codebase.
 
 They may be used to identify SnipeHub and the SnipeCreate suite. They must not be redrawn,
 recoloured, cropped or presented as ArtCraft assets. This downstream replacement exists so

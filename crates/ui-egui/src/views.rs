@@ -233,7 +233,7 @@ impl LauncherUi {
         let choices = header_page_choices(nightly_visible, self.flags.extensions);
         let tab_sizes = header_page_sizes(&choices, nightly_visible, wide_desktop);
         let tabs_w = header_pages_width(ui, &choices, &tab_sizes);
-        let logo_h = 22.0;
+        let logo_h = 34.0;
         let logo = vec2(logo_h * crate::icons::SNIPE_HUB_LOGO_ASPECT, logo_h);
         let side_pad = if bar == TitleBar::MacOs {
             8.0
@@ -283,7 +283,7 @@ impl LauncherUi {
                 rect
             };
             let home = ui.interact(cell, ui.scope_id().with("brand-home"), Sense::click());
-            home.widget_info(|| egui::WidgetInfo::labeled(egui::Role::Button, true, tl!("ArtCraft")));
+            home.widget_info(|| egui::WidgetInfo::labeled(egui::Role::Button, true, tl!("SnipeHub")));
             if home.has_focus() {
                 widgets::paint_focus_ring(ui, logo_rect.expand(4.0), &t);
             }

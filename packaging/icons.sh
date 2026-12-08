@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Regenerate the SnipeHub app and tray icons from the downstream SVG wrapper in assets/app-icon/.
-# The wrapper embeds the supplied Snipe logomark PNG without redrawing it.
+# The wrapper embeds the supplied SNIPEHUB icon PNG without redrawing it.
 #
 # Needs: resvg (brew install resvg / cargo install resvg). The .ico and .icns are packed by
 # `cargo xtask ico` / `cargo xtask icns`, so this runs on any OS. The outputs are committed, so

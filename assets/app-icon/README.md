@@ -1,8 +1,8 @@
 # SnipeHub app icon
 
-The SnipeHub icon is derived from the Snipe logomark supplied in the SnipeOS branding export
-(`snipe-logomark-1024.png`). The export's `SOURCE_MANIFEST.tsv` records the downstream asset
-provenance. These are Snipe Group Limited brand assets, not upstream ArtCraft marks.
+The SnipeHub icon and wordmark are derived from the supplied SnipeHub artwork in the owner's
+brand export: `Craft/SNIPEHUB-icon.png` and `Craft/SNIPEhUB-WORD.png` (with matching PSD source
+files beside them). These are Snipe Group Limited brand assets, not upstream ArtCraft marks.
 
 The scalable SVG files currently embed the PNG artwork as a raster image. That is deliberate for
 this proof: it preserves the supplied downstream artwork exactly instead of tracing or redrawing it.
@@ -10,8 +10,9 @@ A dedicated vector SnipeHub mark can replace them later without changing the pac
 
 ## Files
 
-- `snipe-hub.svg`: scalable icon wrapper; also copied into the hicolor scalable icon slot.
+- `snipe-hub.svg`: scalable icon wrapper embedding the supplied raster icon; also copied into the hicolor scalable icon slot.
 - `snipe-hub-1024.png`: 1024 px render used by macOS packaging.
+- `snipe-hub-wordmark.svg`: scalable wordmark wrapper embedding the supplied raster wordmark.
 - `snipe-hub-wordmark-light.png`, `snipe-hub-wordmark-dark.png`: header wordmark artwork.
 - `snipe-hub.icns`: macOS bundle icon (`CFBundleIconFile`).
 - `snipe-hub.ico`: Windows icon, embedded in the `.exe` by `apps/snipe-hub/build.rs` and used

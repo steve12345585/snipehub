@@ -131,7 +131,7 @@
         <Control Id="DesktopShortcut" Type="CheckBox" X="20" Y="186" Width="330" Height="17" Property="INSTALLDESKTOPSHORTCUT" CheckBoxValue="1" Text="!(loc.SnipeHubDesktopShortcut)" />
       </Dialog>
     </UI>
-    <!-- Our own art, drawn by package.ps1 from the SnipeHub logomark and the catalog app icons. -->
+    <!-- Our own art, drawn by package.ps1 from the SnipeHub icon and the catalog app icons. -->
     <WixVariable Id="WixUIBannerBmp" Value="$(var.BannerBmp)" />
     <WixVariable Id="WixUIDialogBmp" Value="$(var.DialogBmp)" />
 

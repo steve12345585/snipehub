@@ -66,8 +66,8 @@ fn desaturate(pixels: &mut [u8]) {
     }
 }
 
-/// The downstream SnipeHub wordmark. The same green artwork is legible on light and dark
-/// surfaces; separate assets keep the call site's theme-aware shape while allowing later refinement.
+/// The downstream SnipeHub wordmark. The supplied transparent artwork is legible on light and
+/// dark surfaces; separate assets keep the call site's theme-aware shape while allowing later refinement.
 pub fn snipe_hub_logo(dark_background: bool) -> ImageSource<'static> {
     if dark_background {
         egui::include_image!("../../../assets/app-icon/snipe-hub-wordmark-dark.png")
@@ -77,7 +77,7 @@ pub fn snipe_hub_logo(dark_background: bool) -> ImageSource<'static> {
 }
 
 /// The generated SnipeHub wordmark's width / height.
-pub const SNIPE_HUB_LOGO_ASPECT: f32 = 604.0 / 128.0;
+pub const SNIPE_HUB_LOGO_ASPECT: f32 = 825.0 / 244.0;
 
 /// A social service's logo (Simple Icons, white, for tinting), by its name in `catalog::SOCIAL`.
 pub fn social(service: &str) -> Option<ImageSource<'static>> {
@@ -148,7 +148,7 @@ pub(crate) fn platform(name: &str) -> Option<ImageSource<'static>> {
     })
 }
 
-/// The downstream SnipeHub logomark used as the launcher's own brand mark.
+/// The downstream SnipeHub icon used as the launcher's own brand mark.
 pub fn snipe_hub_mark() -> ImageSource<'static> {
     egui::include_image!("../../../assets/app-icon/snipe-hub.svg")
 }

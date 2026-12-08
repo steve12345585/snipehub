@@ -822,34 +822,34 @@
     },
     "snipe-hub": {
       "output": "snipe-hub.png",
-      "output_sha256": "0c23f3a4ef57f7539343317e89ede103036b54ac6d519d6620717c4cb0a6bbdf",
+      "output_sha256": "17259e7da490bbb368c95c5b2e9bfcc9e73f0b5b927983b111a89fd93836a559",
       "repository": "steve12345585/snipe-hub",
       "source_head": "snipe/hub-i686 working tree",
       "sources": [
         {
           "path": "assets/app-icon/snipe-hub.svg",
           "snapshot": "assets/app-icon/snipe-hub.svg",
-          "sha256": "5137ddf0f7413426d781b63febbc91c80507393f7bcd2091035834c5c8f95189"
+          "sha256": "11ebd33a5e286687f78959105691e2d66a78c46b0ab3fab38ea4079a63bd234e"
         },
         {
           "path": "assets/app-icon/snipe-hub-1024.png",
           "snapshot": "assets/app-icon/snipe-hub-1024.png",
-          "sha256": "b9c026f1565f59e1c0f9381b3d9be22fdf9639f108453e6ec959a0500637157c"
+          "sha256": "caad2b4bc73719ae5932c749d203b9a2b1aac065164dbcef0c553021fa11fe63"
         },
         {
           "path": "assets/app-icon/LICENSE.txt",
           "snapshot": "assets/app-icon/LICENSE.txt",
-          "sha256": "598cefb190ce5f104851804909c0098dddf1ae5ace7ea68575aceb722395e666"
+          "sha256": "dde4eaf3bb8a1f2ceb2cb615f02cbf44e126fcbdddbd002583bf87b2359b9c24"
         },
         {
           "path": "assets/app-icon/README.md",
           "snapshot": "assets/app-icon/README.md",
-          "sha256": "6ce2a9434a90eb7668d384995316f04eca0bfb41c287c3f990be30f2745e5456"
+          "sha256": "94b7397862ea0c65a0e9a51051300ef968b510518f0cdc1773de5d32dd3d099a"
         }
       ],
       "background_original": null,
       "background_deep": "#1c243c",
-      "transform": "Downstream SnipeHub pre-release raster derived from the SnipeHub logomark; generation is not yet reproducible from a checked-in script."
+      "transform": "Downstream SnipeHub pre-release raster resized from the supplied SNIPEHUB icon artwork; generation is not yet reproducible from a checked-in script."
     }
   }
 }

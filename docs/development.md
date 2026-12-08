@@ -45,7 +45,7 @@ A CJK language is drawn with the system's own CJK font (`crates/ui-egui/src/cjk_
 
 ## Icons and brand assets
 
-`ATTRIBUTION.md` has a row per bundled asset: path, title, author, source, licence. SnipeHub uses the downstream Snipe logomark and wordmark in `assets/app-icon/`; those are Snipe Group Limited brand assets, not MIT/Apache (`assets/app-icon/LICENSE.txt`). `packaging/icons.sh` (needs `resvg`; runs on any OS) regenerates the icon renders. The upstream ArtCraft brand licence text remains at `docs/brand/LICENSE-brand.txt` for attribution and provenance, but the protected upstream artwork files are not part of the downstream tree. `assets/app-icons/` is copied from each catalog app's repository while those upstream/community entries remain in the migration catalog.
+`ATTRIBUTION.md` has a row per bundled asset: path, title, author, source, licence. SnipeHub uses the supplied downstream SnipeHub icon and wordmark in `assets/app-icon/`; those are Snipe Group Limited brand assets, not MIT/Apache (`assets/app-icon/LICENSE.txt`). `packaging/icons.sh` (needs `resvg`; runs on any OS) regenerates the icon renders. The upstream ArtCraft brand licence text remains at `docs/brand/LICENSE-brand.txt` for attribution and provenance, but the protected upstream artwork files are not part of the downstream tree. `assets/app-icons/` is copied from each catalog app's repository while those upstream/community entries remain in the migration catalog.
 
 ## Offline builds
 
