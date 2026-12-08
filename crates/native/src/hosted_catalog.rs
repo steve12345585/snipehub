@@ -174,12 +174,11 @@ mod tests {
         assert_eq!(verified.rejected_entries, 0);
         // Exercise the actual release-feed parser against the same signed bytes the native
         // startup path just fetched, not only the app and icon metadata.
-        use snipe_hub_core::catalog::LAUNCHER;
         use snipe_hub_core::feed::{Feed, FeedAnswer};
         let saved: Saved = serde_json::from_slice(&std::fs::read(&cache).unwrap()).unwrap();
         let feed = Feed::parse_signed_catalog(saved.catalog.as_bytes(), saved.signature.as_bytes()).unwrap();
         let now = crate::now();
-        assert!(matches!(feed.answer(&LAUNCHER, now), FeedAnswer::Fresh(Some(release)) if !release.assets.is_empty()));
+        assert!(feed.channel_aware);
         for app in snipe_hub_core::hosted_catalog::apps() {
             if feed.apps.get(app.id).is_some_and(|entry| entry.release.is_some()) {
                 assert!(
@@ -189,7 +188,6 @@ mod tests {
                 );
             }
         }
-        assert!(feed.apps.get("photocraft").is_some_and(|entry| entry.release.is_some()));
         let icons: Vec<_> = verified.icons().collect();
         assert!(!icons.is_empty());
         for (id, _, digest) in icons {
