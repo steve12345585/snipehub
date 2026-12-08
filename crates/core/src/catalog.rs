@@ -171,7 +171,7 @@ pub const WEBSITE_URL: &str = "https://snipesearch.org";
 /// only move an app within it; a community app installs from its own repo, pinned in [`SUITE`].
 pub const GITHUB_OWNER: &str = "storytold";
 /// SnipeHub's downstream source repository.
-pub const GITHUB_URL: &str = "https://github.com/steve12345585/snipe-hub";
+pub const GITHUB_URL: &str = "https://github.com/steve12345585/snipehub";
 /// SnipeHub's social accounts: (service, URL). Shown as small icons, less prominent than the
 /// project/community link.
 pub const SOCIAL: [(&str, &str); 3] = [
@@ -197,13 +197,13 @@ pub const LAUNCHER: CraftApp = CraftApp {
         "SnipeHub",
         "Installs and updates the SnipeCreate suite",
         [[0x0b, 0x0b, 0x0c], [0x0b, 0x0b, 0x0c], [0xf2, 0xf1, 0xee]],
-        "steve12345585/snipe-hub",
+        "steve12345585/snipehub",
     )
 };
 
 /// The launcher's own downstream repo, checked so it can say when a newer launcher is out.
 /// This proof uses the existing downstream fork; move it when the canonical SnipeHub repository exists.
-pub const LAUNCHER_REPO: &str = "steve12345585/snipe-hub";
+pub const LAUNCHER_REPO: &str = "steve12345585/snipehub";
 /// The launcher's own asset stem.
 pub const LAUNCHER_ID: &str = "snipe-hub";
 

@@ -26,8 +26,8 @@
   <icon type="stock">com.snipebrowser.snipe-hub</icon>
   <!-- Only url types known to appstream 0.15 (Ubuntu 22.04, where CI validates): no vcs-browser. -->
   <url type="homepage">https://snipebrowser.com</url>
-  <url type="bugtracker">https://github.com/steve12345585/snipe-hub/issues</url>
-  <url type="help">https://github.com/steve12345585/snipe-hub</url>
+  <url type="bugtracker">https://github.com/steve12345585/snipehub/issues</url>
+  <url type="help">https://github.com/steve12345585/snipehub</url>
   <url type="contact">https://snipebrowser.com</url>
   <categories>
     <category>Utility</category>

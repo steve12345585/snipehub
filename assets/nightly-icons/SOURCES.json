@@ -823,7 +823,7 @@
     "snipe-hub": {
       "output": "snipe-hub.png",
       "output_sha256": "17259e7da490bbb368c95c5b2e9bfcc9e73f0b5b927983b111a89fd93836a559",
-      "repository": "steve12345585/snipe-hub",
+      "repository": "steve12345585/snipehub",
       "source_head": "snipe/hub-i686 working tree",
       "sources": [
         {

@@ -902,15 +902,15 @@ repo = "storytold/photocraft"
 
 [launcher]
 id = "snipe-hub"
-repo = "steve12345585/snipe-hub"
+repo = "steve12345585/snipehub"
 [launcher.releases.stable]
 tag = "v0.20.4"
 version = "0.20.4"
-html_url = "https://github.com/steve12345585/snipe-hub/releases/tag/v0.20.4"
+html_url = "https://github.com/steve12345585/snipehub/releases/tag/v0.20.4"
 prerelease = false
 [[launcher.releases.stable.assets]]
 name = "snipe-hub-0.20.4-macos-universal.dmg"
-download_url = "https://github.com/steve12345585/snipe-hub/releases/download/v0.20.4/snipe-hub-0.20.4-macos-universal.dmg"
+download_url = "https://github.com/steve12345585/snipehub/releases/download/v0.20.4/snipe-hub-0.20.4-macos-universal.dmg"
 sha256 = "{HASH}"
 
 [[apps]]

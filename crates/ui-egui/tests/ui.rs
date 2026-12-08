@@ -3431,7 +3431,7 @@ fn links_open_the_right_pages() {
     // The always-visible catalog footer also reaches the project website and social accounts.
     assert_eq!(click_opens(&mut h, "Website").as_deref(), Some("https://snipesearch.org"));
     assert_eq!(click_opens(&mut h, "Facebook").as_deref(), Some("https://www.facebook.com/snipesearch/"));
-    assert_eq!(click_opens(&mut h, "GitHub").as_deref(), Some("https://github.com/steve12345585/snipe-hub"));
+    assert_eq!(click_opens(&mut h, "GitHub").as_deref(), Some("https://github.com/steve12345585/snipehub"));
     assert_eq!(click_opens(&mut h, "X").as_deref(), Some("https://x.com/snipesearch_uk"));
     assert_eq!(click_opens(&mut h, "YouTube").as_deref(), Some("https://www.youtube.com/@snipesearch"));
     assert_eq!(click_opens(&mut h, "LinkedIn").as_deref(), Some("https://www.linkedin.com/company/snipesearch"));

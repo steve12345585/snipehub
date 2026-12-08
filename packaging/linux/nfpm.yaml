@@ -14,7 +14,7 @@ section: utils
 priority: optional
 maintainer: ${SNIPE_HUB_MAINTAINER}
 vendor: Snipe Group Limited
-homepage: https://github.com/steve12345585/snipe-hub
+homepage: https://github.com/steve12345585/snipehub
 license: MIT OR Apache-2.0
 description: |-
   Install, update and launch the SnipeCreate suite.

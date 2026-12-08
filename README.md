@@ -8,7 +8,7 @@ SnipeHub is based on the upstream ArtCraft Launcher source. It is **not** an Art
 is not endorsed by upstream, and must not be presented as one. Plain-text provenance is preserved
 here and in `ATTRIBUTION.md`/`NOTICE`: SnipeHub is based on ArtCraft Launcher by the ArtCraft team.
 
-Canonical repository: <https://github.com/steve12345585/snipe-hub>
+Canonical repository: <https://github.com/steve12345585/snipehub>
 
 ## Project position
 

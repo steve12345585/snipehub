@@ -55,7 +55,7 @@ if (-not $haveCert -and -not $haveAzure) {
 }
 
 $script:SignTool = Find-SignTool
-$common = @('sign', '/v', '/fd', 'SHA256', '/td', 'SHA256', '/d', 'SnipeHub', '/du', 'https://github.com/steve12345585/snipe-hub')
+$common = @('sign', '/v', '/fd', 'SHA256', '/td', 'SHA256', '/d', 'SnipeHub', '/du', 'https://github.com/steve12345585/snipehub')
 $tmp = Join-Path ([IO.Path]::GetTempPath()) "snipe-hub-sign-$([IO.Path]::GetRandomFileName())"
 New-Item -ItemType Directory -Path $tmp | Out-Null
 

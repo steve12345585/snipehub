@@ -50,7 +50,7 @@
     <Icon Id="SnipeHubIcon.exe" SourceFile="$(var.IconPath)" />
     <Property Id="ARPPRODUCTICON" Value="SnipeHubIcon.exe" />
     <Property Id="ARPURLINFOABOUT" Value="https://snipesearch.org" />
-    <Property Id="ARPURLUPDATEINFO" Value="https://github.com/steve12345585/snipe-hub/releases" />
+    <Property Id="ARPURLUPDATEINFO" Value="https://github.com/steve12345585/snipehub/releases" />
     <Property Id="ARPHELPLINK" Value="https://www.facebook.com/snipesearch/" />
 
     <StandardDirectory Id="LocalAppDataFolder">
