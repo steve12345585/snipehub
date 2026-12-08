@@ -1,14 +1,14 @@
 {
-  "id": "artcraft-launcher",
-  "name": "ArtCraft Launcher",
+  "id": "snipe-hub",
+  "name": "SnipeHub",
   "mode": "perUser",
-  "upgradeCode": "1AC08DBF-D4CF-4BA4-A81E-CAA5C1004974",
+  "upgradeCode": "8128341B-F967-BA39-0DAB-2AFBC1696DAE",
   "sources": [
-    "artcraft-launcher.wxs"
+    "snipe-hub.wxs"
   ],
-  "icon": "assets/app-icon/artcraft-launcher.ico",
+  "icon": "assets/app-icon/snipe-hub.ico",
   "localization": [
-    "artcraft-launcher.en-us.wxl"
+    "snipe-hub.en-us.wxl"
   ],
   "extensions": [
     "UI",
@@ -16,37 +16,37 @@
   ],
   "payloads": [
     "NOTICE",
-    "artcraft-launcher.exe",
+    "snipe-hub.exe",
     "craft-ai-mcp.exe"
   ],
   "registry": [
     [
       "1",
-      "Software\\Learning Machines LLC\\ArtCraft Launcher",
+      "Software\\Snipe Group Limited\\SnipeHub",
       "InstallDir",
       "[INSTALLFOLDER]"
     ],
     [
       "1",
-      "Software\\Learning Machines LLC\\ArtCraft Launcher",
+      "Software\\Snipe Group Limited\\SnipeHub",
       "DesktopShortcutChoice",
       "[DESKTOPSHORTCUTCHOICE]"
     ],
     [
       "1",
-      "Software\\Microsoft\\Windows\\CurrentVersion\\App Paths\\artcraft-launcher.exe",
+      "Software\\Microsoft\\Windows\\CurrentVersion\\App Paths\\snipe-hub.exe",
       "",
-      "[#ArtCraftLauncherExe]"
+      "[#SnipeHubExe]"
     ],
     [
       "1",
-      "Software\\Learning Machines LLC\\ArtCraft Launcher",
+      "Software\\Snipe Group Limited\\SnipeHub",
       "StartMenuShortcut",
       "#1"
     ],
     [
       "1",
-      "Software\\Learning Machines LLC\\ArtCraft Launcher",
+      "Software\\Snipe Group Limited\\SnipeHub",
       "DesktopShortcut",
       "#1"
     ]

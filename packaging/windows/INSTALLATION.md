@@ -1,12 +1,12 @@
-# Launcher installation paths
+# SnipeHub installation paths
 
-New copies use `%LOCALAPPDATA%\Programs\ArtCraft\Launcher`. Updates restore the existing
-registered exact folder, and an explicit `INSTALLFOLDER` wins. The existing UpgradeCode,
-per-user scope, account-owned registrations, shortcuts and desktop preference remain intact.
+New copies use `%LOCALAPPDATA%\Programs\SnipeHub`. Updates restore the existing registered
+exact folder, and an explicit `INSTALLFOLDER` wins. SnipeHub uses its own UpgradeCode, per-user
+scope, account-owned registrations, shortcuts and desktop preference.
 
 The launcher remains per-user only so its current self-update design is not changed into a
 machine-wide deployment. A machine-wide launcher/updater service is separate work, not a
-hidden part of this path change. The apps themselves have dual-scope installers.
+hidden part of this path choice. The applications themselves may have dual-scope installers.
 
 App updates query Windows Installer registration (`ProductsEx` and `Product.Context`) for the
 current account and the machine. A display/uninstall registry hive is not evidence of the

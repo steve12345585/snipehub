@@ -2,12 +2,12 @@
 #![cfg(windows)]
 #![allow(clippy::unwrap_used)]
 
-use artcraft_launcher_core::protocol::InstallLocations;
-use artcraft_launcher_core::release::{Asset, Release};
-use artcraft_launcher_core::{CraftApp, InstallSource, Installed, PackageKind, version};
-use artcraft_launcher_native::http::{Http, Stop};
-use artcraft_launcher_native::install::{self, Job};
-use artcraft_launcher_native::paths::Paths;
+use snipe_hub_core::protocol::InstallLocations;
+use snipe_hub_core::release::{Asset, Release};
+use snipe_hub_core::{CraftApp, InstallSource, Installed, PackageKind, version};
+use snipe_hub_native::http::{Http, Stop};
+use snipe_hub_native::install::{self, Job};
+use snipe_hub_native::paths::Paths;
 
 #[test]
 fn uncertain_msi_updates_do_not_download_or_start_an_installer() {

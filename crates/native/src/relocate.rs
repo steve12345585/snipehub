@@ -15,7 +15,7 @@
 
 use std::path::{Path, PathBuf};
 
-use artcraft_launcher_core::{CraftApp, PackageKind};
+use snipe_hub_core::{CraftApp, PackageKind};
 
 use crate::http::Stop;
 use crate::manifest::Record;

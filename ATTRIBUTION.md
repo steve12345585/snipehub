@@ -1,27 +1,43 @@
 # Attribution
 
-Every non-code asset in this repository, with its author, source and license. ArtCraft
-Launcher's own code and original assets are MIT OR Apache-2.0 (see [`LICENSE-MIT`](LICENSE-MIT),
-[`LICENSE-APACHE`](LICENSE-APACHE) and [`NOTICE`](NOTICE)). When you add an asset, add a row here
-in the same change; third-party assets must be permissively licensed and keep their license file
-next to them.
+Every non-code asset in this repository, with its author, source and license. Upstream ArtCraft
+Launcher code is MIT OR Apache-2.0; downstream SnipeHub changes are offered under the same terms
+(see [`LICENSE-MIT`](LICENSE-MIT), [`LICENSE-APACHE`](LICENSE-APACHE) and [`NOTICE`](NOTICE)).
+Software licences do not license either upstream's or Snipe Group's brand assets. When you add an
+asset, add a row here in the same change; third-party assets must be permissively licensed and
+keep their license file next to them.
+
+## Downstream provenance and project position
+
+SnipeHub is maintained by **Snipe Group Limited** as part of the SnipeCreate family. It is a
+downstream fork of ArtCraft Launcher and preserves the upstream copyright, licence and attribution
+notices. We respect and are inspired by the upstream ArtCraft project. Upstream remains the provider
+of any AI subscription service; Snipe Group does not operate or support an AI subscription service.
+
+The downstream project exists because compatibility and bug-fix review need close human oversight,
+especially for people still using 32-bit systems. SnipeHub does not remove or "stub out" AI features:
+whether to use those features is the individual user's choice. The compatibility goal is broader than
+AI. Many current photography, video and creative tools are simply unavailable to people who cannot
+afford current hardware, so the SnipeCreate ports aim to carry current non-AI features back to those
+users as well.
+
+Snipe Group Limited, 71–75 Shelton Street, Covent Garden, London, WC2H 9JQ, United Kingdom.
+Company number 17158391. D-U-N-S® number 234751138. Project sites: https://snipebrowser.com and
+https://snipesearch.org.
 
 ## Bundled in the app
 
 | Path | Title | Author | Source | License |
 |---|---|---|---|---|
-| `assets/app-icon/` (all files) | ArtCraft Launcher app icon: the ArtCraft "A" mark in blue (getartcraft.com's favicon) | ArtCraft Team | Rendered unmodified from `docs/brand/artcraft-mark.svg` by `packaging/icons.sh`, see [`assets/app-icon/README.md`](assets/app-icon/README.md) | **Not open source; not MIT or Apache-2.0.** ArtCraft trademark, [`docs/brand/LICENSE-brand.txt`](docs/brand/LICENSE-brand.txt) |
-| `packaging/macos/dmg/` (all files) | macOS DMG window background and layout | ArtCraft Launcher contributors, with the ArtCraft mark | Original work, see [`packaging/macos/dmg/README.md`](packaging/macos/dmg/README.md); the mark is `docs/brand/artcraft-mark-black.svg`, linked from `background.svg` and rendered unmodified into `background.tiff` | MIT OR Apache-2.0, like the code; the ArtCraft mark in it stays an ArtCraft trademark ([`docs/brand/LICENSE-brand.txt`](docs/brand/LICENSE-brand.txt)). The TIFF carries LittleCMS's built-in sRGB profile ("No copyright, use freely") |
-| `assets/social/linkedin.svg` | LinkedIn logo, linking to ArtCraft's company page | Fonticons, Inc. ([Font Awesome Free](https://fontawesome.com) 6.7.2) | Font Awesome Free `svgs/brands/linkedin.svg`; white fill and a square view box, see [`assets/social/README.md`](assets/social/README.md) | CC BY 4.0. The logo is a trademark of LinkedIn Corporation. |
-| `assets/social/x.svg`, `youtube.svg`, `tiktok.svg`, `instagram.svg`, `discord.svg` | X, YouTube, TikTok, Instagram and Discord logos, linking to ArtCraft's accounts | [Simple Icons](https://simpleicons.org/) contributors | Simple Icons, `fill` set to white for tinting; see [`assets/social/README.md`](assets/social/README.md) | CC0 1.0. The logos are trademarks of X Corp., Google LLC, TikTok / ByteDance, Meta Platforms, Inc. and Discord Inc. |
-| `assets/social/github.svg`, `assets/social/globe.svg` | GitHub logo (linking to ArtCraft's GitHub) and a globe (linking to ArtCraft's website) | [Simple Icons](https://simpleicons.org/) contributors; [Lucide](https://lucide.dev) contributors | Simple Icons `github.svg` and Lucide `globe.svg` (lucide-static 0.468.0), white for tinting; see [`assets/social/README.md`](assets/social/README.md) | CC0 1.0 (GitHub logo; a trademark of GitHub, Inc.); ISC (globe) |
+| `assets/app-icon/` (all files) | SnipeHub logomark and wordmark | Snipe Group Limited | Derived from Snipe Group logo assets supplied by the project owner; see [`assets/app-icon/README.md`](assets/app-icon/README.md) | Snipe Group Limited brand assets; not open source, see [`assets/app-icon/LICENSE.txt`](assets/app-icon/LICENSE.txt) |
+| `packaging/macos/dmg/` (all files) | macOS DMG window background and layout | Snipe Group Limited, based on the upstream launcher packaging | Original downstream work using the SnipeHub logomark in `assets/app-icon/`; see [`packaging/macos/dmg/README.md`](packaging/macos/dmg/README.md) | MIT OR Apache-2.0 for the packaging work; the SnipeHub logomark remains a Snipe Group brand asset. The TIFF carries LittleCMS's built-in sRGB profile ("No copyright, use freely") |
+| `assets/social/linkedin.svg` | LinkedIn logo, linking to SnipeSearch's company page | Fonticons, Inc. ([Font Awesome Free](https://fontawesome.com) 6.7.2) | Font Awesome Free `svgs/brands/linkedin.svg`; white fill and a square view box, see [`assets/social/README.md`](assets/social/README.md) | CC BY 4.0. The logo is a trademark of LinkedIn Corporation. |
+| `assets/social/x.svg`, `youtube.svg`, `facebook.svg`, `tiktok.svg`, `instagram.svg`, `discord.svg` | X, YouTube, Facebook, TikTok, Instagram and Discord logos; the X, YouTube, Facebook and LinkedIn icons link to SnipeSearch's accounts | [Simple Icons](https://simpleicons.org/) contributors | Simple Icons 16.34.0, `fill` set to white for tinting; see [`assets/social/README.md`](assets/social/README.md) | CC0 1.0. The logos are trademarks of X Corp., Google LLC, TikTok / ByteDance, Meta Platforms, Inc. and Discord Inc. |
+| `assets/social/github.svg`, `assets/social/globe.svg` | GitHub logo (linking to SnipeHub's source repository) and a globe (linking to SnipeHub's website) | [Simple Icons](https://simpleicons.org/) contributors; [Lucide](https://lucide.dev) contributors | Simple Icons `github.svg` and Lucide `globe.svg` (lucide-static 0.468.0), white for tinting; see [`assets/social/README.md`](assets/social/README.md) | CC0 1.0 (GitHub logo; a trademark of GitHub, Inc.); ISC (globe) |
 | `assets/ui-icons/settings.svg`, `assets/ui-icons/bell.svg` | Settings gear and announcements bell in the window header | [Lucide](https://lucide.dev) contributors (portions from Feather, Cole Bemis) | Lucide `settings.svg` and `bell.svg` (lucide-static 0.468.0), white for tinting; see [`assets/ui-icons/README.md`](assets/ui-icons/README.md) | ISC (portions MIT) |
 | `assets/ui-icons/arrow-right.svg`, `assets/ui-icons/arrow-up.svg`, `assets/ui-icons/arrow-up-right.svg`, `assets/ui-icons/boxes.svg`, `assets/ui-icons/check.svg`, `assets/ui-icons/chevron-down.svg`, `assets/ui-icons/download.svg`, `assets/ui-icons/ellipsis.svg`, `assets/ui-icons/grid-3x3.svg`, `assets/ui-icons/layout-grid.svg`, `assets/ui-icons/list.svg`, `assets/ui-icons/minus.svg`, `assets/ui-icons/paintbrush.svg`, `assets/ui-icons/palette.svg`, `assets/ui-icons/plus.svg`, `assets/ui-icons/puzzle.svg`, `assets/ui-icons/refresh-cw.svg`, `assets/ui-icons/search.svg`, `assets/ui-icons/sliders.svg`, `assets/ui-icons/sliders-horizontal.svg`, `assets/ui-icons/square.svg`, `assets/ui-icons/star.svg`, `assets/ui-icons/x.svg` | Launcher interface glyphs, normalized to 1.75 px compound strokes | Lucide contributors | [Lucide 0.468.0](https://github.com/lucide-icons/lucide/tree/f12b0de177fbc2a6795e99be065887e72b237123/icons) | ISC |
 | `assets/ui-icons/apple.svg`, `windows.svg`, `linux.svg`, `freebsd.svg` | Supported platforms in app details | [Simple Icons](https://simpleicons.org/) contributors | Simple Icons 11.10.0, white for tinting; see [`assets/ui-icons/README.md`](assets/ui-icons/README.md) | CC0 1.0. Platform marks belong to their respective owners. |
-| `docs/screenshots/artcraft-launcher-design-grid-dark.png`, `artcraft-launcher-design-list-light.png` | Design mock-ups of ArtCraft Launcher (dark grid and light list views), used in the README | ArtCraft Team | Golden renders `01_home_medium_dark.png` and `04_home_list_light.png` from the ArtCraft Launcher Design System v1.0, exported from FigCraft | MIT OR Apache-2.0 for the mock-up itself; the ArtCraft logo in it stays an ArtCraft trademark ([`docs/brand/LICENSE-brand.txt`](docs/brand/LICENSE-brand.txt)) and the app icons in it keep their own licenses (above) |
 | (not bundled) the pictures on each app's details page | Screenshots of the Craft Apps, fetched when a page is opened and kept in the launcher's cache folder | The apps' contributors | [storytold/craft-launcher-assets](https://github.com/storytold/craft-launcher-assets), pinned to a tag (`SCREENSHOTS_REV` in `crates/core/src/details.rs`); each picture's source and license are listed in that repository's `ATTRIBUTION.md` | Each app's own license for the interface (MIT OR Apache-2.0); the work shown in them is public domain or made in the app, as that file says |
-| `docs/brand/artcraft-logo.svg`, `artcraft-logo-white.svg` | ArtCraft wordmark, shown in the window header | ArtCraft Team | Supplied brand files, unmodified (same as PhotoCraft's `docs/brand/`) | **Not open source; not MIT or Apache-2.0.** ArtCraft trademark, [`docs/brand/LICENSE-brand.txt`](docs/brand/LICENSE-brand.txt) |
-| `docs/brand/artcraft-mark-64.png`, `artcraft-mark-black-44.png` | ArtCraft "A" mark, the tray / menu-bar icon | ArtCraft Team | Rendered unmodified from `docs/brand/artcraft-mark.svg` and `artcraft-mark-black.svg` by `packaging/icons.sh` | **Not open source; not MIT or Apache-2.0.** ArtCraft trademark, [`docs/brand/LICENSE-brand.txt`](docs/brand/LICENSE-brand.txt) |
 | `assets/agent-logos/claude.png` | Claude monochrome client mark | Anthropic | ArtCraft Launcher design handoff 1.0, `assets/agent-logos/mono` | Product trademark, supplied for client identification |
 | `assets/agent-logos/cursor.png` | Cursor monochrome client mark | Anysphere | ArtCraft Launcher design handoff 1.0, `assets/agent-logos/mono` | Product trademark, supplied for client identification |
 | `assets/agent-logos/lmstudio.png` | LM Studio monochrome client mark | LM Studio | ArtCraft Launcher design handoff 1.0, `assets/agent-logos/mono` | Product trademark, supplied for client identification |
@@ -76,13 +92,13 @@ licensed like those apps. Refresh them from the source path, never redraw them.
 | `assets/app-icons/craft-anything.png` | Craft Anything app icon (engraved raven), 128 px | ArtCraft Team | [`storytold/craft-anything`](https://github.com/storytold/craft-anything) `assets/app-icon/hicolor/128x128/apps/ai.storyteller.craft-anything.png`, copied unmodified | **Not open source; not MIT or Apache-2.0.** Used on the terms of the ArtCraft brand assets (Craft Anything's [`assets/app-icon/LICENSE.txt`](https://github.com/storytold/craft-anything/blob/main/assets/app-icon/LICENSE.txt), [`docs/brand/LICENSE-brand.txt`](docs/brand/LICENSE-brand.txt)) |
 | `assets/nightly-icons/` `photocraft.png`, `vectorcraft.png`, `filmcraft.png`, `lightcraft.png`, `pdfcraft.png`, `effectcraft.png`, `anicraft.png`, `designcraft.png`, `figcraft.png`, `soundcraft.png`, `wordcraft.png`, `deckcraft.png`, `cadcraft.png`, `gridcraft.png`, `texturecraft.png`, `materialcraft.png` | Pre-Release variant of each app's icon (same artwork on a darker background), shown on the Pre-Release page | The authors of each app's icon (see that app's `assets/app-icons/` row above); background recoloured by the ArtCraft Launcher contributors | Derived from each app's own icon sources at the pinned commits listed, with their SHA-256 and the exact transform, in [`assets/nightly-icons/SOURCES.json`](assets/nightly-icons/SOURCES.json); only the background colour changes | Same as that app's icon above: MIT OR Apache-2.0 |
 | `assets/nightly-icons/craft-anything.png` | Craft Anything Pre-Release icon (same artwork on a darker background) | ArtCraft Team | Derived from Craft Anything's icon sources at the pinned commit in [`assets/nightly-icons/SOURCES.json`](assets/nightly-icons/SOURCES.json); only the background colour changes | **Not open source; not MIT or Apache-2.0.** Same terms as Craft Anything's icon above ([`docs/brand/LICENSE-brand.txt`](docs/brand/LICENSE-brand.txt)) |
-| `assets/nightly-icons/artcraft-launcher.png` | ArtCraft Launcher Pre-Release icon: the unchanged blue "A" mark on a navy backplate | ArtCraft Team | Derived from `assets/app-icon/artcraft-launcher.svg` at the pinned commit in [`assets/nightly-icons/SOURCES.json`](assets/nightly-icons/SOURCES.json) | **Not open source; not MIT or Apache-2.0.** ArtCraft trademark, [`docs/brand/LICENSE-brand.txt`](docs/brand/LICENSE-brand.txt) |
+| `assets/nightly-icons/snipe-hub.png` | SnipeHub Pre-Release icon | Snipe Group Limited | Derived from the downstream SnipeHub artwork in `assets/app-icon/`; see [`assets/nightly-icons/SOURCES.json`](assets/nightly-icons/SOURCES.json) | Snipe Group Limited brand asset; not open source, see [`assets/app-icon/LICENSE.txt`](assets/app-icon/LICENSE.txt) |
 
 ## Documentation and README
 
 | Path | Title | Author | Source | License |
 |---|---|---|---|---|
-| `docs/brand/` (all files) | ArtCraft name, wordmark and mark | ArtCraft Team | getartcraft.com | Not open source; trademarks of the ArtCraft Team, [`docs/brand/LICENSE-brand.txt`](docs/brand/LICENSE-brand.txt) |
+| `docs/brand/LICENSE-brand.txt` | Upstream ArtCraft brand licence text | ArtCraft Team | Preserved as upstream legal/attribution text; the protected artwork files themselves are not distributed in SnipeHub | Not open source; trademarks of the ArtCraft Team |
 | README app icons (linked, not copied) | Each Craft app's 64 px icon | ArtCraft Team and each app's contributors | `raw.githubusercontent.com/storytold/<app>/main/assets/app-icon/hicolor/64x64/apps/ai.storyteller.<app>.png` | MIT OR Apache-2.0 (each app's license) |
 
 ## Hosted catalog verification

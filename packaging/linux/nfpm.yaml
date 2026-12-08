@@ -3,7 +3,7 @@
 # exports VERSION, NFPM_ARCH and GLIBC_FLOOR (the build runner's glibc baseline).
 #
 #   nfpm package -f packaging/linux/nfpm.yaml -p deb -t dist/release/
-name: artcraft-launcher
+name: snipe-hub
 arch: ${NFPM_ARCH}
 platform: linux
 version: ${VERSION}
@@ -12,16 +12,16 @@ version_schema: semver
 release: ${DEBREV}
 section: utils
 priority: optional
-maintainer: ${ARTCRAFT_LAUNCHER_MAINTAINER}
-vendor: Learning Machines LLC
-homepage: https://github.com/storytold/craft-launcher
+maintainer: ${SNIPE_HUB_MAINTAINER}
+vendor: Snipe Group Limited
+homepage: https://github.com/steve12345585/snipe-hub
 license: MIT OR Apache-2.0
 description: |-
-  Install, update and launch the Craft App Suite.
-  ArtCraft Launcher lists PhotoCraft, LightCraft, FilmCraft, DesignCraft,
-  VectorCraft, PdfCraft, EffectCraft, WordCraft, DeckCraft, GridCraft, CADCraft,
-  SoundCraft and FigCraft, installs the right build for this computer and keeps
-  them up to date from GitHub releases. It can live in the system tray.
+  Install, update and launch the SnipeCreate suite.
+  SnipeHub is the SnipeOS downstream launcher for the SnipeCreate application
+  family. During the initial downstream migration it can also present upstream
+  Craft App Suite releases as third-party entries. It installs the right build
+  for this computer and can live in the system tray.
 
 # The binary links only glibc and libgcc_s directly. Windowing (X11/Wayland, xkbcommon) and the
 # GPU (Vulkan, EGL/GL) are loaded at runtime with dlopen, so they aren't ELF NEEDED entries and
@@ -67,8 +67,8 @@ overrides:
       - xdg-desktop-portal
 
 contents:
-  - src: ${STAGE}/usr/bin/artcraft-launcher
-    dst: /usr/bin/artcraft-launcher
+  - src: ${STAGE}/usr/bin/snipe-hub
+    dst: /usr/bin/snipe-hub
     file_info: { mode: 0755 }
   # The craft-ai-mcp gateway the launcher ships (Settings › AI agents).
   - src: ${STAGE}/usr/bin/craft-ai-mcp

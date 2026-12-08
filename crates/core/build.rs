@@ -74,6 +74,84 @@ struct Shot {
     caption: String,
 }
 
+fn snipeoffice_icon(id: &str) -> Option<&'static [u8]> {
+    match id {
+        "snipeoffice-writer" => Some(include_bytes!("../../assets/app-icons/snipeoffice-writer.png")),
+        "snipeoffice-calc" => Some(include_bytes!("../../assets/app-icons/snipeoffice-calc.png")),
+        "snipeoffice-base" => Some(include_bytes!("../../assets/app-icons/snipeoffice-base.png")),
+        _ => None,
+    }
+}
+
+/// SnipeOffice's three suite front ends. They are downstream community entries, not part of the
+fn snipeoffice_details(id: &str) -> Details {
+    let (headline, about, feature_title, feature_text) = match id {
+        "snipeoffice-writer" => (
+            "Word processing for older systems",
+            "SnipeOffice Writer is the document editor in the SnipeOffice suite. It opens, edits and saves text documents through the shared SnipeOffice installation.",
+            "Documents",
+            "Write and edit letters, reports and longer documents.",
+        ),
+        "snipeoffice-calc" => (
+            "Spreadsheets for older systems",
+            "SnipeOffice Calc is the spreadsheet application in the SnipeOffice suite. It opens, edits and saves workbooks through the shared SnipeOffice installation.",
+            "Spreadsheets",
+            "Work with tables, calculations and workbook data.",
+        ),
+        _ => (
+            "Databases for older systems",
+            "SnipeOffice Base is the database front end in the SnipeOffice suite. It opens database projects through the shared SnipeOffice installation.",
+            "Databases",
+            "Open and manage database projects, tables and forms.",
+        ),
+    };
+    Details {
+        headline: headline.to_string(),
+        about: about.to_string(),
+        platforms: "Linux".to_string(),
+        features: vec![Feature { title: feature_title.to_string(), text: feature_text.to_string() }],
+        shots: Vec::new(),
+    }
+}
+
+/// upstream signed website catalog; their icons are local because the shared package has no
+/// per-component release assets.
+fn snipeoffice_apps() -> Vec<App> {
+    [
+        ("snipeoffice-writer", "SnipeOffice Writer", "Word processing", [0x2f, 0x6f, 0xbd]),
+        ("snipeoffice-calc", "SnipeOffice Calc", "Spreadsheets", [0x2e, 0x8b, 0x57]),
+        ("snipeoffice-base", "SnipeOffice Base", "Databases", [0x7b, 0x52, 0xab]),
+    ]
+    .into_iter()
+    .map(|(id, name, tagline, color)| {
+        let icon = snipeoffice_icon(id).unwrap_or(&[]);
+        App {
+            id: id.to_string(),
+            name: name.to_string(),
+            tagline: tagline.to_string(),
+            color,
+            ink_light: color,
+            ink_dark: color,
+            repo: "steve12345585/SnipeOffice".to_string(),
+            former_repo: None,
+            former_ids: Vec::new(),
+            former_names: Vec::new(),
+            kind: "community".to_string(),
+            publisher: "Snipe Group Limited".to_string(),
+            msi_publisher: None,
+            bundle: Some(format!("com.snipesearch.{id}")),
+            former_bundles: Vec::new(),
+            site: Some("https://archive.org/details/snipeoffice32_25.2.7.2-1_i386".to_string()),
+            mac_team: None,
+            mac_bundle_name: None,
+            icon_url: String::new(),
+            icon_sha256: sha256_hex(icon),
+            details: Some(snipeoffice_details(id)),
+        }
+    })
+    .collect()
+}
+
 fn optional(s: &Option<String>) -> String {
     s.as_ref().map_or_else(|| "None".to_owned(), |v| format!("Some({v:?})"))
 }
@@ -108,7 +186,7 @@ fn build_agent() -> ureq::Agent {
         .https_only(true)
         .timeout_global(Some(Duration::from_secs(20)))
         .max_redirects(0)
-        .user_agent("ArtCraft-Launcher-Build/1.0")
+        .user_agent("SnipeHub-Build/1.0")
         .build();
     ureq::Agent::new_with_config(config)
 }
@@ -126,7 +204,7 @@ fn fetch_bytes(agent: &ureq::Agent, url: &str, max_bytes: usize) -> Result<Vec<u
 }
 
 fn cache_dir(out_dir: &Path) -> PathBuf {
-    if let Ok(explicit) = env::var("ARTCRAFT_CATALOG_CACHE_DIR")
+    if let Ok(explicit) = env::var("SNIPE_HUB_CATALOG_CACHE_DIR")
         && !explicit.trim().is_empty()
     {
         return PathBuf::from(explicit);
@@ -138,7 +216,7 @@ fn cache_dir(out_dir: &Path) -> PathBuf {
             && let Some(profile_dir) = ancestor.parent()
             && let Some(target_dir) = profile_dir.parent()
         {
-            return target_dir.join("artcraft-catalog-cache");
+            return target_dir.join("snipe-hub-catalog-cache");
         }
         ancestor = parent.to_path_buf();
     }
@@ -149,7 +227,7 @@ fn load_verified_catalog(agent: &ureq::Agent, cache: &Path, key: &VerifyingKey) 
     let cached_toml = cache.join("launcher-catalog.toml");
     let cached_sig = cache.join("launcher-catalog.toml.sig");
 
-    if let Ok(override_dir) = env::var("ARTCRAFT_CATALOG_DIR")
+    if let Ok(override_dir) = env::var("SNIPE_HUB_CATALOG_DIR")
         && !override_dir.trim().is_empty()
     {
         let dir = PathBuf::from(override_dir);
@@ -186,6 +264,12 @@ fn load_verified_catalog(agent: &ureq::Agent, cache: &Path, key: &VerifyingKey) 
 }
 
 fn load_verified_icon(agent: &ureq::Agent, cache: &Path, app: &App) -> Result<Vec<u8>, Box<dyn Error>> {
+    if let Some(bytes) = snipeoffice_icon(&app.id) {
+        if sha256_hex(bytes) != app.icon_sha256 {
+            return Err(format!("bundled icon SHA-256 mismatch for {}", app.id).into());
+        }
+        return Ok(bytes.to_vec());
+    }
     let icons_cache = cache.join("icons");
     let cached_icon = icons_cache.join(format!("{}.png", app.icon_sha256));
     if let Ok(bytes) = fs::read(&cached_icon)
@@ -194,7 +278,7 @@ fn load_verified_icon(agent: &ureq::Agent, cache: &Path, app: &App) -> Result<Ve
         return Ok(bytes);
     }
 
-    if let Ok(override_dir) = env::var("ARTCRAFT_CATALOG_DIR")
+    if let Ok(override_dir) = env::var("SNIPE_HUB_CATALOG_DIR")
         && !override_dir.trim().is_empty()
     {
         let candidate = PathBuf::from(override_dir).join("launcher-app-icons").join(format!("{}-{}.png", app.id, app.icon_sha256));
@@ -216,10 +300,10 @@ fn load_verified_icon(agent: &ureq::Agent, cache: &Path, app: &App) -> Result<Ve
 
 fn main() -> Result<(), Box<dyn Error>> {
     println!("cargo:rerun-if-changed=assets/launcher-catalog-public-key.pem");
-    println!("cargo:rerun-if-env-changed=ARTCRAFT_CATALOG_DIR");
-    println!("cargo:rerun-if-env-changed=ARTCRAFT_CATALOG_CACHE_DIR");
+    println!("cargo:rerun-if-env-changed=SNIPE_HUB_CATALOG_DIR");
+    println!("cargo:rerun-if-env-changed=SNIPE_HUB_CATALOG_CACHE_DIR");
     // The override directory's catalog, signature and icons can change under an unchanged value.
-    if let Ok(override_dir) = env::var("ARTCRAFT_CATALOG_DIR")
+    if let Ok(override_dir) = env::var("SNIPE_HUB_CATALOG_DIR")
         && !override_dir.trim().is_empty()
     {
         println!("cargo:rerun-if-changed={override_dir}");
@@ -232,7 +316,8 @@ fn main() -> Result<(), Box<dyn Error>> {
 
     let (catalog_bytes, sig_bytes) = load_verified_catalog(&agent, &cache, &key)?;
     let catalog_text = std::str::from_utf8(&catalog_bytes)?;
-    let manifest: Manifest = toml::from_str(catalog_text)?;
+    let mut manifest: Manifest = toml::from_str(catalog_text)?;
+    manifest.apps.extend(snipeoffice_apps());
 
     fs::write(out.join("catalog.toml"), &catalog_bytes)?;
     fs::write(out.join("catalog.toml.sig"), &sig_bytes)?;

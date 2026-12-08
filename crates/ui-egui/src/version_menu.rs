@@ -11,10 +11,10 @@
 //! - The Install button is reachable by keyboard: it stays while its row or the button has focus.
 //! - Nothing here installs by itself: the caller applies the returned [`MenuPick`].
 
-use artcraft_launcher_core::catalog::CraftApp;
-use artcraft_launcher_core::protocol::VersionTrack;
-use artcraft_launcher_core::release::{Release, is_nightly, separate_channel_nightly};
 use egui::{CornerRadius, Rect, RichText, Sense, Stroke, Ui, pos2, vec2};
+use snipe_hub_core::catalog::CraftApp;
+use snipe_hub_core::protocol::VersionTrack;
+use snipe_hub_core::release::{Release, is_nightly, separate_channel_nightly};
 
 use crate::app::LauncherUi;
 use crate::theme::Tokens;

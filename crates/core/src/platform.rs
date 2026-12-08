@@ -155,7 +155,7 @@ impl Platform {
             (Os::Linux, Arch::X86) => &["linux-i686"],
             (Os::FreeBsd, Arch::X64) => &["freebsd-x86_64"],
             (Os::FreeBsd, Arch::Arm64) => &["freebsd-aarch64"],
-            (Os::Windows | Os::MacOs | Os::FreeBsd, _) | (Os::Linux, Arch::X86) => &[],
+            (Os::Windows | Os::MacOs | Os::FreeBsd, _) => &[],
         }
     }
 

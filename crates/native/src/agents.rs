@@ -12,16 +12,16 @@
 use std::path::{Path, PathBuf};
 use std::sync::{Mutex, MutexGuard, PoisonError};
 
-use artcraft_launcher_core::protocol::{McpAccess, McpAgents, McpAppAccess, McpClient, McpClientState};
 use serde_json::{Map, Value, json};
+use snipe_hub_core::protocol::{McpAccess, McpAgents, McpAppAccess, McpClient, McpClientState};
 
-use artcraft_launcher_core::CraftApp;
+use snipe_hub_core::CraftApp;
 
-/// The key our entry has in a client's `mcpServers`.
-pub use artcraft_launcher_core::mcp_config::SERVER_KEY;
 /// The app list and its folder override, from `craft-ai-agents` (the one place that reads and
 /// writes them, for the launcher, the gateway and every app).
 pub use craft_ai_agents::{APPS_FILE, AppEntry, DIR_ENV};
+/// The key our entry has in a client's `mcpServers`.
+pub use snipe_hub_core::mcp_config::SERVER_KEY;
 /// Largest client configuration read; anything bigger is not a configuration file.
 const MAX_CONFIG_BYTES: u64 = 64 << 20;
 
@@ -223,15 +223,15 @@ pub fn unregister(config: &Path, gateway: &Path) -> Result<(), String> {
 
 /// Every installed Craft app with a usable MCP command, in suite order.
 /// The backend supplies detection so tests can substitute their own installed copies.
-pub fn installed_apps(detect: impl Fn(&CraftApp) -> Option<artcraft_launcher_core::Installed>) -> Vec<AppEntry> {
+pub fn installed_apps(detect: impl Fn(&CraftApp) -> Option<snipe_hub_core::Installed>) -> Vec<AppEntry> {
     #[cfg(target_os = "linux")]
     let previous = mcp_dir().map(|dir| found_before(&dir)).unwrap_or_default();
-    artcraft_launcher_core::SUITE
+    snipe_hub_core::SUITE
         .iter()
         .filter_map(|app| {
             let installed = detect(app)?;
             #[cfg(target_os = "linux")]
-            if installed.source == artcraft_launcher_core::InstallSource::Flatpak {
+            if installed.source == snipe_hub_core::InstallSource::Flatpak {
                 // The MCP gateway starts on the host and needs an absolute host path.
                 if crate::process::in_sandbox() {
                     return None;
@@ -254,7 +254,7 @@ fn native_entry(app: &CraftApp, location: &str) -> Option<AppEntry> {
 #[cfg(target_os = "linux")]
 fn flatpak_entry(
     app: &CraftApp,
-    installed: &artcraft_launcher_core::Installed,
+    installed: &snipe_hub_core::Installed,
     flatpak: PathBuf,
     agent_args: Vec<String>,
     previous: &[&AppEntry],
@@ -365,7 +365,7 @@ fn cli_path_for(location: &str, app: &CraftApp) -> Option<PathBuf> {
 }
 
 /// Names another `craft-ai-mcp` than the one beside the launcher (development, tests).
-pub const GATEWAY_PATH_ENV: &str = "ARTCRAFT_LAUNCHER_GATEWAY_PATH";
+pub const GATEWAY_PATH_ENV: &str = "SNIPE_HUB_GATEWAY_PATH";
 
 /// The `craft-ai-mcp` gateway the launcher ships beside itself, or [`GATEWAY_PATH_ENV`].
 pub fn locate_gateway() -> Option<PathBuf> {
@@ -395,11 +395,11 @@ pub fn install_gateway(src: &Path, dir: &Path) -> Result<PathBuf, String> {
     let current = match (std::fs::metadata(src), std::fs::metadata(&dest)) {
         // Same size: compare the bytes (a shipped build can keep an older timestamp).
         (Ok(a), Ok(b)) => a.len() == b.len() && matches!((std::fs::read(src), std::fs::read(&dest)), (Ok(x), Ok(y)) if x == y),
-        (Err(e), _) => return Err(format!("couldn't read the Craft gateway at {} ({e})", src.display())),
+        (Err(e), _) => return Err(format!("couldn't read the AI gateway at {} ({e})", src.display())),
         _ => false,
     };
     if !current {
-        let bytes = std::fs::read(src).map_err(|e| format!("couldn't read the Craft gateway at {} ({e})", src.display()))?;
+        let bytes = std::fs::read(src).map_err(|e| format!("couldn't read the AI gateway at {} ({e})", src.display()))?;
         match crate::paths::write_atomic(&dest, &bytes) {
             Ok(()) => {}
             // A client still running the old copy keeps it busy on Windows: keep using it.
@@ -502,7 +502,7 @@ pub fn flag_on() -> bool {
 
 const NO_FLAG: &str = "the AI-MCP feature flag is off (ArtCraft/flags.toml or CRAFT_FLAGS)";
 
-const NO_GATEWAY: &str = "the Craft gateway (craft-ai-mcp) is not installed beside the launcher";
+const NO_GATEWAY: &str = "the AI gateway (craft-ai-mcp) is not installed beside the launcher";
 
 /// Turn agents on (copy the gateway, write the app list) or off (remove the list, every client
 /// entry this module added, and the copy). All clients are tried; the first error is returned.

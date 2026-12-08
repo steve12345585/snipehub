@@ -301,7 +301,7 @@ pub(crate) fn check_signature(bytes: &[u8], signature: &[u8], max_bytes: usize, 
 fn valid_record(r: &Record) -> bool {
     if !identifier(&r.id)
         || r.id.as_bytes().first().is_none_or(|c| !c.is_ascii_lowercase())
-        || r.id == "artcraft-launcher"
+        || r.id == "snipe-hub"
         || r.name.is_empty()
         || r.name.len() > 128
         || r.name.chars().any(char::is_control)
@@ -415,7 +415,9 @@ mod tests {
     #[test]
     fn website_fixture_verifies_with_the_actual_pinned_public_key() {
         let catalog = VerifiedCatalog::verify(WEBSITE, SIGNATURE).unwrap();
-        assert_eq!(catalog.records.len(), SUITE.len());
+        // The signed upstream fixture does not contain downstream-injected community entries.
+        let upstream_entries = SUITE.iter().filter(|app| !app.id.starts_with("snipeoffice-")).count();
+        assert_eq!(catalog.records.len(), upstream_entries);
         assert_eq!(catalog.rejected_entries, 0);
         for record in &catalog.records {
             let bundled = SUITE.iter().find(|app| app.id == record.id).unwrap();
@@ -449,7 +451,8 @@ mod tests {
         let text = std::str::from_utf8(BUNDLED).unwrap();
         let text = format!("unknown_top_level = true\n{text}\n[[apps]]\nid = 42\n");
         let verified = signed(text.as_bytes()).unwrap();
-        assert_eq!(verified.records.len(), SUITE.len());
+        let upstream_entries = SUITE.iter().filter(|app| !app.id.starts_with("snipeoffice-")).count();
+        assert_eq!(verified.records.len(), upstream_entries);
         assert_eq!(verified.rejected_entries, 1);
         assert!(signed(b"not = [valid").is_err());
         assert!(signed(b"apps = []").is_err());

@@ -1,30 +1,28 @@
-# ArtCraft Launcher app icon
+# SnipeHub app icon
 
-The app icon is the **ArtCraft "A" mark in blue** (getartcraft.com's favicon), exactly as supplied in
-[`docs/brand/artcraft-mark.svg`](../../docs/brand/artcraft-mark.svg). Every file in this
-directory is rendered from it by `packaging/icons.sh`.
+The SnipeHub icon is derived from the Snipe logomark supplied in the SnipeOS branding export
+(`snipe-logomark-1024.png`). The export's `SOURCE_MANIFEST.tsv` records the downstream asset
+provenance. These are Snipe Group Limited brand assets, not upstream ArtCraft marks.
 
-**These files are an ArtCraft trademark. They are not open source and not covered by ArtCraft
-Launcher's MIT or Apache-2.0 license.** Their terms are in
-[`docs/brand/LICENSE-brand.txt`](../../docs/brand/LICENSE-brand.txt): use them only as part of
-ArtCraft Launcher, never redraw, recolor or crop them, and remove them from forks and modified
-versions.
+The scalable SVG files currently embed the PNG artwork as a raster image. That is deliberate for
+this proof: it preserves the supplied downstream artwork exactly instead of tracing or redrawing it.
+A dedicated vector SnipeHub mark can replace them later without changing the package identity.
 
 ## Files
 
-- `artcraft-launcher.svg`: a copy of `docs/brand/artcraft-mark.svg`; also the hicolor scalable icon.
-- `artcraft-launcher-1024.png`: 1024 px render, with extra transparent margin for Apple's icon grid.
-- `artcraft-launcher.icns`: macOS bundle icon (`CFBundleIconFile`), with legacy RGB and masks
-  for 16 and 32 px non-Retina slots. The artwork and the other slots' PNGs are unchanged.
-- `artcraft-launcher.ico`: Windows icon, 16–256 px, embedded in the `.exe` by
-  `apps/artcraft-launcher/build.rs` and used by the MSI.
-- `hicolor/<size>/apps/ai.storyteller.artcraft-launcher.png` (16–512) and
-  `hicolor/scalable/apps/ai.storyteller.artcraft-launcher.svg`: Linux icon theme.
-- The tray / menu-bar icon is the same mark, rendered into `docs/brand/artcraft-mark-black-44.png`
-  (macOS template, 22 pt @2x) and `docs/brand/artcraft-mark-64.png` (blue; Windows, Linux, FreeBSD).
+- `snipe-hub.svg`: scalable icon wrapper; also copied into the hicolor scalable icon slot.
+- `snipe-hub-1024.png`: 1024 px render used by macOS packaging.
+- `snipe-hub-wordmark-light.png`, `snipe-hub-wordmark-dark.png`: header wordmark artwork.
+- `snipe-hub.icns`: macOS bundle icon (`CFBundleIconFile`).
+- `snipe-hub.ico`: Windows icon, embedded in the `.exe` by `apps/snipe-hub/build.rs` and used
+  by the MSI.
+- `hicolor/<size>/apps/com.snipebrowser.snipe-hub.png` (16–512) and
+  `hicolor/scalable/apps/com.snipebrowser.snipe-hub.svg`: Linux icon theme.
+- `snipe-hub-tray-44.png` and `snipe-hub-tray-64.png`: tray/menu-bar icons.
 
 ## Regenerate
 
-Run `packaging/icons.sh` on any OS. It needs `resvg`; the `.ico` and `.icns` are packed by
-`cargo xtask ico` and `cargo xtask icns`. Never edit these files by hand: change the source only if the ArtCraft Team
-supplies a new mark in `docs/brand/`.
+The committed files are generated outputs. The proof assets were produced from the downstream PNG
+with platform image tooling; `cargo xtask ico` and `cargo xtask icns` pack the Windows and macOS
+container formats. Replace the source artwork before regenerating if a dedicated SnipeHub vector
+is supplied.

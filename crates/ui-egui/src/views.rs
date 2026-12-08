@@ -1,13 +1,13 @@
 //! The header, toolbar, footer, the grid of cards and the table, laid out like the apps page on
 //! getartcraft.com: hairline cells, mono labels and square controls.
 
-use artcraft_launcher_core::catalog::AppKind;
-use artcraft_launcher_core::details::AppDetails;
-use artcraft_launcher_core::platform::pick_asset;
-use artcraft_launcher_core::protocol::{Command, JobPhase};
-use artcraft_launcher_core::status::AppStatus;
-use artcraft_launcher_core::{PackageKind, time};
 use egui::{Color32, CornerRadius, Rect, RichText, Sense, Stroke, Ui, vec2};
+use snipe_hub_core::catalog::AppKind;
+use snipe_hub_core::details::AppDetails;
+use snipe_hub_core::platform::pick_asset;
+use snipe_hub_core::protocol::{Command, JobPhase};
+use snipe_hub_core::status::AppStatus;
+use snipe_hub_core::{PackageKind, time};
 
 use crate::app::{Dialog, LauncherUi, Page, TitleBar};
 use crate::i18n::{current, fmt, t, tn, tr_ctx};
@@ -157,7 +157,7 @@ fn update_split<'a>(ui: &Ui, place: Place, main_w: f32, open: &'a str, update: &
 /// Why a newer release noted beside an installed copy isn't offered as an update: `newer` from
 /// [`LauncherUi::out_of_reach`].
 fn out_of_reach_tip(newer: Option<String>) -> Option<String> {
-    Some(fmt(tl!("{latest} is out, but ArtCraft Launcher can't install it over this copy."), &[("latest", &newer?)]))
+    Some(fmt(tl!("{latest} is out, but SnipeHub can't install it over this copy."), &[("latest", &newer?)]))
 }
 
 /// The height of a table row.
@@ -233,8 +233,8 @@ impl LauncherUi {
         let choices = header_page_choices(nightly_visible, self.flags.extensions);
         let tab_sizes = header_page_sizes(&choices, nightly_visible, wide_desktop);
         let tabs_w = header_pages_width(ui, &choices, &tab_sizes);
-        let logo_h = 16.5;
-        let logo = vec2(logo_h * crate::icons::ARTCRAFT_LOGO_ASPECT, logo_h);
+        let logo_h = 22.0;
+        let logo = vec2(logo_h * crate::icons::SNIPE_HUB_LOGO_ASPECT, logo_h);
         let side_pad = if bar == TitleBar::MacOs {
             8.0
         } else if width >= 1024.0 {
@@ -266,11 +266,11 @@ impl LauncherUi {
             if bar == TitleBar::MacOs {
                 ui.add_space(TRAFFIC_LIGHTS_W);
             }
-            // The ArtCraft wordmark (or compact mark when narrow) in its own clickable home cell.
+            // The SnipeHub wordmark (or compact mark when narrow) in its own clickable home cell.
             let (cell, _) = ui.allocate_exact_size(vec2(brand_w, h), Sense::hover());
             let logo_rect = if compact_brand {
                 let rect = Rect::from_center_size(cell.center(), vec2(28.0, 28.0));
-                egui::Image::new(crate::icons::artcraft_mark()).alt_text(tl!("ArtCraft")).paint_at(ui, rect);
+                egui::Image::new(crate::icons::snipe_hub_mark()).alt_text(tl!("SnipeHub")).paint_at(ui, rect);
                 rect
             } else {
                 let logo_center = if wide_desktop {
@@ -279,7 +279,7 @@ impl LauncherUi {
                     egui::pos2(cell.left() + side_pad + logo.x / 2.0, cell.center().y)
                 };
                 let rect = Rect::from_center_size(logo_center, logo);
-                egui::Image::new(crate::icons::artcraft_logo(t.dark)).alt_text(tl!("ArtCraft")).paint_at(ui, rect);
+                egui::Image::new(crate::icons::snipe_hub_logo(t.dark)).alt_text(tl!("SnipeHub")).paint_at(ui, rect);
                 rect
             };
             let home = ui.interact(cell, ui.scope_id().with("brand-home"), Sense::click());
@@ -355,9 +355,9 @@ impl LauncherUi {
         }
     }
 
-    /// A banner over the toolbar when a newer ArtCraft Launcher release is known: either the
+    /// A banner over the toolbar when a newer SnipeHub release is known: either the
     /// update-in-place controls, or a plain link when this build can't update itself.
-    fn launcher_update_banner(&mut self, ui: &mut Ui, t: &Tokens, r: &artcraft_launcher_core::Release) {
+    fn launcher_update_banner(&mut self, ui: &mut Ui, t: &Tokens, r: &snipe_hub_core::Release) {
         egui::Frame::new()
             .fill(tint(t.accent, if t.dark { 0.10 } else { 0.07 }))
             .stroke(Stroke::new(1.0, tint(t.accent, 0.6)))
@@ -367,7 +367,7 @@ impl LauncherUi {
                     widgets::tag(ui, tl!("Update"), t.accent, Color32::WHITE);
                     ui.add_space(4.0);
                     ui.label(
-                        RichText::new(fmt(tl!("ArtCraft Launcher {version} is available."), &[("version", &r.version_label())]))
+                        RichText::new(fmt(tl!("SnipeHub {version} is available."), &[("version", &r.version_label())]))
                             .family(theme::medium())
                             .color(t.ink_strong),
                     );
@@ -378,7 +378,7 @@ impl LauncherUi {
 
     /// The banner's right side: the download's progress and cancel while it runs, otherwise the
     /// update (or download) buttons plus the release link.
-    fn banner_actions(&mut self, ui: &mut Ui, t: &Tokens, r: &artcraft_launcher_core::Release) {
+    fn banner_actions(&mut self, ui: &mut Ui, t: &Tokens, r: &snipe_hub_core::Release) {
         ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
             if let Some(phase) = self.launcher_job {
                 let (fraction, caption) = match phase {
@@ -398,7 +398,7 @@ impl LauncherUi {
                         .on_hover_text(tl!("Stop waiting; the update can be started again later"))
                         .clicked()
                 {
-                    self.act_command(Command::Cancel { app: artcraft_launcher_core::catalog::LAUNCHER_ID.to_string() });
+                    self.act_command(Command::Cancel { app: snipe_hub_core::catalog::LAUNCHER_ID.to_string() });
                 }
                 widgets::progress(ui, fraction, &caption, t.accent, 220.0);
                 return;
@@ -1016,24 +1016,24 @@ impl LauncherUi {
     }
 
     pub(crate) fn footer(&mut self, ui: &mut Ui) -> Option<egui::Response> {
-        use artcraft_launcher_core::catalog::{GITHUB_URL, SOCIAL, WEBSITE_URL};
-        // Every link is an icon, reading Website, GitHub, Discord, then the social accounts.
+        use snipe_hub_core::catalog::{GITHUB_URL, SOCIAL, WEBSITE_URL};
+        // Every link is an icon, reading Website, GitHub, Facebook, then the social accounts.
         let named =
             |name: &'static str, label: &str, url: &'static str| widgets::IconLink { name, label: label.to_string(), tip: label.to_string(), url };
         let mut links = vec![
             named("Website", tl!("Website"), WEBSITE_URL),
             named("GitHub", tl!("GitHub"), GITHUB_URL),
             widgets::IconLink {
-                name: "Discord",
-                label: tl!("Discord").to_string(),
-                tip: tl!("Join the ArtCraft community on Discord").to_string(),
-                url: self.discord_url,
+                name: "Facebook",
+                label: "Facebook".to_string(),
+                tip: tl!("SnipeHub community on Facebook").to_string(),
+                url: self.facebook_url,
             },
         ];
         links.extend(SOCIAL.iter().map(|(name, url)| widgets::IconLink {
             name,
             label: (*name).to_string(),
-            tip: fmt(tl!("ArtCraft on {name}"), &[("name", name)]),
+            tip: fmt(tl!("SnipeHub on {name}"), &[("name", name)]),
             url,
         }));
         let icon = 13.0;
@@ -1726,8 +1726,8 @@ impl LauncherUi {
             };
         }
         // Once the pinned version is the installed one, the normal statuses (Open) take over again.
-        if let artcraft_launcher_core::protocol::VersionTrack::Pinned(tag) = &self.version_track(entry.app.id)
-            && entry.installed.as_ref().and_then(|i| i.version.as_ref()) != artcraft_launcher_core::version::parse(tag).as_ref()
+        if let snipe_hub_core::protocol::VersionTrack::Pinned(tag) = &self.version_track(entry.app.id)
+            && entry.installed.as_ref().and_then(|i| i.version.as_ref()) != snipe_hub_core::version::parse(tag).as_ref()
         {
             // Checked by the backend, and an install of it would go ahead here.
             let checked = self.version_installs(entry, tag) == Some(true)
@@ -2309,10 +2309,10 @@ enum PinDropAxis {
     Vertical,
 }
 
-/// The pages the toolbar's toggle offers, in order: the Craft App Suite, Fonts (desktop only),
+/// The pages the toolbar's toggle offers, in order: the SnipeCreate family, Fonts (desktop only),
 /// and Extensions when its feature flag is enabled.
 fn pages(extensions: bool) -> Vec<(Page, widgets::Cell<'static>)> {
-    let mut pages = vec![(Page::Apps, widgets::Cell { label: tl!("Apps"), tip: tl!("Craft App Suite"), count: None })];
+    let mut pages = vec![(Page::Apps, widgets::Cell { label: tl!("Apps"), tip: tl!("SnipeCreate family"), count: None })];
     if cfg!(not(target_arch = "wasm32")) {
         pages.push((Page::Fonts, widgets::Cell { label: tl!("Fonts"), tip: tl!("Fonts for every Craft app"), count: None }));
     }
@@ -2400,37 +2400,33 @@ pub(crate) fn version_line(e: &AppEntry, status: &AppStatus) -> String {
 /// The launcher's own download for this platform. `flatpak` is whether this copy runs as a
 /// Flatpak; such a copy's download stays the `.flatpak` bundle — offering it an AppImage (or a
 /// `.deb`) would point at replacing the sandboxed install with a different one.
-pub(crate) fn launcher_download(r: &artcraft_launcher_core::Release, p: artcraft_launcher_core::Platform, flatpak: bool) -> Option<String> {
+pub(crate) fn launcher_download(r: &snipe_hub_core::Release, p: snipe_hub_core::Platform, flatpak: bool) -> Option<String> {
     launcher_asset(r, p, flatpak).map(|a| a.url.clone())
 }
 
 /// The asset behind [`launcher_download`].
-pub(crate) fn launcher_asset(
-    r: &artcraft_launcher_core::Release,
-    p: artcraft_launcher_core::Platform,
-    flatpak: bool,
-) -> Option<&artcraft_launcher_core::release::Asset> {
-    use artcraft_launcher_core::PackageKind;
+pub(crate) fn launcher_asset(r: &snipe_hub_core::Release, p: snipe_hub_core::Platform, flatpak: bool) -> Option<&snipe_hub_core::release::Asset> {
+    use snipe_hub_core::PackageKind;
     let kinds: &[PackageKind] = match p.os {
-        artcraft_launcher_core::Os::Linux if flatpak => &[PackageKind::Flatpak],
-        artcraft_launcher_core::Os::Linux => &[PackageKind::AppImage, PackageKind::Deb],
+        snipe_hub_core::Os::Linux if flatpak => &[PackageKind::Flatpak],
+        snipe_hub_core::Os::Linux => &[PackageKind::AppImage, PackageKind::Deb],
         _ => p.default_kinds(),
     };
-    pick_asset(r, &[artcraft_launcher_core::catalog::LAUNCHER_ID], p, kinds).map(|(a, _)| a)
+    pick_asset(r, &[snipe_hub_core::catalog::LAUNCHER_ID], p, kinds).map(|(a, _)| a)
 }
 
 #[cfg(test)]
 mod tests {
     use super::*;
-    use artcraft_launcher_core::catalog::LAUNCHER_ID;
-    use artcraft_launcher_core::{Arch, Asset, Platform, Release};
+    use snipe_hub_core::catalog::LAUNCHER_ID;
+    use snipe_hub_core::{Arch, Asset, Platform, Release};
 
     fn release() -> Release {
         let asset = |name: &str| Asset { name: name.into(), size: 0, url: format!("https://dl.example/{name}"), sha256: None };
         Release {
             tag: "v0.4.1".into(),
             version: None,
-            name: "ArtCraft Launcher v0.4.1".into(),
+            name: "SnipeHub v0.4.1".into(),
             published_at: None,
             html_url: "https://github.com/storytold/craft-launcher/releases/tag/v0.4.1".into(),
             notes: String::new(),
@@ -2444,7 +2440,7 @@ mod tests {
     }
 
     fn platform() -> Platform {
-        Platform { os: artcraft_launcher_core::Os::Linux, arch: Arch::X64 }
+        Platform { os: snipe_hub_core::Os::Linux, arch: Arch::X64 }
     }
 
     #[test]

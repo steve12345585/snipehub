@@ -2,13 +2,13 @@
 
 use std::time::Duration;
 
-use artcraft_launcher_core::protocol::{
+use snipe_hub_core::protocol::{
     Backend, BackendOptions, CANCELLED, Capabilities, Command, Event, FeatureFlags, INSTALL_CANCELLED, JobPhase, LatestRelease, McpAgents, PAUSED,
     Source, is_paused,
 };
-use artcraft_launcher_core::release::Release;
-use artcraft_launcher_core::status::AppStatus;
-use artcraft_launcher_core::{Arch, PackageKind, Platform};
+use snipe_hub_core::release::Release;
+use snipe_hub_core::status::AppStatus;
+use snipe_hub_core::{Arch, PackageKind, Platform};
 
 use crate::i18n::set_current;
 use crate::model::AppEntry;
@@ -59,13 +59,13 @@ pub trait Host {
     fn reduce_motion(&self) -> bool {
         false
     }
-    fn load_app_icon(&self, _app: &artcraft_launcher_core::CraftApp) -> Result<Option<egui::ColorImage>, String> {
+    fn load_app_icon(&self, _app: &snipe_hub_core::CraftApp) -> Result<Option<egui::ColorImage>, String> {
         Ok(None)
     }
-    fn change_app_icon(&mut self, _app: &artcraft_launcher_core::CraftApp) -> Result<Option<egui::ColorImage>, String> {
+    fn change_app_icon(&mut self, _app: &snipe_hub_core::CraftApp) -> Result<Option<egui::ColorImage>, String> {
         Ok(None)
     }
-    fn reset_app_icon(&mut self, _app: &artcraft_launcher_core::CraftApp) -> Result<(), String> {
+    fn reset_app_icon(&mut self, _app: &snipe_hub_core::CraftApp) -> Result<(), String> {
         Ok(())
     }
     /// The person's own shortcuts to an app can show its custom icon here, so the "Update app
@@ -75,12 +75,7 @@ pub trait Host {
     }
     /// Shows `app`'s custom icon on the person's own shortcuts to it (`on`), or puts those
     /// shortcuts back as they were. `location` is where the app is installed, if it is.
-    fn sync_app_shortcut(
-        &mut self,
-        _app: &artcraft_launcher_core::CraftApp,
-        _location: Option<&str>,
-        _on: bool,
-    ) -> Result<crate::ShortcutIcon, String> {
+    fn sync_app_shortcut(&mut self, _app: &snipe_hub_core::CraftApp, _location: Option<&str>, _on: bool) -> Result<crate::ShortcutIcon, String> {
         Ok(crate::ShortcutIcon::NoneFound)
     }
     fn pick_folder(&mut self, _initial: Option<&str>) -> Option<String> {
@@ -93,9 +88,9 @@ pub trait Host {
     fn default_install_folder(&mut self, _kind: PackageKind, _arch: Option<Arch>) -> Option<String> {
         None
     }
-    /// The URL to open when Discord is clicked. Defaults to the web link.
-    fn discord_url(&self) -> &'static str {
-        artcraft_launcher_core::catalog::DISCORD_URL
+    /// The Facebook URL to open.
+    fn facebook_url(&self) -> &'static str {
+        snipe_hub_core::catalog::FACEBOOK_URL
     }
     /// Where the launcher runs from and keeps its files, for Settings › General. `None` where
     /// there is nothing to show (the web build). Asked while Settings draws, so it must be quick.
@@ -113,7 +108,7 @@ pub trait Host {
     }
     /// The saved AI connections, for Settings > AI connections. `None` where the shell cannot read
     /// them (the web build). Asked while Settings draws, so it must be quick.
-    fn ai_connections(&mut self) -> Option<artcraft_launcher_core::ai_connections::AiConnections> {
+    fn ai_connections(&mut self) -> Option<snipe_hub_core::ai_connections::AiConnections> {
         None
     }
     /// What Settings > Storage shows, for the installed `apps` (id and location) and the folder
@@ -141,7 +136,7 @@ pub trait Host {
 /// The launcher's pages, switched by the toggle at the start of the toolbar.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
 pub enum Page {
-    /// The Craft App Suite.
+    /// The SnipeCreate family.
     #[default]
     Apps,
     /// Craft Font Manager (desktop only).
@@ -219,7 +214,7 @@ pub(crate) enum Dialog {
         path: String,
     },
     /// Going back to `chosen` can only put `fallback` back if it fails (see
-    /// [`Event::GoBackFallback`](artcraft_launcher_core::protocol::Event::GoBackFallback)).
+    /// [`Event::GoBackFallback`](snipe_hub_core::protocol::Event::GoBackFallback)).
     GoBackFallback {
         app: String,
         installed: String,
@@ -227,7 +222,7 @@ pub(crate) enum Dialog {
         fallback: String,
     },
     Settings,
-    LauncherUpdate(artcraft_launcher_core::Release),
+    LauncherUpdate(snipe_hub_core::Release),
     Versions(String),
     LaunchFlags {
         app: String,
@@ -265,7 +260,7 @@ pub struct LauncherUi {
     pub(crate) mcp_requested: bool,
     /// The MCP client just added here, which only loads the entry when it starts: Settings offers
     /// to restart it until that is done or the entry is removed.
-    pub(crate) mcp_restart_offer: Option<artcraft_launcher_core::protocol::McpClient>,
+    pub(crate) mcp_restart_offer: Option<snipe_hub_core::protocol::McpClient>,
     /// The App access modal of Settings > AI agents, while it is open.
     pub(crate) agent_access: Option<crate::settings_agents_access::AccessDraft>,
     pub(crate) caps: Capabilities,
@@ -279,19 +274,19 @@ pub struct LauncherUi {
     pub(crate) version_requests: std::collections::HashSet<String>,
     /// While the Choose version dialog is open: its app and the choice it had before, put back
     /// unless the dialog's Install keeps the new one.
-    pub(crate) version_before: Option<(String, artcraft_launcher_core::protocol::VersionTrack)>,
+    pub(crate) version_before: Option<(String, snipe_hub_core::protocol::VersionTrack)>,
     /// The app and version only being looked at in the details card (version_preview.rs). Never
     /// part of `settings`.
-    pub(crate) version_preview: Option<(String, artcraft_launcher_core::protocol::VersionTrack)>,
+    pub(crate) version_preview: Option<(String, snipe_hub_core::protocol::VersionTrack)>,
     /// The `InstallChosen` last sent for an app, while its job runs or its download is paused, so
     /// Resume asks for the same release by name again rather than the track's.
     pub(crate) chosen_installs: std::collections::HashMap<String, Command>,
     /// The launcher's own update, while it downloads and installs.
-    pub(crate) launcher_job: Option<artcraft_launcher_core::protocol::JobPhase>,
+    pub(crate) launcher_job: Option<snipe_hub_core::protocol::JobPhase>,
     /// The new launcher is in place: quit so it can start.
     restart_requested: bool,
     /// Announcements from the signed notices file, listed in the header's bell until dismissed.
-    pub(crate) announcements: Vec<artcraft_launcher_core::notices::Notice>,
+    pub(crate) announcements: Vec<snipe_hub_core::notices::Notice>,
     /// The bell's panel is open.
     pub(crate) bell_open: bool,
     /// Announcements that were unread when the panel opened: they keep a dot while it is open.
@@ -299,13 +294,13 @@ pub struct LauncherUi {
     pub(crate) notice_pages: std::collections::BTreeMap<String, Page>,
     pub(crate) bell_new: std::collections::BTreeSet<String>,
     /// Alerts from the signed notices file, shown as popups until acknowledged.
-    pub(crate) alerts: Vec<artcraft_launcher_core::notices::Notice>,
+    pub(crate) alerts: Vec<snipe_hub_core::notices::Notice>,
     pub(crate) extensions: crate::extensions::Extensions,
     pub(crate) search: String,
     pub(crate) search_open: bool,
     pub(crate) search_focused: bool,
     pub(crate) search_index: usize,
-    pub(crate) origin_filter: Option<artcraft_launcher_core::catalog::AppKind>,
+    pub(crate) origin_filter: Option<snipe_hub_core::catalog::AppKind>,
     pub(crate) toasts: Vec<Toast>,
     pub(crate) dialog: Option<Dialog>,
     /// Release-note text scale for this session, independent of the main UI zoom.
@@ -356,8 +351,8 @@ pub struct LauncherUi {
     /// Versions of apps or the launcher already queued for auto-update during this session,
     /// preventing repeated install loops if an update fails or is in progress.
     pub(crate) auto_update_attempted: std::collections::BTreeSet<(String, String)>,
-    /// The URL or deep link to open when Discord is clicked.
-    pub(crate) discord_url: &'static str,
+    /// The Facebook URL to open.
+    pub(crate) facebook_url: &'static str,
     pub(crate) page: Page,
     /// What the last pass drew ([`Self::drawn`]).
     drawn: Drawn,
@@ -448,11 +443,7 @@ impl LauncherUi {
             backend,
             settings,
             nightly,
-            entries: artcraft_launcher_core::hosted_catalog::apps()
-                .iter()
-                .filter(|a| platform.is_none_or(|p| a.runs_on(p.os)))
-                .map(AppEntry::new)
-                .collect(),
+            entries: snipe_hub_core::hosted_catalog::apps().iter().filter(|a| platform.is_none_or(|p| a.runs_on(p.os))).map(AppEntry::new).collect(),
             mcp_agents: McpAgents::default(),
             mcp_requested: false,
             mcp_restart_offer: None,
@@ -509,7 +500,7 @@ impl LauncherUi {
             last_detect: 0,
             was_focused: true,
             auto_update_attempted: std::collections::BTreeSet::new(),
-            discord_url: artcraft_launcher_core::catalog::DISCORD_URL,
+            facebook_url: snipe_hub_core::catalog::FACEBOOK_URL,
             page: Page::Apps,
             drawn: Drawn::Nothing,
             #[cfg(not(target_arch = "wasm32"))]
@@ -561,7 +552,7 @@ impl LauncherUi {
                 self.settings.theme = if route.contains("theme=light") { ThemeChoice::Light } else { ThemeChoice::Dark };
                 self.settings.view = if route.ends_with("view=list") { ViewMode::Table } else { ViewMode::Grid };
             }
-            "/apps?origin=community" => self.origin_filter = Some(artcraft_launcher_core::catalog::AppKind::Community),
+            "/apps?origin=community" => self.origin_filter = Some(snipe_hub_core::catalog::AppKind::Community),
             "/apps?search=txtur" => {
                 self.search = "txtur".into();
                 self.search_open = true;
@@ -579,7 +570,7 @@ impl LauncherUi {
                 if route.ends_with("/downloading")
                     && let Some(entry) = self.entry_mut("photocraft")
                 {
-                    entry.job = Some(artcraft_launcher_core::protocol::JobPhase::Downloading { done: 127_926_272, total: 327_155_712 });
+                    entry.job = Some(snipe_hub_core::protocol::JobPhase::Downloading { done: 127_926_272, total: 327_155_712 });
                 }
             }
             "/settings/appearance" | "/settings/ai-agents" | "/settings/advanced?modal=nightly-opt-in" => {
@@ -766,7 +757,7 @@ impl LauncherUi {
                 UiAction::Launch(id) => {
                     let flags = self.settings.launch_flags.get(id).map_or("", String::as_str);
                     // The dialog only saves flags that split, but the settings file can be edited by hand.
-                    let Ok(args) = artcraft_launcher_core::args::split(flags) else {
+                    let Ok(args) = snipe_hub_core::args::split(flags) else {
                         let name = self.entry(id).map_or(id.as_str(), |e| e.app.name).to_string();
                         let text = crate::i18n::fmt(tl!("{name} wasn't opened: a quote in its launch options isn't closed."), &[("name", &name)]);
                         self.queue_toast(text, true);
@@ -846,9 +837,7 @@ impl LauncherUi {
 
     pub(crate) fn custom_install_folders(&self) -> bool {
         self.caps.manage_apps
-            && self.platform.is_some_and(|p| {
-                matches!(p.os, artcraft_launcher_core::Os::Windows | artcraft_launcher_core::Os::MacOs | artcraft_launcher_core::Os::Linux)
-            })
+            && self.platform.is_some_and(|p| matches!(p.os, snipe_hub_core::Os::Windows | snipe_hub_core::Os::MacOs | snipe_hub_core::Os::Linux))
             && !crate::settings::is_flatpak_sandbox()
     }
 
@@ -904,7 +893,7 @@ impl LauncherUi {
             self.custom_icons_loaded = true;
             let mut failures = Vec::new();
             for entry in &self.entries {
-                if entry.app.kind == artcraft_launcher_core::catalog::AppKind::Official {
+                if entry.app.kind == snipe_hub_core::catalog::AppKind::Official {
                     match host.load_app_icon(entry.app) {
                         Ok(Some(image)) => crate::icons::set_custom(ctx, entry.app.id, Some(image)),
                         Err(message) => failures.push(format!("{}: {message}", entry.app.name)),
@@ -975,14 +964,14 @@ impl LauncherUi {
     fn handle(&mut self, event: Event) -> bool {
         match event {
             Event::CatalogUpdated => {
-                for app in artcraft_launcher_core::hosted_catalog::apps().iter().filter(|a| self.platform.is_none_or(|p| a.runs_on(p.os))) {
+                for app in snipe_hub_core::hosted_catalog::apps().iter().filter(|a| self.platform.is_none_or(|p| a.runs_on(p.os))) {
                     if let Some(entry) = self.entries.iter_mut().find(|e| e.app.id == app.id) {
                         entry.app = app;
                     } else {
                         self.entries.push(AppEntry::new(app));
                     }
                 }
-                self.entries.sort_by_key(|entry| artcraft_launcher_core::hosted_catalog::apps().iter().position(|app| app.id == entry.app.id));
+                self.entries.sort_by_key(|entry| snipe_hub_core::hosted_catalog::apps().iter().position(|app| app.id == entry.app.id));
                 self.backend.send(Command::Detect);
                 true
             }
@@ -1006,7 +995,7 @@ impl LauncherUi {
                 true
             }
             Event::Detected { app, installed } => {
-                let place = |copy: &Option<artcraft_launcher_core::Installed>| copy.as_ref().map(|copy| copy.location.clone());
+                let place = |copy: &Option<snipe_hub_core::Installed>| copy.as_ref().map(|copy| copy.location.clone());
                 let mut moved = false;
                 if let Some(e) = self.entry_mut(&app) {
                     moved = e.detected && place(&e.installed) != place(&installed);
@@ -1107,7 +1096,7 @@ impl LauncherUi {
     }
 
     // A failed check keeps the release we already know about (and where it came from).
-    fn on_latest(&mut self, app: String, latest: LatestRelease, from: artcraft_launcher_core::protocol::Origin) {
+    fn on_latest(&mut self, app: String, latest: LatestRelease, from: snipe_hub_core::protocol::Origin) {
         if let Some(e) = self.entry_mut(&app)
             && !(matches!(latest, LatestRelease::Failed(_)) && matches!(e.latest, Some(LatestRelease::Found(_))))
         {
@@ -1118,7 +1107,7 @@ impl LauncherUi {
 
     // Routes a job phase to the launcher's own slot or to the app card it belongs to.
     fn on_progress(&mut self, app: String, phase: JobPhase) {
-        if app == artcraft_launcher_core::catalog::LAUNCHER_ID {
+        if app == snipe_hub_core::catalog::LAUNCHER_ID {
             self.launcher_job = Some(phase);
             if matches!(self.dialog, Some(Dialog::LauncherUpdate(_))) {
                 self.dialog = None;
@@ -1131,12 +1120,12 @@ impl LauncherUi {
 
     /// Summarizes a job's end as a toast; cancellations have their own messages.
     fn on_job_finished(&mut self, app: String, result: Result<String, String>) {
-        let launcher = app == artcraft_launcher_core::catalog::LAUNCHER_ID;
+        let launcher = app == snipe_hub_core::catalog::LAUNCHER_ID;
         // What the job was doing when it ended says what a cancellation called off.
         let last = if launcher { self.launcher_job.take() } else { self.entry(&app).and_then(|e| e.job) };
         if let Some(e) = self.entry_mut(&app) {
             e.job = None;
-            e.interrupted = matches!(&result, Err(reason) if reason == artcraft_launcher_core::protocol::PAUSED_BY_CONNECTION);
+            e.interrupted = matches!(&result, Err(reason) if reason == snipe_hub_core::protocol::PAUSED_BY_CONNECTION);
         }
         let kept = self.entry(&app).is_some_and(|e| e.ready);
         // A paused job is resumed by the same request, so the request is kept: every pause
@@ -1204,7 +1193,7 @@ impl LauncherUi {
         if self.settings.notify {
             let (title, body) = match fresh.as_slice() {
                 [(_, name, v)] => {
-                    let body: String = tl!("Open ArtCraft Launcher to update.").to_string();
+                    let body: String = tl!("Open SnipeHub to update.").to_string();
                     (crate::i18n::fmt(tl!("{name} {v} is available"), &[("name", name), ("v", v)]), body)
                 }
                 many => {
@@ -1228,7 +1217,7 @@ impl LauncherUi {
         }
         self.settings.tray_hint_shown = true;
         host.notify(
-            tl!("ArtCraft Launcher is still running"),
+            tl!("SnipeHub is still running"),
             tl!("It's in the tray: open it or quit it from the tray icon, or turn this off in the settings."),
         );
     }
@@ -1265,7 +1254,7 @@ impl LauncherUi {
             && let Some(r) = &self.launcher_update
             && self.launcher_job.is_none()
         {
-            let id = artcraft_launcher_core::catalog::LAUNCHER_ID.to_string();
+            let id = snipe_hub_core::catalog::LAUNCHER_ID.to_string();
             let v = r.version_label();
             if !self.auto_update_attempted.contains(&(id.clone(), v.clone())) {
                 log::info!("auto-update: queuing launcher self-update to {v}");
@@ -1368,7 +1357,7 @@ impl LauncherUi {
             motion::apply(&ctx, self.reduce_motion);
             self.applied_motion = Some(self.reduce_motion);
         }
-        self.discord_url = host.discord_url();
+        self.facebook_url = host.facebook_url();
         let tokens = Tokens::get(&ctx);
         if self.entries.iter().any(|e| e.job.is_some()) || self.checking {
             ctx.request_repaint_after(Duration::from_millis(50));
@@ -1480,7 +1469,7 @@ impl LauncherUi {
         }
     }
 
-    /// The Craft App Suite as cards or a table, below the toolbar.
+    /// The SnipeCreate family as cards or a table, below the toolbar.
     fn apps_page(&mut self, ui: &mut egui::Ui, room: egui::Rect, rail: egui::Rect, header_has_search: bool) {
         let ids = self.visible_ids();
         self.cards_on_screen.clone_from(&ids);
@@ -1609,7 +1598,7 @@ impl LauncherUi {
     }
 
     /// Supply a read-only local catalog and installed inventory for a deterministic preview.
-    pub fn preview_extensions(&mut self, catalog: artcraft_launcher_core::extensions::CatalogPage, installed: Vec<String>) {
+    pub fn preview_extensions(&mut self, catalog: snipe_hub_core::extensions::CatalogPage, installed: Vec<String>) {
         self.extensions.fixture(catalog, installed);
     }
 
@@ -1667,7 +1656,7 @@ impl LauncherUi {
     /// while community apps are hidden. The page's status and publisher filters do not apply.
     pub(crate) fn searchable(&self, entry: &AppEntry) -> bool {
         (self.in_filter(entry, Filter::All) || (self.settings.filter == Filter::Hidden && self.in_filter(entry, Filter::Hidden)))
-            && !(self.settings.hide_community_apps && entry.app.kind == artcraft_launcher_core::catalog::AppKind::Community)
+            && !(self.settings.hide_community_apps && entry.app.kind == snipe_hub_core::catalog::AppKind::Community)
             && self.platform.is_none_or(|p| entry.app.runs_on(p.os))
     }
 
@@ -1680,7 +1669,7 @@ impl LauncherUi {
             .filter(|e| self.searchable(e))
             .filter_map(|entry| {
                 let id = entry.app.id;
-                artcraft_launcher_core::details::AppDetails::by_id(id)?;
+                snipe_hub_core::details::AppDetails::by_id(id)?;
                 let rank = crate::views::search_rank(entry.app.name, query)?;
                 Some((std::cmp::Reverse(rank * 10 + u8::from(entry.installed.is_some())), entry.app.name, id))
             })
@@ -1714,7 +1703,7 @@ impl LauncherUi {
             .enumerate()
             .filter(|(_, e)| {
                 self.in_filter(e, self.settings.filter)
-                    && !(self.settings.hide_community_apps && e.app.kind == artcraft_launcher_core::catalog::AppKind::Community)
+                    && !(self.settings.hide_community_apps && e.app.kind == snipe_hub_core::catalog::AppKind::Community)
                     && (self.settings.hide_community_apps || self.origin_filter.is_none_or(|kind| kind == e.app.kind))
                     && self.platform.is_none_or(|p| e.app.runs_on(p.os))
                     && (needle.is_empty()
@@ -1799,7 +1788,7 @@ impl LauncherUi {
     /// "ArtCraft API", "GitHub" or "ArtCraft API and GitHub": the services behind the releases on
     /// screen right now. `None` until something has loaded.
     pub(crate) fn sources_label(&self) -> Option<String> {
-        use artcraft_launcher_core::protocol::Origin;
+        use snipe_hub_core::protocol::Origin;
         let mut api = false;
         let mut github = false;
         for e in &self.entries {
@@ -1953,9 +1942,9 @@ mod tests {
         let (mut launcher, _, _) = launcher();
         let found = |location: &str| Event::Detected {
             app: id.to_owned(),
-            installed: Some(artcraft_launcher_core::Installed {
+            installed: Some(snipe_hub_core::Installed {
                 version: None,
-                source: artcraft_launcher_core::InstallSource::Launcher,
+                source: snipe_hub_core::InstallSource::Launcher,
                 location: location.into(),
                 package: None,
                 externally_managed: false,
@@ -1983,7 +1972,7 @@ mod tests {
     #[test]
     fn design_transfer_transitions_follow_backend_events() {
         use crate::model::TransferState::*;
-        use artcraft_launcher_core::protocol::{PAUSED_BY_CONNECTION, PausedDownload};
+        use snipe_hub_core::protocol::{PAUSED_BY_CONNECTION, PausedDownload};
         let (mut launcher, _, _) = launcher();
         let id = "photocraft";
         let app = || id.to_owned();
@@ -2012,9 +2001,9 @@ mod tests {
         assert_eq!(state(&launcher), Installing);
         launcher.handle(Event::Detected {
             app: app(),
-            installed: Some(artcraft_launcher_core::Installed {
+            installed: Some(snipe_hub_core::Installed {
                 version: None,
-                source: artcraft_launcher_core::InstallSource::Msi,
+                source: snipe_hub_core::InstallSource::Msi,
                 location: String::new(),
                 package: None,
                 externally_managed: false,
@@ -2054,7 +2043,7 @@ mod tests {
         assert!(ui.handle(Event::CatalogUpdated));
         assert_eq!(
             ui.entries.iter().map(|e| e.app.id).collect::<Vec<_>>(),
-            artcraft_launcher_core::hosted_catalog::apps().iter().map(|a| a.id).collect::<Vec<_>>()
+            snipe_hub_core::hosted_catalog::apps().iter().map(|a| a.id).collect::<Vec<_>>()
         );
         assert!(ui.entry(id).unwrap().detected);
         assert_eq!(sent.borrow().as_slice(), &[Command::Detect]);
@@ -2431,11 +2420,7 @@ mod tests {
     /// both while Developer Builds are off and after Developer Builds are enabled.
     fn nightly_only_app_is_hidden_from_stable_even_when_developer_builds_are_enabled() {
         let (mut ui, sent, _ctx) = launcher();
-        ui.handle(Event::Latest {
-            app: "soundcraft".into(),
-            latest: LatestRelease::None,
-            from: artcraft_launcher_core::protocol::Origin::ArtCraftApi,
-        });
+        ui.handle(Event::Latest { app: "soundcraft".into(), latest: LatestRelease::None, from: snipe_hub_core::protocol::Origin::ArtCraftApi });
         assert!(!ui.settings.nightly_enabled);
         assert!(!ui.visible_ids().contains(&"soundcraft"), "nightly-only app should be hidden while Developer Builds are off");
         ui.configure();
@@ -2463,16 +2448,16 @@ mod tests {
         ui.handle(Event::Latest {
             app: "soundcraft".into(),
             latest: LatestRelease::Failed("offline".into()),
-            from: artcraft_launcher_core::protocol::Origin::GitHub,
+            from: snipe_hub_core::protocol::Origin::GitHub,
         });
         assert!(ui.visible_ids().contains(&"soundcraft"));
 
         // Confirmed no stable release, but already installed on Stable -> stays visible.
         ui.handle(Event::Detected {
             app: "soundcraft".into(),
-            installed: Some(artcraft_launcher_core::Installed {
-                version: artcraft_launcher_core::version::parse("0.1.0"),
-                source: artcraft_launcher_core::InstallSource::Launcher,
+            installed: Some(snipe_hub_core::Installed {
+                version: snipe_hub_core::version::parse("0.1.0"),
+                source: snipe_hub_core::InstallSource::Launcher,
                 location: String::new(),
                 package: None,
                 externally_managed: false,
@@ -2480,11 +2465,7 @@ mod tests {
                 installation: None,
             }),
         });
-        ui.handle(Event::Latest {
-            app: "soundcraft".into(),
-            latest: LatestRelease::None,
-            from: artcraft_launcher_core::protocol::Origin::ArtCraftApi,
-        });
+        ui.handle(Event::Latest { app: "soundcraft".into(), latest: LatestRelease::None, from: snipe_hub_core::protocol::Origin::ArtCraftApi });
         assert!(ui.visible_ids().contains(&"soundcraft"));
 
         let local = ui.entry("soundcraft").expect("installed app");
@@ -2492,11 +2473,7 @@ mod tests {
         assert_eq!(local.installed_label().as_deref(), Some("0.1.0"));
 
         // Community app without a separate Nightly channel stays visible as "Coming soon".
-        ui.handle(Event::Latest {
-            app: "solidcraft".into(),
-            latest: LatestRelease::None,
-            from: artcraft_launcher_core::protocol::Origin::ArtCraftApi,
-        });
+        ui.handle(Event::Latest { app: "solidcraft".into(), latest: LatestRelease::None, from: snipe_hub_core::protocol::Origin::ArtCraftApi });
         assert!(ui.visible_ids().contains(&"solidcraft"));
     }
 
@@ -2505,8 +2482,8 @@ mod tests {
     /// "Coming soon".
     fn nightly_only_status_text_distinguishes_official_from_community() {
         set_current(crate::i18n::Lang::EN);
-        let official = AppEntry::new(artcraft_launcher_core::CraftApp::by_id("soundcraft").unwrap());
-        let community = AppEntry::new(artcraft_launcher_core::CraftApp::by_id("solidcraft").unwrap());
+        let official = AppEntry::new(snipe_hub_core::CraftApp::by_id("soundcraft").unwrap());
+        let community = AppEntry::new(snipe_hub_core::CraftApp::by_id("solidcraft").unwrap());
         assert_eq!(crate::model::entry_status_text(&official, &AppStatus::NoRelease, true), ("Nightly only".into(), crate::model::Tone::Info));
         assert_eq!(crate::model::entry_status_text(&community, &AppStatus::NoRelease, true), ("Coming soon".into(), crate::model::Tone::Faint));
     }

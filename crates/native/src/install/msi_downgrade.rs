@@ -27,7 +27,7 @@
 
 #![cfg_attr(not(windows), allow(dead_code))]
 
-use artcraft_launcher_core::protocol::CANCELLED;
+use snipe_hub_core::protocol::CANCELLED;
 
 use super::msi_batch::{self, DECLINED, LAUNCH_FAILED};
 

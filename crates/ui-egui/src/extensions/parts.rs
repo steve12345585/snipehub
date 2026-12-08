@@ -1,7 +1,7 @@
 //! The drawn pieces of the Extensions page: the installed table, the featured panel and the
 //! listing card. They only read a listing; the one action they offer is opening its project page.
-use artcraft_launcher_core::extensions::{Listing, MARKETPLACE};
 use egui::Ui;
+use snipe_hub_core::extensions::{Listing, MARKETPLACE};
 
 use super::Extensions;
 use crate::i18n::fmt;
@@ -38,7 +38,7 @@ pub(super) fn star(ui: &mut Ui, t: &Tokens) {
 /// assistive technology, and any other host as text.
 pub(super) fn hosts(ui: &mut Ui, item: &Listing, size: f32) {
     for host in &item.compatibility {
-        if let Some(app) = artcraft_launcher_core::SUITE.iter().find(|app| app.name.eq_ignore_ascii_case(&host.host))
+        if let Some(app) = snipe_hub_core::SUITE.iter().find(|app| app.name.eq_ignore_ascii_case(&host.host))
             && let Some(icon) = crate::icons::app_image(ui.ctx(), app.id, true)
         {
             ui.add(icon.fit_to_exact_size(egui::Vec2::splat(size)).alt_text(&host.host)).on_hover_text(&host.host);
@@ -219,7 +219,7 @@ impl Extensions {
         ui.painter().rect_filled(rect.with_max_x(rect.left() + 4.0), 0.0, t.accent);
     }
 
-    pub(super) fn card(ui: &mut Ui, item: &artcraft_launcher_core::extensions::Listing, height: f32, t: &Tokens) {
+    pub(super) fn card(ui: &mut Ui, item: &snipe_hub_core::extensions::Listing, height: f32, t: &Tokens) {
         let salt = ("extension-card", &item.namespace.handle, &item.path_slug);
         crate::card_parts::framed(ui, salt, egui::Margin::same(20), |ui| {
             ui.set_width(ui.available_width());
@@ -290,7 +290,7 @@ impl Extensions {
             });
         });
     }
-    pub(super) fn project_link(ui: &mut Ui, item: &artcraft_launcher_core::extensions::Listing) {
+    pub(super) fn project_link(ui: &mut Ui, item: &snipe_hub_core::extensions::Listing) {
         if let Some(url) = item.project_page()
             && ui.link("craft.ing ↗").accessible_name(format!("craft.ing ↗ · {}", item.name)).clicked()
         {

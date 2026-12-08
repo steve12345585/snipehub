@@ -1,18 +1,18 @@
 //! The Hungarian UI, in its own test binary: the UI language is process-wide, so it can't share one
-//! with the English UI tests. `ARTCRAFT_LAUNCHER_SNAPSHOTS=<dir>` also saves screenshots (run with
+//! with the English UI tests. `SNIPE_HUB_SNAPSHOTS=<dir>` also saves screenshots (run with
 //! `-- --test-threads=1`, see `ui.rs`).
 
 use std::cell::Cell;
 use std::rc::Rc;
 
-use artcraft_launcher_core::protocol::{Backend, Capabilities, Command, Event, JobPhase, LatestRelease, Origin, Source};
-use artcraft_launcher_core::release::{Asset, Release};
-use artcraft_launcher_core::status::InstallSource;
-use artcraft_launcher_core::{Arch, Installed, Os, Platform, SUITE, version};
-use artcraft_launcher_ui_egui::settings::ViewMode;
-use artcraft_launcher_ui_egui::{Host, LauncherUi, Settings};
 use egui_kittest::Harness;
 use egui_kittest::kittest::Queryable;
+use snipe_hub_core::protocol::{Backend, Capabilities, Command, Event, JobPhase, LatestRelease, Origin, Source};
+use snipe_hub_core::release::{Asset, Release};
+use snipe_hub_core::status::InstallSource;
+use snipe_hub_core::{Arch, Installed, Os, Platform, SUITE, version};
+use snipe_hub_ui_egui::settings::ViewMode;
+use snipe_hub_ui_egui::{Host, LauncherUi, Settings};
 
 const NOW: i64 = 1_791_500_000;
 
@@ -95,12 +95,11 @@ fn harness(view: ViewMode) -> Harness<'static, Option<LauncherUi>> {
 }
 
 fn harness_on(view: ViewMode, os: Os) -> Harness<'static, Option<LauncherUi>> {
-    artcraft_launcher_ui_egui::i18n::set_test_lang(artcraft_launcher_ui_egui::i18n::Lang::EN);
+    snipe_hub_ui_egui::i18n::set_test_lang(snipe_hub_ui_egui::i18n::Lang::EN);
     let mut backend = Some(Fake { events: events(), clock: Rc::new(Cell::new(NOW)), os });
-    let settings =
-        Settings { view, notify: false, language: "hu".into(), theme: artcraft_launcher_ui_egui::theme::ThemeChoice::Dark, ..Settings::default() };
+    let settings = Settings { view, notify: false, language: "hu".into(), theme: snipe_hub_ui_egui::theme::ThemeChoice::Dark, ..Settings::default() };
     Harness::builder()
-        .with_context_setup(artcraft_launcher_ui_egui::framework::install_headless)
+        .with_context_setup(snipe_hub_ui_egui::framework::install_headless)
         .with_size(egui::vec2(1180.0, 900.0))
         .with_theme(egui::Theme::Dark)
         .build_ui_state(
@@ -120,7 +119,7 @@ fn harness_on(view: ViewMode, os: Os) -> Harness<'static, Option<LauncherUi>> {
 }
 
 fn snapshot(h: &mut Harness<'_, Option<LauncherUi>>, name: &str) {
-    let Some(dir) = std::env::var_os("ARTCRAFT_LAUNCHER_SNAPSHOTS") else { return };
+    let Some(dir) = std::env::var_os("SNIPE_HUB_SNAPSHOTS") else { return };
     let img = h.render().unwrap();
     img.save(std::path::Path::new(&dir).join(format!("{name}.png"))).unwrap();
 }
@@ -168,19 +167,19 @@ fn check_settings_layout() {
         h.run_steps(8);
         let theme = h.get_by_label("Rendszerbeállítás szerint").rect();
         assert!(screen.contains_rect(theme), "{width}x{height}: appearance control clipped: {theme:?}");
-        // Switch back to General and verify the Discord button and Quit stay reachable without overlap.
+        // Switch back to General and verify the Facebook button and Quit stay reachable without overlap.
         h.get_by_role_and_label(egui::accesskit::Role::Button, "Általános").click();
         h.run_steps(8);
-        h.get_by_label("Kilépés az ArtCraft Launcherből").scroll_to_me();
+        h.get_by_label("Kilépés az SnipeHubből").scroll_to_me();
         h.run_steps(8);
-        let quit = h.get_by_label("Kilépés az ArtCraft Launcherből").rect();
+        let quit = h.get_by_label("Kilépés az SnipeHubből").rect();
         assert!(screen.contains_rect(quit), "{width}x{height}: Quit is clipped: {quit:?}");
         assert!(!done.intersects(quit));
-        h.get_by_label("Open Discord").scroll_to_me();
+        h.get_by_label("Open Facebook").scroll_to_me();
         h.run_steps(8);
-        let discord = h.get_by_label("Open Discord").rect();
-        assert!(screen.contains_rect(discord), "the Discord button must be reachable by scrolling");
-        assert!(!quit.intersects(discord), "{width}x{height}: Quit and Discord overlap: {quit:?}, {discord:?}");
+        let facebook = h.get_by_label("Open Facebook").rect();
+        assert!(screen.contains_rect(facebook), "the Facebook button must be reachable by scrolling");
+        assert!(!quit.intersects(facebook), "{width}x{height}: Quit and Facebook overlap: {quit:?}, {facebook:?}");
         snapshot(&mut h, &format!("settings-hu-{width}x{height}-bottom"));
         h.get_by_label("Nyelv").scroll_to_me();
         h.run_steps(8);

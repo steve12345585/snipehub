@@ -8,8 +8,8 @@ mod linux {
 
     use crate::nightly_trust::LinuxSigner;
     use crate::paths::Paths;
-    use artcraft_launcher_core::Asset;
-    use artcraft_launcher_core::nightly::{Download, MAX_SIGNATURE_BYTES};
+    use snipe_hub_core::Asset;
+    use snipe_hub_core::nightly::{Download, MAX_SIGNATURE_BYTES};
 
     const GPG: &str = "/usr/bin/gpg";
     const NOT_SIGNED_BY_ARTCRAFT: &str = "This Nightly download isn't signed by ArtCraft's release key, so it wasn't installed.";
@@ -648,8 +648,8 @@ mod tests {
     #[test]
     fn windows_payload_authenticates_the_rows_own_entrypoint() {
         let mut rows = 0;
-        for app in artcraft_launcher_core::hosted_catalog::apps() {
-            let platform = artcraft_launcher_core::Platform { os: artcraft_launcher_core::Os::Windows, arch: artcraft_launcher_core::Arch::X64 };
+        for app in snipe_hub_core::hosted_catalog::apps() {
+            let platform = snipe_hub_core::Platform { os: snipe_hub_core::Os::Windows, arch: snipe_hub_core::Arch::X64 };
             let Ok(adapter) = crate::nightly_profile::for_app(app, platform) else { continue };
             rows += 1;
             assert_eq!(adapter.executable(), std::path::Path::new(&format!("{}.exe", app.id)), "the Windows row names the app's own exe");

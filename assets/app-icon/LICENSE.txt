@@ -1,8 +1,10 @@
-ArtCraft Launcher app icon (every file in this directory)
+SnipeHub app icon and wordmark files (every file in this directory)
 
-These files are the ArtCraft "A" mark (docs/brand/artcraft-mark-black.svg), rendered unmodified by
-packaging/icons.sh. The mark is a trademark of the ArtCraft Team. It is NOT open source and is NOT
-covered by ArtCraft Launcher's MIT or Apache-2.0 license.
+These files are derived from the Snipe logomark supplied in the SnipeOS branding export
+(`snipe-logomark-1024.png`, provenance catalogued in the downstream SOURCE_MANIFEST.tsv).
+They are Snipe Group Limited brand assets. They are NOT open source and are NOT covered by the
+MIT OR Apache-2.0 licence that applies to the upstream codebase.
 
-Its terms are in docs/brand/LICENSE-brand.txt. In short: it may be used only unmodified, only as
-part of this repository and ArtCraft Launcher, and forks and modified versions must remove it.
+They may be used to identify SnipeHub and the SnipeCreate suite. They must not be redrawn,
+recoloured, cropped or presented as ArtCraft assets. This downstream replacement exists so
+that the ArtCraft marks are not distributed as SnipeHub product branding.

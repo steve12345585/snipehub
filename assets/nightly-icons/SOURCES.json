@@ -19,7 +19,7 @@
     "texturecraft",
     "materialcraft",
     "craft-anything",
-    "artcraft-launcher"
+    "snipe-hub"
   ],
   "runtime_tint": false,
   "assets": {
@@ -820,51 +820,36 @@
       "background_deep": "#2c395f",
       "transform": "Only the first background rect fill changes; all foreground element bytes and accent colors remain unchanged. HSV saturation \u00d7 0.78 and value \u00d7 0.38, with approved Light/Design overrides."
     },
-    "artcraft-launcher": {
-      "output": "artcraft-launcher.png",
-      "output_sha256": "9f3dba0f4418398bf9a32f6c4bc7ba9a7b668054ddfbcdc5f1acdaeed5c6b8c5",
-      "repository": "storytold/craft-launcher",
-      "source_head": "74f265a34961c7c9fa8ae45dbaf5553e8b7da6df",
+    "snipe-hub": {
+      "output": "snipe-hub.png",
+      "output_sha256": "0c23f3a4ef57f7539343317e89ede103036b54ac6d519d6620717c4cb0a6bbdf",
+      "repository": "steve12345585/snipe-hub",
+      "source_head": "snipe/hub-i686 working tree",
       "sources": [
         {
-          "path": "/home/codex/Artcraft/repos/craft-launcher/assets/app-icon/artcraft-launcher.svg",
-          "snapshot": "kits-work/inputs/launcher/artcraft-launcher.svg",
-          "sha256": "f87af81b6fa411da8820eed2bfdcc54c0ee9cd453b4e868c64f56c69db142d0e"
+          "path": "assets/app-icon/snipe-hub.svg",
+          "snapshot": "assets/app-icon/snipe-hub.svg",
+          "sha256": "5137ddf0f7413426d781b63febbc91c80507393f7bcd2091035834c5c8f95189"
         },
         {
-          "path": "/home/codex/Artcraft/repos/craft-launcher/assets/app-icon/artcraft-launcher-1024.png",
-          "snapshot": "kits-work/inputs/launcher/artcraft-launcher-1024.png",
-          "sha256": "4c6e156d7a80383c8a066b6fc8611c97669bf9408997376a6bff9aee399e0278"
+          "path": "assets/app-icon/snipe-hub-1024.png",
+          "snapshot": "assets/app-icon/snipe-hub-1024.png",
+          "sha256": "b9c026f1565f59e1c0f9381b3d9be22fdf9639f108453e6ec959a0500637157c"
         },
         {
-          "path": "/home/codex/Artcraft/repos/craft-launcher/assets/app-icon/LICENSE.txt",
-          "snapshot": "kits-work/inputs/launcher/LICENSE.txt",
-          "sha256": "b386df1f201699fdf980d8cf4b4e4e704a56fe59967337205fb72d617055a6dd"
+          "path": "assets/app-icon/LICENSE.txt",
+          "snapshot": "assets/app-icon/LICENSE.txt",
+          "sha256": "598cefb190ce5f104851804909c0098dddf1ae5ace7ea68575aceb722395e666"
         },
         {
-          "path": "/home/codex/Artcraft/repos/craft-launcher/assets/app-icon/README.md",
-          "snapshot": "kits-work/inputs/launcher/README.md",
-          "sha256": "79a2b3c7a2324aba189ddc81d497e25bcf4a6d9cde6079d98cfafd914c392302"
-        },
-        {
-          "path": "/home/codex/Artcraft/repos/craft-launcher/ATTRIBUTION.md",
-          "snapshot": "kits-work/inputs/launcher/ATTRIBUTION.md",
-          "sha256": "aefdf15fe1de0f41190a615cc1725f734f335b9c59e68f3532a08e1de09988ba"
-        },
-        {
-          "path": "/home/codex/Artcraft/repos/craft-launcher/packaging/icons.sh",
-          "snapshot": "kits-work/inputs/launcher/icons.sh",
-          "sha256": "98afec2f70c0ed44431cb55c869514518894c39d55a76d66c1766f5b9a52d620"
-        },
-        {
-          "path": "/home/codex/Artcraft/repos/craft-launcher/docs/brand/LICENSE-brand.txt",
-          "snapshot": "kits-work/inputs/launcher/LICENSE-brand.txt",
-          "sha256": "f30eefd1d7c2c950c89b8e426febd33b5b08908dc5090fd75e45ad993977a691"
+          "path": "assets/app-icon/README.md",
+          "snapshot": "assets/app-icon/README.md",
+          "sha256": "6ce2a9434a90eb7668d384995316f04eca0bfb41c287c3f990be30f2745e5456"
         }
       ],
       "background_original": null,
       "background_deep": "#1c243c",
-      "transform": "Reuse approved R9 deep vector: navy rounded backplate behind unchanged blue A path. No badge."
+      "transform": "Downstream SnipeHub pre-release raster derived from the SnipeHub logomark; generation is not yet reproducible from a checked-in script."
     }
   }
 }

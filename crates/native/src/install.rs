@@ -23,10 +23,10 @@
 
 use std::path::{Path, PathBuf};
 
-use artcraft_launcher_core::Arch;
-use artcraft_launcher_core::protocol::{CANCELLED, INSTALL_CANCELLED, InstallLocations, JobPhase};
-use artcraft_launcher_core::release::{self, Asset, Release};
-use artcraft_launcher_core::{CraftApp, InstallSource, Installed, PackageKind, version};
+use snipe_hub_core::Arch;
+use snipe_hub_core::protocol::{CANCELLED, INSTALL_CANCELLED, InstallLocations, JobPhase};
+use snipe_hub_core::release::{self, Asset, Release};
+use snipe_hub_core::{CraftApp, InstallSource, Installed, PackageKind, version};
 
 use crate::http::{Http, Stop, Transfer};
 use crate::manifest::Record;
@@ -209,7 +209,7 @@ struct InstallRequest<'a> {
     kind: PackageKind,
     existing: Option<&'a Installed>,
     previous: Option<&'a Record>,
-    signature: Option<&'a artcraft_launcher_core::nightly::Download>,
+    signature: Option<&'a snipe_hub_core::nightly::Download>,
     /// Asked after the download turn, before any package request (Nightly only).
     still_selected: Option<&'a dyn Fn() -> Result<(), String>>,
 }
@@ -407,7 +407,7 @@ fn install_at_with_profile(
         // No team to check the signature against: refuse rather than install it unchecked.
         #[cfg(target_os = "macos")]
         PackageKind::Dmg if app.mac_team.is_none() => {
-            Err("ArtCraft Launcher has no macOS signing team recorded for this app, so it wasn't installed here".into())
+            Err("SnipeHub has no macOS signing team recorded for this app, so it wasn't installed here".into())
         }
         #[cfg(target_os = "macos")]
         PackageKind::Dmg => macos::install_dmg(
@@ -546,7 +546,7 @@ pub(crate) fn bind_artifact_version(app: &CraftApp, release: &Release, asset: &A
     // The version in the asset filename (`<stem>-<version>-<os>-<arch>.<ext>`), when it carries one.
     let stems: Vec<&str> = app.stems().collect();
     if let Some(release_version) = release_version
-        && let Some(parsed) = artcraft_launcher_core::platform::parse_asset_name(&asset.name, &stems)
+        && let Some(parsed) = snipe_hub_core::platform::parse_asset_name(&asset.name, &stems)
         && version::parse(&parsed.version).as_ref() != Some(release_version)
     {
         return Err(mismatch());
@@ -708,7 +708,7 @@ fn selected_folder(folder: &str, writable: bool) -> Result<PathBuf, String> {
 /// Creates and removes a scratch file in `dir`, the way a real write would be refused.
 fn write_probe(dir: &Path) -> std::io::Result<()> {
     let probe = dir.join(format!(
-        ".artcraft-launcher-write-test-{}-{}",
+        ".snipe-hub-write-test-{}-{}",
         std::process::id(),
         std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).map_or(0, |d| d.as_nanos())
     ));
@@ -1142,6 +1142,11 @@ fn remove_appimage(app: &CraftApp, path: &Path, record: Option<&Record>) -> Resu
     Ok(())
 }
 
+/// Adds the component selector used by SnipeOffice's shared `snipeoffice` executable.
+fn component_launch_args(app: &CraftApp, args: &[String]) -> Vec<String> {
+    snipe_hub_core::catalog::snipeoffice_component_flag(app.id).into_iter().map(str::to_string).chain(args.iter().cloned()).collect()
+}
+
 /// Starts an installed app with `args` (the user's launch flags) on its command line.
 pub fn launch(app: &CraftApp, installed: &Installed, paths: &Paths, args: &[String]) -> Result<(), String> {
     if let Some(notice) = launch_with_notice(app, installed, paths, args)? {
@@ -1152,6 +1157,7 @@ pub fn launch(app: &CraftApp, installed: &Installed, paths: &Paths, args: &[Stri
 
 pub(crate) fn launch_with_notice(app: &CraftApp, installed: &Installed, paths: &Paths, args: &[String]) -> Result<Option<&'static str>, String> {
     let _ = paths;
+    let args = component_launch_args(app, args);
     let path = Path::new(&installed.location);
     // Every app is told where the shared version-choice file is (see `craft_update::pins`), so
     // it finds it even when its own data folder points elsewhere: a redirected home, a sandbox,
@@ -1178,12 +1184,12 @@ pub(crate) fn launch_with_notice(app: &CraftApp, installed: &Installed, paths: &
             // The id detection found it under, which may be one of the app's older ones.
             cmd.arg(installed.package.clone().unwrap_or_else(|| app.bundle_id()));
             // After the app's id: flags before it would go to `flatpak run` itself.
-            cmd.args(args);
+            cmd.args(&args);
             process::spawn_detached(cmd)
         }
         // `open` starts the app through Launch Services, which gives it the user's real home, so
         // it finds the file at its default path; not every macOS `open` takes an environment.
-        InstallSource::MacApp => process::open_app(path, args),
+        InstallSource::MacApp => process::open_app(path, &args),
         // A tarball the launcher unpacked into its own folder: run it here, against its own
         // home, rather than on the host through `flatpak-spawn` (which is what `launch_binary`
         // would do inside the sandbox). Its settings then land beside it instead of in the
@@ -1193,7 +1199,7 @@ pub(crate) fn launch_with_notice(app: &CraftApp, installed: &Installed, paths: &
             let home = paths.app_home(app.id);
             prepare_home(&home);
             let mut cmd = process::command(path);
-            cmd.args(args);
+            cmd.args(&args);
             for (name, value) in home_env(&home) {
                 cmd.env(name, value);
             }
@@ -1205,7 +1211,7 @@ pub(crate) fn launch_with_notice(app: &CraftApp, installed: &Installed, paths: &
             }
             process::spawn_detached(cmd)
         }
-        _ if cfg!(target_os = "macos") && path.extension().is_some_and(|e| e == "app") => process::open_app(path, args),
+        _ if cfg!(target_os = "macos") && path.extension().is_some_and(|e| e == "app") => process::open_app(path, &args),
         _ => {
             if !is_resolved_location(path) {
                 if cfg!(windows) && installed.source == InstallSource::Msi && path.components().count() < 2 {
@@ -1216,7 +1222,7 @@ pub(crate) fn launch_with_notice(app: &CraftApp, installed: &Installed, paths: &
                 }
                 return Err(format!("{} isn't where it was installed ({})", app.name, path.display()));
             }
-            process::launch_binary_with_env(path, args, &env)
+            process::launch_binary_with_env(path, &args, &env)
         }
     }
     .map(|()| notice)
@@ -1274,10 +1280,7 @@ fn prepare_home(home: &Path) {
 /// the user's.
 #[cfg(any(target_os = "linux", target_os = "macos"))]
 fn staging_dir(dir: &Path) -> Result<tempfile::TempDir, String> {
-    tempfile::Builder::new()
-        .prefix(".artcraft-launcher-")
-        .tempdir_in(dir)
-        .map_err(|e| format!("couldn't create a staging folder in {} ({e})", dir.display()))
+    tempfile::Builder::new().prefix(".snipe-hub-").tempdir_in(dir).map_err(|e| format!("couldn't create a staging folder in {} ({e})", dir.display()))
 }
 
 /// Moves `staged` into place at `dest`, keeping the old copy until the new one is there.
@@ -1292,7 +1295,7 @@ fn swap_into_place_via(staged: &Path, dest: &Path, rename: impl Fn(&Path, &Path)
     let backup = if dest.exists() {
         let parent = dest.parent().ok_or("the installed app has no parent folder")?;
         let backup = tempfile::Builder::new()
-            .prefix(".artcraft-launcher-backup-")
+            .prefix(".snipe-hub-backup-")
             .tempdir_in(parent)
             .map_err(|e| format!("couldn't create a backup folder in {} ({e})", parent.display()))?;
         rename(dest, &backup.path().join("old")).map_err(|e| format!("couldn't move the old copy aside ({e})"))?;
@@ -1439,7 +1442,7 @@ fn turn<'a>(phase: &'a mut dyn FnMut(JobPhase), working: JobPhase) -> impl FnMut
 /// For [`INSTALLER`]: whether the user cancelled the job while it waits.
 #[cfg(any(target_os = "linux", windows))]
 fn cancelled(stop: &Stop) -> impl Fn() -> bool + '_ {
-    || stop.check().is_err_and(|e| e == artcraft_launcher_core::protocol::CANCELLED)
+    || stop.check().is_err_and(|e| e == snipe_hub_core::protocol::CANCELLED)
 }
 
 #[cfg(target_os = "linux")]
@@ -1447,8 +1450,8 @@ pub(crate) mod linux {
     use std::ffi::{OsStr, OsString};
     use std::os::unix::fs::PermissionsExt;
 
-    use artcraft_launcher_core::distro;
-    use artcraft_launcher_core::protocol::CANCELLED;
+    use snipe_hub_core::distro;
+    use snipe_hub_core::protocol::CANCELLED;
 
     use super::{
         CraftApp, INSTALLER, InstallSource, Installed, JobPhase, PackageKind, Path, PathBuf, Paths, Record, SHARED_CALL, SYSTEM_BIN_DIRS, Stop,
@@ -1818,7 +1821,7 @@ pub(crate) mod linux {
         let dest = dir.join(name);
         let ours = previous.is_some_and(|r| r.kind == PackageKind::AppImage && r.path == dest);
         if std::fs::symlink_metadata(&dest).is_ok_and(|m| m.is_dir() || !(replace || ours && m.is_file())) {
-            return Err(format!("{} already exists and wasn't installed by ArtCraft Launcher", dest.display()));
+            return Err(format!("{} already exists and wasn't installed by SnipeHub", dest.display()));
         }
         let staging = super::staging_dir(&dir)?;
         let partial = staging.path().join(name);
@@ -1937,7 +1940,7 @@ pub(crate) mod linux {
 
     /// The app's 128 px icon, as bundled in `assets/app-icons`.
     fn icon_png(app: &CraftApp) -> Option<&'static [u8]> {
-        artcraft_launcher_core::catalog::app_icon_png(app.id)
+        snipe_hub_core::catalog::app_icon_png(app.id)
     }
 
     fn desktop_path(data: &Path, app: &CraftApp) -> PathBuf {
@@ -2057,7 +2060,7 @@ pub(crate) mod macos_verify;
 pub mod macos {
     use std::time::Duration;
 
-    use artcraft_launcher_core::version::Version;
+    use snipe_hub_core::version::Version;
 
     use super::{CraftApp, InstallSource, Installed, Path, PathBuf, Paths, Release, process, swap_into_place};
 
@@ -2189,13 +2192,13 @@ pub mod macos {
         if let Some(approved) = approved_replace
             && dest != approved
         {
-            return Err(format!("{} already exists and wasn't installed by ArtCraft Launcher", dest.display()));
+            return Err(format!("{} already exists and wasn't installed by SnipeHub", dest.display()));
         }
         if approved_replace.is_none_or(|approved| approved != dest)
             && std::fs::symlink_metadata(&dest).is_ok()
             && (std::fs::symlink_metadata(&dest).is_ok_and(|m| m.file_type().is_symlink()) || crate::detect::macos::read_bundle(app, &dest).is_none())
         {
-            return Err(format!("{} already exists and wasn't installed by ArtCraft Launcher", dest.display()));
+            return Err(format!("{} already exists and wasn't installed by SnipeHub", dest.display()));
         }
         let staging = super::staging_dir(&dir)?;
         let staged = staging.path().join(&bundle);
@@ -2627,7 +2630,7 @@ pub(crate) fn msi_path(msi: &Path) -> Result<PathBuf, String> {
 
 #[cfg(windows)]
 pub mod windows {
-    use artcraft_launcher_core::protocol::CANCELLED;
+    use snipe_hub_core::protocol::CANCELLED;
 
     use super::{
         CraftApp, INSTALLER, JobPhase, MsiScope, Path, PathBuf, Stop, cancelled, explain, msi_batch, msi_command, msi_downgrade, msi_folder_argument,
@@ -3115,7 +3118,7 @@ mod tests {
         let system = tempfile::tempdir().unwrap();
         let victim = tempfile::NamedTempFile::new().unwrap();
         std::fs::write(victim.path(), b"keep me").unwrap();
-        std::os::unix::fs::symlink(victim.path(), system.path().join(".artcraft-launcher-write-test")).unwrap();
+        std::os::unix::fs::symlink(victim.path(), system.path().join(".snipe-hub-write-test")).unwrap();
         assert_eq!(mac_applications_dir(system.path(), None), Some(system.path().to_path_buf()));
         assert_eq!(std::fs::read(victim.path()).unwrap(), b"keep me");
     }
@@ -4305,7 +4308,7 @@ mod tests {
             origin: None,
             installation: None,
         };
-        let app = artcraft_launcher_core::CraftApp::by_id("photocraft").unwrap();
+        let app = snipe_hub_core::CraftApp::by_id("photocraft").unwrap();
         let available = available_kinds();
         if let Some(first) = available.first() {
             assert_eq!(choose_kinds(app, None, None, &[]).first(), Some(first));
@@ -4330,7 +4333,7 @@ mod tests {
             origin: None,
             installation: None,
         };
-        let app = artcraft_launcher_core::CraftApp::by_id("wordcraft").unwrap();
+        let app = snipe_hub_core::CraftApp::by_id("wordcraft").unwrap();
         assert!(is_release_arch_package(app, &pacman("ai.storyteller.wordcraft")));
         for aur in ["wordcraft", "wordcraft-bin", "wordcraft-git"] {
             assert!(!is_release_arch_package(app, &pacman(aur)), "{aur}");
@@ -4341,7 +4344,7 @@ mod tests {
 
     #[test]
     fn arch_packages_from_a_repository_are_updated_with_the_system() {
-        let app = artcraft_launcher_core::CraftApp::by_id("wordcraft").unwrap();
+        let app = snipe_hub_core::CraftApp::by_id("wordcraft").unwrap();
         let hint = pacman_update_hint(app, "wordcraft-bin", Some("omarchy"));
         assert!(hint.starts_with("WordCraft was installed from the omarchy repository or the AUR (wordcraft-bin)."));
         assert!(hint.ends_with("or sudo pacman -Syu"));
@@ -4366,7 +4369,7 @@ mod tests {
             origin: None,
             installation: None,
         };
-        let app = artcraft_launcher_core::CraftApp::by_id("filmcraft").unwrap();
+        let app = snipe_hub_core::CraftApp::by_id("filmcraft").unwrap();
         let installed = pacman("filmcraft-bin");
         assert!(managed_elsewhere_with(app, &installed, false, |_| None).is_some());
         assert_eq!(choose_kinds_with(app, Some(&installed), None, &[], &[], false), Vec::<PackageKind>::new());
@@ -4375,11 +4378,11 @@ mod tests {
 
     #[test]
     fn a_macos_build_installs_only_when_its_team_is_known() {
-        let sc = artcraft_launcher_core::CraftApp::by_id("solidcraft").unwrap();
+        let sc = snipe_hub_core::CraftApp::by_id("solidcraft").unwrap();
         assert_eq!(choose_kinds_with(sc, None, None, &[], &[PackageKind::Dmg], false), [PackageKind::Dmg]);
-        let unsigned = artcraft_launcher_core::CraftApp { mac_team: None, ..*sc };
+        let unsigned = snipe_hub_core::CraftApp { mac_team: None, ..*sc };
         assert_eq!(choose_kinds_with(&unsigned, None, None, &[], &[PackageKind::Dmg], false), Vec::<PackageKind>::new());
-        let photo = artcraft_launcher_core::CraftApp::by_id("photocraft").unwrap();
+        let photo = snipe_hub_core::CraftApp::by_id("photocraft").unwrap();
         assert_eq!(choose_kinds_with(photo, None, None, &[], &[PackageKind::Dmg], false), [PackageKind::Dmg]);
     }
 
@@ -4396,7 +4399,7 @@ mod tests {
             origin: None,
             installation: None,
         };
-        let sc = artcraft_launcher_core::CraftApp::by_id("solidcraft").unwrap();
+        let sc = snipe_hub_core::CraftApp::by_id("solidcraft").unwrap();
         let old = flatpak("ai.storyteller.solvecraft");
         assert_eq!(former_flatpak(sc, Some(&old)), Some("ai.storyteller.solvecraft"));
         assert_eq!(former_flatpak(sc, Some(&flatpak("io.tangencylabs.solidcraft"))), None);
@@ -4417,7 +4420,7 @@ mod tests {
             origin: None,
             installation: None,
         };
-        let app = artcraft_launcher_core::CraftApp::by_id("filmcraft").unwrap();
+        let app = snipe_hub_core::CraftApp::by_id("filmcraft").unwrap();
         let installed = pacman("ai.storyteller.filmcraft");
         assert_eq!(managed_elsewhere_with(app, &installed, false, |_| None), None);
         assert_eq!(choose_kinds_with(app, Some(&installed), None, &[], &[], true), vec![PackageKind::ArchPkg]);
@@ -4426,7 +4429,7 @@ mod tests {
 
     #[test]
     fn flatpark_flatpaks_are_externally_managed_and_not_updated_via_bundle() {
-        let app = artcraft_launcher_core::CraftApp::by_id("photocraft").unwrap();
+        let app = snipe_hub_core::CraftApp::by_id("photocraft").unwrap();
         let flatpark_installed = Installed {
             version: version::parse("0.19.0"),
             source: InstallSource::Flatpak,
@@ -4479,7 +4482,7 @@ mod tests {
     #[test]
     #[cfg(target_os = "linux")]
     fn update_flatpak_app_respects_cancellation() {
-        let app = artcraft_launcher_core::CraftApp::by_id("photocraft").unwrap();
+        let app = snipe_hub_core::CraftApp::by_id("photocraft").unwrap();
         let stop = Stop::default();
         stop.cancel();
         let mut phase = |_| ();
@@ -4488,7 +4491,7 @@ mod tests {
 
     #[test]
     fn unavailable_arch_package_not_selected_for_new_install() {
-        let app = artcraft_launcher_core::CraftApp::by_id("filmcraft").unwrap();
+        let app = snipe_hub_core::CraftApp::by_id("filmcraft").unwrap();
         assert_eq!(choose_kinds_with(app, None, None, &[PackageKind::ArchPkg], &[], true), Vec::<PackageKind>::new());
         assert_eq!(choose_kinds_with(app, None, None, &[PackageKind::ArchPkg], &[], false), Vec::<PackageKind>::new());
         assert_eq!(choose_kinds_with(app, None, None, &[PackageKind::ArchPkg], &[PackageKind::ArchPkg], false), vec![PackageKind::ArchPkg]);
@@ -4681,11 +4684,11 @@ mod tests {
 
     #[cfg(target_os = "macos")]
     mod macos_checks {
-        use artcraft_launcher_core::{SUITE, version};
+        use snipe_hub_core::{SUITE, version};
 
         use super::macos::{Expect, install_dmg, signed_by};
         use super::*;
-        use artcraft_launcher_core::catalog::ARTCRAFT_TEAM_ID as TEAM_ID;
+        use snipe_hub_core::catalog::ARTCRAFT_TEAM_ID as TEAM_ID;
 
         fn photocraft() -> &'static CraftApp {
             SUITE.iter().find(|a| a.id == "photocraft").unwrap()
@@ -4884,7 +4887,7 @@ mod tests {
         }
 
         /// A real release passes. Run with `CRAFT_APP=/path/to/PhotoCraft.app cargo test -p
-        /// artcraft-launcher-native -- --ignored a_real_craft_app`.
+        /// snipe-hub-native -- --ignored a_real_craft_app`.
         #[test]
         #[ignore = "needs a Craft App from a real release"]
         fn a_real_craft_app_carries_the_teams_signature() {
@@ -4968,7 +4971,7 @@ mod shared_selection_cleanup_tests {
     #[test]
     fn install_linux_nightly_package_persists_pending_op_on_commit_failure_and_clears_on_success() {
         let temp = tempfile::tempdir().unwrap();
-        let paths = Paths::under(&temp.path().canonicalize().unwrap()).for_channel(artcraft_launcher_core::nightly::InstallChannel::Nightly);
+        let paths = Paths::under(&temp.path().canonicalize().unwrap()).for_channel(snipe_hub_core::nightly::InstallChannel::Nightly);
         let adapter = crate::nightly_profile::Adapter::PhotoCraftLinuxV1;
         let version = "1.0.0-nightly.20261120.1.1.gabcdefabcdef";
 

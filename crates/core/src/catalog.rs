@@ -1,4 +1,4 @@
-//! The Craft App Suite: bundled data with a signed hosted startup snapshot.
+//! The SnipeCreate family: bundled data with a signed hosted startup snapshot.
 //!
 //! The list is data so a later version can fetch it from an API; [`SUITE`] is the built-in copy.
 //!
@@ -161,46 +161,67 @@ const fn app(
 // The bundled suite, in website display order, then the approved community apps.
 include!(concat!(env!("OUT_DIR"), "/catalog.rs"));
 
-/// The Apple Developer team that signs every official Craft App and ArtCraft Launcher (Learning
-/// Machines LLC): the macOS side of the Windows publisher check.
+/// The Apple Developer team that signs upstream's official Craft App releases (Learning
+/// Machines LLC). SnipeHub itself is downstream and is not signed by that team.
 pub const ARTCRAFT_TEAM_ID: &str = "DJ6XS33FX8";
 
-/// ArtCraft's website.
-pub const WEBSITE_URL: &str = "https://getartcraft.com";
-/// The GitHub account every official Craft App's repository lives under. The release feed can
+/// SnipeHub's project website.
+pub const WEBSITE_URL: &str = "https://snipesearch.org";
+/// The GitHub account upstream's official Craft App repositories live under. The release feed can
 /// only move an app within it; a community app installs from its own repo, pinned in [`SUITE`].
 pub const GITHUB_OWNER: &str = "storytold";
-/// ArtCraft on GitHub: every Craft App's source.
-pub const GITHUB_URL: &str = "https://github.com/storytold";
-/// ArtCraft's social accounts: (service, URL). Shown as small icons, less prominent than Discord.
-pub const SOCIAL: [(&str, &str); 5] = [
-    ("X", "https://x.com/get_artcraft"),
-    ("Instagram", "https://www.instagram.com/officialartcraftstudios"),
-    ("LinkedIn", "https://www.linkedin.com/company/artcraft-ai"),
-    ("YouTube", "https://www.youtube.com/@OfficialArtcraftStudios"),
-    ("TikTok", "https://www.tiktok.com/@artcraft.studios"),
+/// SnipeHub's downstream source repository.
+pub const GITHUB_URL: &str = "https://github.com/steve12345585/snipe-hub";
+/// SnipeHub's social accounts: (service, URL). Shown as small icons, less prominent than the
+/// project/community link.
+pub const SOCIAL: [(&str, &str); 3] = [
+    ("X", "https://x.com/snipesearch_uk"),
+    ("LinkedIn", "https://www.linkedin.com/company/snipesearch"),
+    ("YouTube", "https://www.youtube.com/@snipesearch"),
 ];
 
-/// The ArtCraft community on Discord.
-pub const DISCORD_URL: &str = "https://discord.gg/artcraft";
-/// Deep link into the Discord application for the ArtCraft server invite.
-pub const DISCORD_APP_URL: &str = "discord://-/invite/artcraft";
+/// SnipeHub's public Facebook page.
+pub const FACEBOOK_URL: &str = "https://www.facebook.com/snipesearch/";
 
-/// ArtCraft Launcher itself, described like a Craft App so it can update itself with the same
-/// machinery (asset names `artcraft-launcher-<ver>-…`, bundle id `ai.storyteller.artcraft-launcher`,
-/// `ArtCraft Launcher.app`). Not part of [`SUITE`].
-pub const LAUNCHER: CraftApp = app(
-    "artcraft-launcher",
-    "ArtCraft Launcher",
-    "Installs and updates the Craft App Suite",
-    [[0x0b, 0x0b, 0x0c], [0x0b, 0x0b, 0x0c], [0xf2, 0xf1, 0xee]],
-    "storytold/craft-launcher",
-);
+/// SnipeHub itself, described like a Craft App so it can update itself with the same
+/// machinery (asset names `snipe-hub-<ver>-…`, bundle id `com.snipebrowser.snipe-hub`,
+/// `SnipeHub.app`). Not part of [`SUITE`].
+pub const LAUNCHER: CraftApp = CraftApp {
+    publisher: "Snipe Group Limited",
+    msi_publisher: Some("Snipe Group Limited"),
+    bundle: Some("com.snipebrowser.snipe-hub"),
+    site: Some("https://snipesearch.org"),
+    mac_team: None,
+    ..app(
+        "snipe-hub",
+        "SnipeHub",
+        "Installs and updates the SnipeCreate suite",
+        [[0x0b, 0x0b, 0x0c], [0x0b, 0x0b, 0x0c], [0xf2, 0xf1, 0xee]],
+        "steve12345585/snipe-hub",
+    )
+};
 
-/// The launcher's own repo, checked so it can say when a newer launcher is out.
-pub const LAUNCHER_REPO: &str = "storytold/craft-launcher";
+/// The launcher's own downstream repo, checked so it can say when a newer launcher is out.
+/// This proof uses the existing downstream fork; move it when the canonical SnipeHub repository exists.
+pub const LAUNCHER_REPO: &str = "steve12345585/snipe-hub";
 /// The launcher's own asset stem.
-pub const LAUNCHER_ID: &str = "artcraft-launcher";
+pub const LAUNCHER_ID: &str = "snipe-hub";
+
+/// SnipeOffice component front ends represented in the launcher. The shared Linux package ships
+/// one `snipeoffice` executable and selects the component with these flags.
+pub fn snipeoffice_component_flag(id: &str) -> Option<&'static str> {
+    match id {
+        "snipeoffice-writer" => Some("--writer"),
+        "snipeoffice-calc" => Some("--calc"),
+        "snipeoffice-base" => Some("--base"),
+        _ => None,
+    }
+}
+
+/// The shared executable for SnipeOffice component entries, when `id` is one of them.
+pub fn snipeoffice_executable(id: &str) -> Option<&'static str> {
+    snipeoffice_component_flag(id).map(|_| "snipeoffice")
+}
 
 include!(concat!(env!("OUT_DIR"), "/app_icons.rs"));
 
@@ -385,5 +406,18 @@ mod tests {
         assert!(custom.runs_on(crate::Os::Linux));
         assert!(custom.runs_on(crate::Os::MacOs));
         assert!(custom.runs_on(crate::Os::Windows));
+    }
+
+    #[test]
+    fn snipeoffice_components_are_community_entries_sharing_one_executable() {
+        for (id, flag) in [("snipeoffice-writer", "--writer"), ("snipeoffice-calc", "--calc"), ("snipeoffice-base", "--base")] {
+            let app = CraftApp::by_id(id).unwrap_or_else(|| panic!("{id} missing from the catalog"));
+            assert_eq!(app.kind, AppKind::Community);
+            assert_eq!(app.publisher, "Snipe Group Limited");
+            assert_eq!(app.repo, "steve12345585/SnipeOffice");
+            assert_eq!(snipeoffice_component_flag(id), Some(flag));
+            assert_eq!(snipeoffice_executable(id), Some("snipeoffice"));
+            assert!(app_icon_png(id).is_some(), "{id} has no bundled icon");
+        }
     }
 }

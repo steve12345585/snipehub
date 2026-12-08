@@ -8,9 +8,9 @@
 //! the launcher does not know: no address or transport. App access is in
 //! `settings_agents_access.rs`.
 
-use artcraft_launcher_core::mcp_config::{McpConfigFormat, mcp_config};
-use artcraft_launcher_core::protocol::{Command, McpClient, McpClientState};
 use egui::{RichText, Ui, vec2};
+use snipe_hub_core::mcp_config::{McpConfigFormat, mcp_config};
+use snipe_hub_core::protocol::{Command, McpClient, McpClientState};
 
 use crate::app::LauncherUi;
 use crate::i18n::fmt;
@@ -49,7 +49,7 @@ impl LauncherUi {
         let t = Tokens::get(ui.ctx());
         let agents = self.mcp_agents.clone();
         if !agents.gateway_found {
-            note(ui, tl!("The Craft gateway (craft-ai-mcp) is not installed beside the launcher."));
+            note(ui, tl!("The AI gateway (craft-ai-mcp) is not installed beside the launcher."));
             ui.add_space(8.0);
             // Without the gateway there is nothing to turn on; a switch already on can go off.
             if !agents.enabled {
@@ -185,7 +185,7 @@ impl LauncherUi {
                     ui.ctx().copy_text(snippet);
                 }
             } else {
-                note(ui, tl!("The configuration shows here while the Craft gateway is installed."));
+                note(ui, tl!("The configuration shows here while the AI gateway is installed."));
             }
         });
     }

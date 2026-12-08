@@ -1,8 +1,8 @@
 //! Tests for the Extensions page: catalog loading, the tabs and the project links.
 use super::*;
-use artcraft_launcher_core::extensions::{Listing, Publisher};
-use artcraft_launcher_core::protocol::{Capabilities, Command, Event};
 use egui_kittest::kittest::Queryable;
+use snipe_hub_core::extensions::{Listing, Publisher};
+use snipe_hub_core::protocol::{Capabilities, Command, Event};
 
 struct NoBackend;
 impl Backend for NoBackend {
@@ -13,7 +13,7 @@ impl Backend for NoBackend {
     fn capabilities(&self) -> Capabilities {
         Capabilities { manage_apps: false, reveal_label: "Show", self_update: false, desktop_shortcuts: false }
     }
-    fn platform(&self) -> Option<artcraft_launcher_core::Platform> {
+    fn platform(&self) -> Option<snipe_hub_core::Platform> {
         None
     }
     fn now(&self) -> i64 {
@@ -42,7 +42,7 @@ impl Backend for Paged {
     fn capabilities(&self) -> Capabilities {
         Capabilities { manage_apps: false, reveal_label: "Show", self_update: false, desktop_shortcuts: false }
     }
-    fn platform(&self) -> Option<artcraft_launcher_core::Platform> {
+    fn platform(&self) -> Option<snipe_hub_core::Platform> {
         None
     }
     fn now(&self) -> i64 {
@@ -91,7 +91,7 @@ impl Backend for Saved {
     fn capabilities(&self) -> Capabilities {
         Capabilities { manage_apps: false, reveal_label: "Show", self_update: false, desktop_shortcuts: false }
     }
-    fn platform(&self) -> Option<artcraft_launcher_core::Platform> {
+    fn platform(&self) -> Option<snipe_hub_core::Platform> {
         None
     }
     fn now(&self) -> i64 {

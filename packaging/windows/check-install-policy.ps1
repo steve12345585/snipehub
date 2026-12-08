@@ -49,16 +49,16 @@ try {
     if ($properties['UpgradeCode'].Trim('{}') -ne $policy.upgradeCode) { throw 'Launcher upgrade identity changed.' }
     $dirs = @{}
     foreach ($row in (Read-Rows $database 'SELECT `Directory`, `Directory_Parent`, `DefaultDir` FROM `Directory`' 3)) { $dirs[$row[0]] = @($row[1],$row[2]) }
-    if ($dirs['INSTALLFOLDER'][0] -ne 'CraftSuiteFolder' -or $dirs['CraftSuiteFolder'][1] -ne 'ArtCraft' -or
-        $dirs['CraftSuiteFolder'][0] -ne 'LocalProgramsFolder' -or $dirs['LocalProgramsFolder'][0] -ne 'LocalAppDataFolder') {
-      throw 'Launcher new-install folder must be under the per-user ArtCraft suite root.'
+    if ($dirs['INSTALLFOLDER'][0] -ne 'LocalProgramsFolder' -or $dirs['INSTALLFOLDER'][1] -ne 'SnipeHub' -or
+        $dirs['LocalProgramsFolder'][0] -ne 'LocalAppDataFolder') {
+      throw 'Launcher new-install folder must be the per-user SnipeHub folder.'
     }
     foreach ($explicit in @('', 'F:\Chosen exact launcher')) {
       Set-SessionProperty $session 'PREVIOUSINSTALLFOLDER' 'E:\Existing exact launcher'
       Set-SessionProperty $session 'INSTALLFOLDER' $explicit
-      $row = @(Read-Rows $database 'SELECT `Condition` FROM `InstallUISequence` WHERE `Action` = ''CraftRestoreLauncherFolder''' 1)[0]
+      $row = @(Read-Rows $database 'SELECT `Condition` FROM `InstallUISequence` WHERE `Action` = ''SnipeHubRestoreLauncherFolder''' 1)[0]
       if ($session.EvaluateCondition($row[0]) -eq 1) {
-        if ($session.DoAction('CraftRestoreLauncherFolder') -ne 1) { throw 'Launcher restore action failed.' }
+        if ($session.DoAction('SnipeHubRestoreLauncherFolder') -ne 1) { throw 'Launcher restore action failed.' }
       }
       $expected = if ($explicit) { $explicit } else { 'E:\Existing exact launcher' }
       if ((Get-SessionProperty $session 'INSTALLFOLDER') -ne $expected) { throw 'Launcher custom or existing path was lost.' }
@@ -73,11 +73,11 @@ try {
     # Silent and reduced-UI updates never show the wizard, so the folder must also be restored in the execute sequence.
     $execute = @{}
     foreach ($row in (Read-Rows $database 'SELECT `Action`, `Sequence` FROM `InstallExecuteSequence`' 2)) { $execute[$row[0]] = [int]$row[1] }
-    if (-not ($execute.ContainsKey('CraftRestoreLauncherFolder') -and $execute['AppSearch'] -lt $execute['CraftRestoreLauncherFolder'] -and
-        $execute['CraftRestoreLauncherFolder'] -lt $execute['CostInitialize'])) {
+    if (-not ($execute.ContainsKey('SnipeHubRestoreLauncherFolder') -and $execute['AppSearch'] -lt $execute['SnipeHubRestoreLauncherFolder'] -and
+        $execute['SnipeHubRestoreLauncherFolder'] -lt $execute['CostInitialize'])) {
       throw 'Silent updates must restore the launcher folder after AppSearch and before directory costing.'
     }
-    Write-Output 'PASS ArtCraft Launcher: per-user scope, suite folder, remembered/custom paths and existing registration. No installation performed.'
+    Write-Output 'PASS SnipeHub: per-user scope, suite folder, remembered/custom paths and existing registration. No installation performed.'
     return
   }
   if ($properties['ALLUSERS'] -ne '2' -or $properties['MSIINSTALLPERUSER'] -ne '1') {
@@ -89,6 +89,7 @@ try {
     $directories[$row[0]] = @($row[1], $row[2])
   }
   if ($directories['INSTALLFOLDER'][0] -ne 'CraftSuiteFolder' -or
+      # Generic upstream-suite application contract (separate from SnipeHub's own launcher folder).
       $directories['CraftSuiteFolder'][1] -ne 'ArtCraft') { throw 'Expected the app under the ArtCraft suite folder.' }
   $programs = $directories['CraftSuiteFolder'][0]
   if ($programs -eq 'ProgramFiles6432Folder') { $programs = $directories[$programs][0] }

@@ -1,0 +1,13 @@
+[Desktop Entry]
+Type=Application
+Name=SnipeHub
+GenericName=App Launcher
+Comment=Install, update and launch the SnipeCreate suite
+Exec=snipe-hub
+TryExec=snipe-hub
+Icon=com.snipebrowser.snipe-hub
+Terminal=false
+StartupNotify=true
+StartupWMClass=com.snipebrowser.snipe-hub
+Categories=Utility;PackageManager;
+Keywords=snipe;hub;launcher;installer;updater;apps;

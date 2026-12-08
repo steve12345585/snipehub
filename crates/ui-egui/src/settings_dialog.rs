@@ -1,8 +1,8 @@
 //! The Settings dialog: a large card in the shape of the app page (see `sheet.rs`), with the
 //! groups of settings in boxes, two columns once the window is wide enough.
 
-use artcraft_launcher_core::PackageKind;
 use egui::{RichText, Ui, vec2};
+use snipe_hub_core::PackageKind;
 
 use crate::app::{Host, LauncherUi};
 use crate::sheet;
@@ -266,12 +266,12 @@ impl LauncherUi {
         if self.settings_category == Updates && self.settings_whats_new_card(ui) {
             return;
         }
-        context_card(ui, tl!("ArtCraft Launcher"), 0.0, |ui| {
+        context_card(ui, tl!("SnipeHub"), 0.0, |ui| {
             ui.label(format!("{} {}", tl!("Version"), env!("CARGO_PKG_VERSION")));
             if let Some(platform) = self.platform {
                 ui.label(platform.label());
             }
-            if self.caps.manage_apps && widgets::button(ui, tl!("Quit ArtCraft Launcher"), Kind::Secondary, 0.0).clicked() {
+            if self.caps.manage_apps && widgets::button(ui, tl!("Quit SnipeHub"), Kind::Secondary, 0.0).clicked() {
                 host.quit();
             }
         });

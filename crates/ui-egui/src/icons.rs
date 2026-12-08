@@ -2,15 +2,15 @@
 
 use egui::ImageSource;
 
-/// The 128 px icon of a Craft App ([`catalog::app_icon_png`](artcraft_launcher_core::catalog::app_icon_png)).
+/// The 128 px icon of a Craft App ([`catalog::app_icon_png`](snipe_hub_core::catalog::app_icon_png)).
 pub fn app(id: &str) -> Option<ImageSource<'static>> {
-    let png = artcraft_launcher_core::catalog::app_icon_png(id)?;
+    let png = snipe_hub_core::catalog::app_icon_png(id)?;
     let revision = icon_revision(id);
     Some(ImageSource::Bytes { uri: format!("bytes://app-icons/{id}/{revision}.png").into(), bytes: png.into() })
 }
 
 fn icon_revision(id: &str) -> &'static str {
-    artcraft_launcher_core::hosted_catalog::metadata(id).map_or("bundled", |m| m.icon_sha256.as_str())
+    snipe_hub_core::hosted_catalog::metadata(id).map_or("bundled", |m| m.icon_sha256.as_str())
 }
 
 pub(crate) fn custom(ctx: &egui::Context, id: &str) -> Option<egui::TextureHandle> {
@@ -66,28 +66,28 @@ fn desaturate(pixels: &mut [u8]) {
     }
 }
 
-/// The ArtCraft wordmark, as supplied: dark ink for light backgrounds, white for dark ones.
-/// An ArtCraft trademark, not covered by the MIT/Apache license (`docs/brand/LICENSE-brand.txt`).
-pub fn artcraft_logo(dark_background: bool) -> ImageSource<'static> {
+/// The downstream SnipeHub wordmark. The same green artwork is legible on light and dark
+/// surfaces; separate assets keep the call site's theme-aware shape while allowing later refinement.
+pub fn snipe_hub_logo(dark_background: bool) -> ImageSource<'static> {
     if dark_background {
-        egui::include_image!("../../../docs/brand/artcraft-logo-white.svg")
+        egui::include_image!("../../../assets/app-icon/snipe-hub-wordmark-dark.png")
     } else {
-        egui::include_image!("../../../docs/brand/artcraft-logo.svg")
+        egui::include_image!("../../../assets/app-icon/snipe-hub-wordmark-light.png")
     }
 }
 
-/// The ArtCraft wordmark's width / height (its SVG view box: 1038.05 × 108).
-pub const ARTCRAFT_LOGO_ASPECT: f32 = 1038.05 / 108.0;
+/// The generated SnipeHub wordmark's width / height.
+pub const SNIPE_HUB_LOGO_ASPECT: f32 = 604.0 / 128.0;
 
 /// A social service's logo (Simple Icons, white, for tinting), by its name in `catalog::SOCIAL`.
 pub fn social(service: &str) -> Option<ImageSource<'static>> {
     Some(match service {
         "X" => egui::include_image!("../../../assets/social/x.svg"),
         "YouTube" => egui::include_image!("../../../assets/social/youtube.svg"),
+        "Facebook" => egui::include_image!("../../../assets/social/facebook.svg"),
         "TikTok" => egui::include_image!("../../../assets/social/tiktok.svg"),
         "Instagram" => egui::include_image!("../../../assets/social/instagram.svg"),
         "GitHub" => egui::include_image!("../../../assets/social/github.svg"),
-        "Discord" => egui::include_image!("../../../assets/social/discord.svg"),
         "Website" => egui::include_image!("../../../assets/social/globe.svg"),
         "LinkedIn" => egui::include_image!("../../../assets/social/linkedin.svg"),
         _ => return None,
@@ -148,20 +148,20 @@ pub(crate) fn platform(name: &str) -> Option<ImageSource<'static>> {
     })
 }
 
-/// The ArtCraft "A" mark in blue, as supplied: the launcher's app icon and getartcraft.com's favicon.
-pub fn artcraft_mark() -> ImageSource<'static> {
-    egui::include_image!("../../../docs/brand/artcraft-mark.svg")
+/// The downstream SnipeHub logomark used as the launcher's own brand mark.
+pub fn snipe_hub_mark() -> ImageSource<'static> {
+    egui::include_image!("../../../assets/app-icon/snipe-hub.svg")
 }
 
 fn nightly_icon_revision(id: &str) -> &'static str {
-    artcraft_launcher_core::hosted_catalog::metadata(id).and_then(|m| m.nightly_icon_sha256.as_deref()).unwrap_or("bundled")
+    snipe_hub_core::hosted_catalog::metadata(id).and_then(|m| m.nightly_icon_sha256.as_deref()).unwrap_or("bundled")
 }
 
 /// Deep-background nightly artwork: prefers the signed hosted catalog's nightly icon from
 /// `getartcraft.com/launcher-nightly-icons/`, falling back to bundled artwork for offline use.
 /// Community or future unknown brands retain their supplied artwork, never a runtime tint.
 fn nightly_app(id: &str) -> Option<ImageSource<'static>> {
-    if let Some(png) = artcraft_launcher_core::hosted_catalog::nightly_icon(id) {
+    if let Some(png) = snipe_hub_core::hosted_catalog::nightly_icon(id) {
         let revision = nightly_icon_revision(id);
         return Some(ImageSource::Bytes { uri: format!("bytes://nightly-icons/{id}/{revision}.png").into(), bytes: png.into() });
     }
@@ -183,7 +183,7 @@ fn nightly_app(id: &str) -> Option<ImageSource<'static>> {
         "texturecraft" => egui::include_image!("../../../assets/nightly-icons/texturecraft.png"),
         "materialcraft" => egui::include_image!("../../../assets/nightly-icons/materialcraft.png"),
         "craft-anything" => egui::include_image!("../../../assets/nightly-icons/craft-anything.png"),
-        artcraft_launcher_core::catalog::LAUNCHER_ID => egui::include_image!("../../../assets/nightly-icons/artcraft-launcher.png"),
+        snipe_hub_core::catalog::LAUNCHER_ID => egui::include_image!("../../../assets/nightly-icons/snipe-hub.png"),
         _ => return app(id),
     })
 }

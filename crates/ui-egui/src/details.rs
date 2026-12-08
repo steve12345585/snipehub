@@ -3,13 +3,13 @@
 //! and screenshots come from `core::details`; the live facts (version, date, download size, release
 //! notes) from the app's latest GitHub release.
 
-use artcraft_launcher_core::CraftApp;
+use snipe_hub_core::CraftApp;
 use std::sync::Arc;
 
-use artcraft_launcher_core::details::AppDetails;
-use artcraft_launcher_core::platform::pick_asset;
-use artcraft_launcher_core::protocol::Command;
 use egui::{CornerRadius, Id, Margin, Order, Rect, RichText, Sense, Stroke, Ui, emath::easing, pos2, vec2};
+use snipe_hub_core::details::AppDetails;
+use snipe_hub_core::platform::pick_asset;
+use snipe_hub_core::protocol::Command;
 
 use crate::app::LauncherUi;
 use crate::i18n::{current, tr_ctx};
@@ -74,7 +74,7 @@ impl Picture {
         match result {
             // The backend already enforces the pixel budget; re-check here so bytes can never
             // reach egui's image loader (which allocates from the JPEG header) unvalidated.
-            Ok(bytes) if artcraft_launcher_core::details::screenshot_within_budget(&bytes) => Self::Ready(bytes.into()),
+            Ok(bytes) if snipe_hub_core::details::screenshot_within_budget(&bytes) => Self::Ready(bytes.into()),
             Ok(_) => Self::Failed("the picture's dimensions are too large".into()),
             Err(why) => Self::Failed(why),
         }
@@ -310,7 +310,7 @@ impl LauncherUi {
         // An app whose nightlies install separately (the Nightly page) lists only its own
         // releases here, as its version dropdown does: the published list holds both.
         let separate = entry.app.has_separate_nightly_channel();
-        let shown: Vec<_> = releases.iter().filter(|r| !(separate && artcraft_launcher_core::release::separate_channel_nightly(r))).collect();
+        let shown: Vec<_> = releases.iter().filter(|r| !(separate && snipe_hub_core::release::separate_channel_nightly(r))).collect();
         if shown.is_empty() {
             ui.label(tl!("No release published yet"));
         }

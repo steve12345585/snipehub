@@ -2,8 +2,8 @@
 #![cfg_attr(not(any(target_os = "linux", target_os = "macos", target_os = "windows")), allow(dead_code))] // Helpers for tests that run only where Nightly installs are staged.
 #![allow(clippy::unwrap_used)] // Test fixture setup/assertions only; production policy is unchanged.
 use super::*;
-use artcraft_launcher_core::PackageKind;
-use artcraft_launcher_core::nightly::InstallChannel;
+use snipe_hub_core::PackageKind;
+use snipe_hub_core::nightly::InstallChannel;
 use std::cell::{Cell, RefCell};
 
 #[derive(Clone, Copy, Debug)]

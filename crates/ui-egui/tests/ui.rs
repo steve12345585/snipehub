@@ -1,5 +1,5 @@
 //! Drives the launcher UI against a fake backend: what's shown for each status, and which
-//! commands the buttons send. `ARTCRAFT_LAUNCHER_SNAPSHOTS=<dir>` also saves screenshots; run that
+//! commands the buttons send. `SNIPE_HUB_SNAPSHOTS=<dir>` also saves screenshots; run that
 //! with `-- --test-threads=1`, as rendering on several threads at once can crash Vulkan loaders
 //! older than 1.4.350 (KhronosGroup/Vulkan-Loader#1863).
 
@@ -7,17 +7,17 @@ use std::cell::{Cell, RefCell};
 use std::rc::Rc;
 use std::sync::OnceLock;
 
-use artcraft_launcher_core::details::AppDetails;
-use artcraft_launcher_core::protocol::{
-    Backend, CANCELLED, Capabilities, Command, Event, INSTALL_CANCELLED, JobPhase, LatestRelease, Origin, PausedDownload, Source,
-};
-use artcraft_launcher_core::release::{Asset, Release};
-use artcraft_launcher_core::status::InstallSource;
-use artcraft_launcher_core::{Arch, Installed, Os, Platform, SUITE, version};
-use artcraft_launcher_ui_egui::settings::ViewMode;
-use artcraft_launcher_ui_egui::{Host, LauncherUi, Settings};
 use egui_kittest::Harness;
 use egui_kittest::kittest::{NodeT, Queryable};
+use snipe_hub_core::details::AppDetails;
+use snipe_hub_core::protocol::{
+    Backend, CANCELLED, Capabilities, Command, Event, INSTALL_CANCELLED, JobPhase, LatestRelease, Origin, PausedDownload, Source,
+};
+use snipe_hub_core::release::{Asset, Release};
+use snipe_hub_core::status::InstallSource;
+use snipe_hub_core::{Arch, Installed, Os, Platform, SUITE, version};
+use snipe_hub_ui_egui::settings::ViewMode;
+use snipe_hub_ui_egui::{Host, LauncherUi, Settings};
 
 const NOW: i64 = 1_791_500_000;
 
@@ -55,7 +55,7 @@ struct Fake {
     pictures: Rc<Cell<Pictures>>,
     /// Apps whose pictures were asked for and not answered yet.
     asked: Vec<String>,
-    downloads: std::collections::BTreeMap<String, (artcraft_launcher_core::PackageKind, u64)>,
+    downloads: std::collections::BTreeMap<String, (snipe_hub_core::PackageKind, u64)>,
     clock: Rc<Cell<i64>>,
 }
 
@@ -69,11 +69,11 @@ impl Backend for Fake {
     fn poll(&mut self) -> Vec<Event> {
         for event in &self.events {
             if let Event::Latest { app, latest: LatestRelease::Found(release), .. } = event
-                && let Some(def) = artcraft_launcher_core::CraftApp::by_id(app)
+                && let Some(def) = snipe_hub_core::CraftApp::by_id(app)
             {
                 let platform = self.platform().unwrap();
                 let stems: Vec<_> = def.stems().collect();
-                if let Some((asset, kind)) = artcraft_launcher_core::platform::pick_asset(release, &stems, platform, platform.default_kinds()) {
+                if let Some((asset, kind)) = snipe_hub_core::platform::pick_asset(release, &stems, platform, platform.default_kinds()) {
                     self.downloads.insert(app.clone(), (kind, asset.size));
                 }
             }
@@ -103,7 +103,7 @@ impl Backend for Fake {
     fn now(&self) -> i64 {
         self.clock.get()
     }
-    fn download_size(&self, app: &str) -> Option<(artcraft_launcher_core::PackageKind, u64)> {
+    fn download_size(&self, app: &str) -> Option<(snipe_hub_core::PackageKind, u64)> {
         self.downloads.get(app).copied()
     }
 }
@@ -136,11 +136,7 @@ impl Host for NoHost {}
 /// A harness that has the launcher's fonts, theme and image loaders before its first pass, and
 /// never paints a synthetic cursor into saved images.
 fn test_harness_builder<State>(theme: egui::Theme) -> egui_kittest::HarnessBuilder<State> {
-    let choice = if theme == egui::Theme::Dark {
-        artcraft_launcher_ui_egui::theme::ThemeChoice::Dark
-    } else {
-        artcraft_launcher_ui_egui::theme::ThemeChoice::Light
-    };
+    let choice = if theme == egui::Theme::Dark { snipe_hub_ui_egui::theme::ThemeChoice::Dark } else { snipe_hub_ui_egui::theme::ThemeChoice::Light };
     egui_kittest::HarnessBuilder::default()
         // 0.37 defaults: strict accessible names and a panic on a missing glyph. Neither is
         // relaxed here; fixed controls are painter-drawn and dynamic notes/feed text uses the
@@ -148,10 +144,10 @@ fn test_harness_builder<State>(theme: egui::Theme) -> egui_kittest::HarnessBuild
         .with_accessibility_check(true)
         .with_render_cursor(false)
         .with_context_setup(move |ctx| {
-            artcraft_launcher_ui_egui::framework::install_headless(ctx);
-            artcraft_launcher_ui_egui::theme::install_fonts(ctx, None);
+            snipe_hub_ui_egui::framework::install_headless(ctx);
+            snipe_hub_ui_egui::theme::install_fonts(ctx, None);
             egui_extras::install_image_loaders(ctx);
-            artcraft_launcher_ui_egui::theme::apply(ctx, choice);
+            snipe_hub_ui_egui::theme::apply(ctx, choice);
         })
 }
 
@@ -235,7 +231,7 @@ fn harness_with(
     manage: bool,
     scale: f32,
 ) -> (Harness<'static, Option<LauncherUi>>, Rc<RefCell<Vec<Command>>>) {
-    harness_full(events, view, theme, manage, scale, artcraft_launcher_ui_egui::TitleBar::Native, Rc::default(), None, None)
+    harness_full(events, view, theme, manage, scale, snipe_hub_ui_egui::TitleBar::Native, Rc::default(), None, None)
 }
 
 /// Like `harness_with`, with the details pictures answered as `pictures` says (changeable during the test).
@@ -247,7 +243,7 @@ fn harness_pictures(
     scale: f32,
     pictures: Rc<Cell<Pictures>>,
 ) -> (Harness<'static, Option<LauncherUi>>, Rc<RefCell<Vec<Command>>>) {
-    harness_full(events, view, theme, manage, scale, artcraft_launcher_ui_egui::TitleBar::Native, pictures, None, None)
+    harness_full(events, view, theme, manage, scale, snipe_hub_ui_egui::TitleBar::Native, pictures, None, None)
 }
 
 fn harness_with_title_bar(
@@ -256,23 +252,9 @@ fn harness_with_title_bar(
     theme: egui::Theme,
     manage: bool,
     scale: f32,
-    bar: artcraft_launcher_ui_egui::TitleBar,
+    bar: snipe_hub_ui_egui::TitleBar,
 ) -> (Harness<'static, Option<LauncherUi>>, Rc<RefCell<Vec<Command>>>) {
     harness_full(events, view, theme, manage, scale, bar, Rc::default(), None, None)
-}
-
-fn harness_with_discord(discord_url: Option<&'static str>) -> (Harness<'static, Option<LauncherUi>>, Rc<RefCell<Vec<Command>>>) {
-    harness_full(
-        events(),
-        ViewMode::Grid,
-        egui::Theme::Dark,
-        true,
-        1.0,
-        artcraft_launcher_ui_egui::TitleBar::Native,
-        Rc::default(),
-        None,
-        discord_url,
-    )
 }
 
 thread_local! {
@@ -283,7 +265,7 @@ thread_local! {
 
 #[allow(clippy::too_many_arguments)] // Test fixture inputs vary independently across existing cases.
 /// Builds a harness with the full fixture matrix (events, view, theme, manage mode, scale, title
-/// bar, pictures, platform and Discord URL), forces English labels, and returns the recorded
+/// bar, pictures, platform and Facebook URL), forces English labels, and returns the recorded
 /// commands.
 fn harness_full(
     events: Vec<Event>,
@@ -291,18 +273,18 @@ fn harness_full(
     theme: egui::Theme,
     manage: bool,
     scale: f32,
-    bar: artcraft_launcher_ui_egui::TitleBar,
+    bar: snipe_hub_ui_egui::TitleBar,
     pictures: Rc<Cell<Pictures>>,
     platform: Option<Platform>,
-    discord_url: Option<&'static str>,
+    facebook_url: Option<&'static str>,
 ) -> (Harness<'static, Option<LauncherUi>>, Rc<RefCell<Vec<Command>>>) {
-    struct HeaderHost(artcraft_launcher_ui_egui::TitleBar, Option<&'static str>);
+    struct HeaderHost(snipe_hub_ui_egui::TitleBar, Option<&'static str>);
     impl Host for HeaderHost {
-        fn title_bar(&self) -> artcraft_launcher_ui_egui::TitleBar {
+        fn title_bar(&self) -> snipe_hub_ui_egui::TitleBar {
             self.0
         }
-        fn discord_url(&self) -> &'static str {
-            self.1.unwrap_or(artcraft_launcher_core::catalog::DISCORD_URL)
+        fn facebook_url(&self) -> &'static str {
+            self.1.unwrap_or(snipe_hub_core::catalog::FACEBOOK_URL)
         }
         fn clear_download_cache(&mut self) -> Result<(), String> {
             CACHE_CLEARS.with(|clears| clears.set(clears.get() + 1));
@@ -311,7 +293,7 @@ fn harness_full(
     }
     // Integration tests compile without cfg!(test), so system_lang() picks up the
     // developer's locale. Force English so labels match the assertions.
-    artcraft_launcher_ui_egui::i18n::set_test_lang(artcraft_launcher_ui_egui::i18n::Lang::EN);
+    snipe_hub_ui_egui::i18n::set_test_lang(snipe_hub_ui_egui::i18n::Lang::EN);
     let sent = Rc::new(RefCell::new(Vec::new()));
     let sent2 = sent.clone();
     let fake = Fake { events, sent: sent2, manage, pictures, asked: Vec::new(), downloads: Default::default(), clock: Rc::new(Cell::new(NOW)) };
@@ -329,15 +311,15 @@ fn harness_full(
             {
                 let mut s = settings.clone();
                 s.theme = if theme == egui::Theme::Dark {
-                    artcraft_launcher_ui_egui::theme::ThemeChoice::Dark
+                    snipe_hub_ui_egui::theme::ThemeChoice::Dark
                 } else {
-                    artcraft_launcher_ui_egui::theme::ThemeChoice::Light
+                    snipe_hub_ui_egui::theme::ThemeChoice::Light
                 };
                 *state = Some(LauncherUi::new(ui.ctx(), b, s));
             }
             if let Some(l) = state.as_mut() {
-                l.logic(&ui.ctx().clone(), &mut HeaderHost(bar, discord_url));
-                l.ui(ui, &mut HeaderHost(bar, discord_url));
+                l.logic(&ui.ctx().clone(), &mut HeaderHost(bar, facebook_url));
+                l.ui(ui, &mut HeaderHost(bar, facebook_url));
             }
         },
         None,
@@ -345,7 +327,7 @@ fn harness_full(
     (harness, sent)
 }
 
-/// Save a PNG under `ARTCRAFT_LAUNCHER_SNAPSHOTS` when that is set. `name` is a test-owned file
+/// Save a PNG under `SNIPE_HUB_SNAPSHOTS` when that is set. `name` is a test-owned file
 /// stem (the test names and sizes make each one unique), never a path: a separator is rejected so
 /// no caller can write outside the evidence directory.
 /// The card order is locked by default, which hides every drag mark and Move row. Tests of
@@ -355,7 +337,7 @@ fn unlock_card_order(h: &mut Harness<'_, Option<LauncherUi>>) {
 }
 
 fn snapshot(h: &mut Harness<'_, Option<LauncherUi>>, name: &str) {
-    let Some(dir) = std::env::var_os("ARTCRAFT_LAUNCHER_SNAPSHOTS") else { return };
+    let Some(dir) = std::env::var_os("SNIPE_HUB_SNAPSHOTS") else { return };
     assert!(
         !name.is_empty() && !name.contains(['/', '\\']) && name != "." && name != "..",
         "snapshot name must be one pathless file stem, got {name:?}"
@@ -373,7 +355,7 @@ fn folder_harness(picked: Rc<RefCell<Option<String>>>) -> (Harness<'static, Opti
             self.0.borrow_mut().take()
         }
     }
-    artcraft_launcher_ui_egui::i18n::set_test_lang(artcraft_launcher_ui_egui::i18n::Lang::EN);
+    snipe_hub_ui_egui::i18n::set_test_lang(snipe_hub_ui_egui::i18n::Lang::EN);
     let sent = Rc::new(RefCell::new(Vec::new()));
     let mut backend = Some(Fake {
         events: vec![
@@ -439,7 +421,7 @@ fn app_and_launcher_offer_version_choices_without_starting_an_install() {
     h.get_by_label("Latest release");
     h.get_by_label("Nightly (none published yet)");
     assert!(h.query_by_label("Launcher versions").is_none(), "version selection belongs in Settings, not another dialog");
-    assert!(sent.borrow().iter().any(|c| matches!(c, Command::ListVersions { app } if app == artcraft_launcher_core::catalog::LAUNCHER_ID)));
+    assert!(sent.borrow().iter().any(|c| matches!(c, Command::ListVersions { app } if app == snipe_hub_core::catalog::LAUNCHER_ID)));
 }
 
 #[test]
@@ -447,13 +429,13 @@ fn version_choices_have_room_and_nightly_scrolls_with_the_versions() {
     let releases: Vec<_> = (1..=25)
         .rev()
         .map(|v| {
-            let mut r = release("artcraft-launcher", &format!("0.{v}.0"), NOW);
+            let mut r = release("snipe-hub", &format!("0.{v}.0"), NOW);
             r.assets[0].sha256 = Some("0".repeat(64));
             r
         })
         .collect();
     let mut ev = events();
-    ev.push(Event::Versions { app: artcraft_launcher_core::catalog::LAUNCHER_ID.into(), result: Ok(releases) });
+    ev.push(Event::Versions { app: snipe_hub_core::catalog::LAUNCHER_ID.into(), result: Ok(releases) });
     let (mut h, _) = harness_with(ev, ViewMode::Grid, egui::Theme::Dark, true, 1.0);
     h.set_size(egui::vec2(1180.0, 1100.0));
     h.run_steps(6);
@@ -487,7 +469,7 @@ struct VersionsFake {
     sent: Rc<RefCell<Vec<Command>>>,
     answer: Vec<Release>,
     platform: Platform,
-    launcher_kind: Option<artcraft_launcher_core::PackageKind>,
+    launcher_kind: Option<snipe_hub_core::PackageKind>,
 }
 
 impl Backend for VersionsFake {
@@ -500,7 +482,7 @@ impl Backend for VersionsFake {
     fn poll(&mut self) -> Vec<Event> {
         std::mem::take(&mut *self.events.borrow_mut())
     }
-    fn launcher_kind(&self) -> Option<artcraft_launcher_core::PackageKind> {
+    fn launcher_kind(&self) -> Option<snipe_hub_core::PackageKind> {
         self.launcher_kind
     }
     fn capabilities(&self) -> Capabilities {
@@ -527,11 +509,11 @@ type VersionsHarness = (Harness<'static, Option<LauncherUi>>, Rc<RefCell<Vec<Com
 struct Machine {
     platform: Platform,
     theme: egui::Theme,
-    preferred: Vec<artcraft_launcher_core::PackageKind>,
+    preferred: Vec<snipe_hub_core::PackageKind>,
     /// Events after the suite's (such as how PhotoCraft is installed).
     more: Vec<Event>,
     /// What the backend says the running launcher was installed as.
-    launcher_kind: Option<artcraft_launcher_core::PackageKind>,
+    launcher_kind: Option<snipe_hub_core::PackageKind>,
 }
 
 impl Default for Machine {
@@ -626,7 +608,7 @@ fn details_version_list(latest: Option<Release>, answer: Vec<Release>) -> Versio
 }
 
 /// What the last `Configure` said PhotoCraft follows: `Some(None)` is the latest release.
-fn configured_photocraft(sent: &Rc<RefCell<Vec<Command>>>) -> Option<Option<artcraft_launcher_core::protocol::VersionTrack>> {
+fn configured_photocraft(sent: &Rc<RefCell<Vec<Command>>>) -> Option<Option<snipe_hub_core::protocol::VersionTrack>> {
     sent.borrow().iter().rev().find_map(|c| match c {
         Command::Configure(o) => Some(o.versions.get("photocraft").cloned()),
         _ => None,
@@ -664,9 +646,9 @@ fn a_version_only_looked_at_in_the_details_card_comes_back_when_the_card_closes(
 
 /// PhotoCraft's details card on a machine that keeps 0.4.1 (installed) with automatic updates
 /// on, its version list open, and 0.5.0 published as the latest release.
-fn details_version_list_keeping_0_4_1() -> (VersionsHarness, artcraft_launcher_core::protocol::VersionTrack) {
+fn details_version_list_keeping_0_4_1() -> (VersionsHarness, snipe_hub_core::protocol::VersionTrack) {
     let kept = signed_photocraft("0.4.1");
-    let pin = artcraft_launcher_core::protocol::VersionTrack::Pinned(kept.tag.clone());
+    let pin = snipe_hub_core::protocol::VersionTrack::Pinned(kept.tag.clone());
     let (mut h, sent, queue) = versions_harness(Machine::default(), Some(kept.clone()), vec![signed_photocraft("0.5.0"), kept]);
     let settings = &mut h.state_mut().as_mut().unwrap().settings;
     settings.auto_update = true;
@@ -865,7 +847,7 @@ fn version_rows_show_the_release_date_and_download_size() {
         // The selected row sits on the accent, where the muted grey can't be read: its date and
         // size take the row's own text colour there.
         let style = h.ctx.global_style();
-        let (accent, muted) = (style.visuals.selection.bg_fill, artcraft_launcher_ui_egui::theme::Tokens::get(&h.ctx).muted);
+        let (accent, muted) = (style.visuals.selection.bg_fill, snipe_hub_ui_egui::theme::Tokens::get(&h.ctx).muted);
         assert_eq!(on_accent, style.visuals.selection.stroke.color, "{theme:?}: the selected row's text colour");
         assert!(contrast(on_accent, accent) > contrast(muted, accent) + 1.0, "{theme:?}: {on_accent:?} on {accent:?}");
         // Other rows keep the muted colour.
@@ -919,7 +901,7 @@ fn photocraft_not_installed() -> Event {
 /// then the preferred one, so a portable copy shows the ZIP even where the MSI is preferred.
 #[test]
 fn a_version_row_sizes_the_package_this_install_would_use() {
-    use artcraft_launcher_core::PackageKind::{Msi, PortableZip};
+    use snipe_hub_core::PackageKind::{Msi, PortableZip};
     let windows = Platform { os: Os::Windows, arch: Arch::X64 };
     let cases = [
         (Some(InstallSource::Launcher), vec![Msi], "90 MB", "the launcher's portable copy updates from the ZIP"),
@@ -972,10 +954,10 @@ fn a_freebsd_version_row_sizes_the_tarball() {
 /// The launcher's own list in Settings sizes the launcher's download for this machine.
 #[test]
 fn the_launcher_version_list_sizes_the_launchers_download() {
-    let mut r = release("artcraft-launcher", "0.9.0", NOW);
+    let mut r = release("snipe-hub", "0.9.0", NOW);
     r.assets[0].sha256 = Some("0".repeat(64));
     let mut ev = events();
-    ev.push(Event::Versions { app: artcraft_launcher_core::catalog::LAUNCHER_ID.into(), result: Ok(vec![r]) });
+    ev.push(Event::Versions { app: snipe_hub_core::catalog::LAUNCHER_ID.into(), result: Ok(vec![r]) });
     let (mut h, _) = harness_with(ev, ViewMode::Grid, egui::Theme::Dark, true, 1.0);
     h.run_steps(6);
     open_settings_category(&mut h, "Updates");
@@ -990,11 +972,11 @@ fn the_launcher_version_list_sizes_the_launchers_download() {
 /// the manual download stands in, but not on Linux, where any format could be running.
 #[test]
 fn the_launcher_version_list_sizes_what_its_self_update_downloads() {
-    use artcraft_launcher_core::PackageKind::{AppImage, PortableZip};
+    use snipe_hub_core::PackageKind::{AppImage, PortableZip};
     let windows = Platform { os: Os::Windows, arch: Arch::X64 };
     let linux = Platform { os: Os::Linux, arch: Arch::X64 };
-    let on_windows = release_with("artcraft-launcher", "0.9.0", &[("windows-x64.msi", 120), ("windows-x64-portable.zip", 90)]);
-    let on_linux = release_with("artcraft-launcher", "0.9.0", &[("linux-x86_64.AppImage", 150), ("linux-x86_64.deb", 100)]);
+    let on_windows = release_with("snipe-hub", "0.9.0", &[("windows-x64.msi", 120), ("windows-x64-portable.zip", 90)]);
+    let on_linux = release_with("snipe-hub", "0.9.0", &[("linux-x86_64.AppImage", 150), ("linux-x86_64.deb", 100)]);
     let cases = [
         (windows, Some(PortableZip), &on_windows, Some("90 MB"), "a portable launcher updates from the ZIP"),
         (windows, None, &on_windows, Some("120 MB"), "not known yet: the manual download, the MSI"),
@@ -1086,7 +1068,7 @@ fn a_chosen_version_that_cant_go_back_keeps_open_on_the_card() {
         .expect("the harness built the launcher")
         .settings
         .versions
-        .insert("photocraft".into(), artcraft_launcher_core::protocol::VersionTrack::Pinned("v0.24.0-rc.1".into()));
+        .insert("photocraft".into(), snipe_hub_core::protocol::VersionTrack::Pinned("v0.24.0-rc.1".into()));
     h.run_steps(8);
     h.get_by_label("More actions for PhotoCraft").scroll_to_me();
     h.run_steps(3);
@@ -1156,7 +1138,7 @@ fn a_stuck_copy_goes_back_to_the_latest_release_after_a_warning() {
     // The connection drops mid-download: Resume asks for the same release by name, with the same answer.
     queue.borrow_mut().extend([
         Event::Paused { app: "photocraft".into(), download: Some(PausedDownload { done: 10 << 20, total: 120 << 20 }) },
-        Event::JobFinished { app: "photocraft".into(), result: Err(artcraft_launcher_core::protocol::PAUSED.into()) },
+        Event::JobFinished { app: "photocraft".into(), result: Err(snipe_hub_core::protocol::PAUSED.into()) },
     ]);
     h.run_steps(6);
     sent.borrow_mut().clear();
@@ -1199,7 +1181,7 @@ fn a_connection_caused_pause_keeps_the_agreed_version() {
     // The connection keeps dropping: the download pauses, and the job ends as a pause that says so.
     queue.borrow_mut().extend([
         Event::Paused { app: "photocraft".into(), download: Some(PausedDownload { done: 10 << 20, total: 120 << 20 }) },
-        Event::JobFinished { app: "photocraft".into(), result: Err(artcraft_launcher_core::protocol::PAUSED_BY_CONNECTION.into()) },
+        Event::JobFinished { app: "photocraft".into(), result: Err(snipe_hub_core::protocol::PAUSED_BY_CONNECTION.into()) },
     ]);
     h.run_steps(6);
     h.get_by_label_contains("the connection keeps dropping");
@@ -1255,7 +1237,7 @@ fn a_system_package_cant_go_back_and_says_why() {
         .expect("the harness built the launcher")
         .settings
         .versions
-        .insert("photocraft".into(), artcraft_launcher_core::protocol::VersionTrack::Pinned("v0.4.0".into()));
+        .insert("photocraft".into(), snipe_hub_core::protocol::VersionTrack::Pinned("v0.4.0".into()));
     h.run_steps(8);
     let install = h.get_by_label("Install version v0.4.0");
     assert!(install.accesskit_node().is_disabled(), "a system package can't go back");
@@ -1423,11 +1405,11 @@ fn the_install_folder_fields_default_to_the_hosts_answer() {
             *self.initial.borrow_mut() = Some(initial.map(str::to_string));
             self.picked.borrow_mut().take()
         }
-        fn default_install_folder(&mut self, _kind: artcraft_launcher_core::PackageKind, _arch: Option<Arch>) -> Option<String> {
+        fn default_install_folder(&mut self, _kind: snipe_hub_core::PackageKind, _arch: Option<Arch>) -> Option<String> {
             Some("/Applications".into())
         }
     }
-    artcraft_launcher_ui_egui::i18n::set_test_lang(artcraft_launcher_ui_egui::i18n::Lang::EN);
+    snipe_hub_ui_egui::i18n::set_test_lang(snipe_hub_ui_egui::i18n::Lang::EN);
     let sent = Rc::new(RefCell::new(Vec::new()));
     let mut backend = Some(Fake {
         downloads: Default::default(),
@@ -1498,7 +1480,7 @@ impl Host for PackageHost {
         *self.initial.borrow_mut() = Some(initial.map(str::to_string));
         None
     }
-    fn default_install_folder(&mut self, kind: artcraft_launcher_core::PackageKind, arch: Option<Arch>) -> Option<String> {
+    fn default_install_folder(&mut self, kind: snipe_hub_core::PackageKind, arch: Option<Arch>) -> Option<String> {
         Some(format!("{kind:?} {:?}", arch?))
     }
 }
@@ -1507,9 +1489,9 @@ impl Host for PackageHost {
 /// Returns the harness and what Browse was last opened at.
 fn windows_package_harness(
     apps: &[(&str, &[&str])],
-    preferred: Vec<artcraft_launcher_core::PackageKind>,
+    preferred: Vec<snipe_hub_core::PackageKind>,
 ) -> (Harness<'static, Option<LauncherUi>>, BrowsedFrom) {
-    artcraft_launcher_ui_egui::i18n::set_test_lang(artcraft_launcher_ui_egui::i18n::Lang::EN);
+    snipe_hub_ui_egui::i18n::set_test_lang(snipe_hub_ui_egui::i18n::Lang::EN);
     let mut events = Vec::new();
     for (id, assets) in apps {
         let mut latest = release(id, "0.6.0", NOW);
@@ -1551,7 +1533,7 @@ fn windows_package_harness(
 #[test]
 fn the_install_folder_default_follows_the_package_the_backend_falls_back_to() {
     let (mut h, initial) =
-        windows_package_harness(&[("photocraft", &["photocraft-0.6.0-windows-x86.msi"])], vec![artcraft_launcher_core::PackageKind::PortableZip]);
+        windows_package_harness(&[("photocraft", &["photocraft-0.6.0-windows-x86.msi"])], vec![snipe_hub_core::PackageKind::PortableZip]);
     h.run_steps(8);
     h.get_by_label("Install").scroll_to_me();
     h.run_steps(3);
@@ -1592,7 +1574,7 @@ fn windows_package_choice_can_select_portable_and_configures_the_backend() {
         egui::Theme::Light,
         true,
         1.0,
-        artcraft_launcher_ui_egui::TitleBar::Native,
+        snipe_hub_ui_egui::TitleBar::Native,
         Rc::default(),
         Some(Platform { os: Os::Windows, arch: Arch::X64 }),
         None,
@@ -1603,11 +1585,11 @@ fn windows_package_choice_can_select_portable_and_configures_the_backend() {
     h.run_steps(2);
     h.get_by_label("Portable (.zip)").click();
     h.run_steps(3);
-    assert_eq!(h.state().as_ref().unwrap().settings.preferred_kinds, [artcraft_launcher_core::PackageKind::PortableZip]);
+    assert_eq!(h.state().as_ref().unwrap().settings.preferred_kinds, [snipe_hub_core::PackageKind::PortableZip]);
     assert!(
         sent.borrow()
             .iter()
-            .any(|command| matches!(command, Command::Configure(options) if options.kinds == [artcraft_launcher_core::PackageKind::PortableZip]))
+            .any(|command| matches!(command, Command::Configure(options) if options.kinds == [snipe_hub_core::PackageKind::PortableZip]))
     );
 }
 
@@ -1622,7 +1604,7 @@ fn a_narrow_settings_row_keeps_its_control_clear_of_its_label() {
         egui::Theme::Light,
         true,
         1.0,
-        artcraft_launcher_ui_egui::TitleBar::Native,
+        snipe_hub_ui_egui::TitleBar::Native,
         Rc::default(),
         Some(Platform { os: Os::Windows, arch: Arch::X64 }),
         None,
@@ -1906,7 +1888,7 @@ fn unavailable_community_apps(view: ViewMode) -> Harness<'static, Option<Launche
 #[test]
 fn unavailable_grid_buttons_share_the_card_footer_inset() {
     let mut h = unavailable_community_apps(ViewMode::Grid);
-    use artcraft_launcher_ui_egui::settings::IconSize;
+    use snipe_hub_ui_egui::settings::IconSize;
     for (width, size) in [(1280.0, IconSize::Large), (1440.0, IconSize::Medium), (1280.0, IconSize::Small)] {
         h.state_mut().as_mut().unwrap().settings.icon_size = size;
         h.set_size(egui::vec2(width, 900.0));
@@ -2018,7 +2000,7 @@ fn joined_controls_share_one_divider() {
         h.get_by_label(right).focus();
         h.run_steps(3);
         assert!(h.get_by_label(right).accesskit_node().is_focused(), "{right}");
-        let focus = artcraft_launcher_ui_egui::theme::Tokens::get(&h.ctx).focus;
+        let focus = snipe_hub_ui_egui::theme::Tokens::get(&h.ctx).focus;
         let shapes = &h.output().shapes;
         let neighbour = shapes
             .iter()
@@ -2056,7 +2038,7 @@ fn the_wide_update_all_button_is_named_by_its_visible_label() {
 }
 
 /// The tooltip on the note beside a copy behind a release it can't take.
-const OUT_OF_REACH_TIP: &str = "0.5.0 is out, but ArtCraft Launcher can't install it over this copy.";
+const OUT_OF_REACH_TIP: &str = "0.5.0 is out, but SnipeHub can't install it over this copy.";
 
 #[test]
 /// The note beside a copy behind a release it can't take shows in the table too.
@@ -2109,7 +2091,7 @@ fn a_kept_version_gets_no_out_of_reach_note_and_says_why_it_cant_install() {
         .expect("the harness built the launcher")
         .settings
         .versions
-        .insert("photocraft".into(), artcraft_launcher_core::protocol::VersionTrack::Pinned("v0.5.0".into()));
+        .insert("photocraft".into(), snipe_hub_core::protocol::VersionTrack::Pinned("v0.5.0".into()));
     h.run_steps(4);
     assert!(h.query_by_label_contains("latest 0.5.0").is_none(), "no note while a version is kept");
     let install = h.get_by_label("Install version v0.5.0");
@@ -2203,7 +2185,7 @@ fn the_details_drawer_splits_a_waiting_update_too() {
 /// A toast created by logic while no window ran is shown once on the first drawing pass and
 /// expires relative to that pass.
 fn a_job_finished_while_hidden_shows_one_fresh_toast_on_the_next_frame() {
-    artcraft_launcher_ui_egui::i18n::set_test_lang(artcraft_launcher_ui_egui::i18n::Lang::EN);
+    snipe_hub_ui_egui::i18n::set_test_lang(snipe_hub_ui_egui::i18n::Lang::EN);
     let sent = Rc::new(RefCell::new(Vec::new()));
     let backend = Fake {
         downloads: Default::default(),
@@ -2345,7 +2327,7 @@ fn grid_shows_every_status_and_installs_on_click() {
     // The window has no title bar of its own here (the web build, and the tests).
     assert!(h.query_by_label("Close").is_none());
     // The catalog keeps its footer even in the ready state.
-    h.get_by_label("Discord");
+    h.get_by_label("Facebook");
     assert!(h.query_all_by_label("Coming soon").count() >= 1);
     h.get_by_label_contains("48 MB of 131 MB");
     h.get_by_label("Update all (2)").click();
@@ -2377,7 +2359,7 @@ fn downloads_can_be_paused_resumed_and_discarded() {
     h.run_steps(4);
     // Bring the paused and reconnecting apps on screen.
     if let Some(l) = h.state_mut().as_mut() {
-        l.settings.filter = artcraft_launcher_ui_egui::settings::Filter::NotInstalled;
+        l.settings.filter = snipe_hub_ui_egui::settings::Filter::NotInstalled;
     }
     h.run_steps(6);
     snapshot(&mut h, "grid-downloads-dark");
@@ -2402,7 +2384,7 @@ fn a_kept_download_offers_retry_install_and_download_again() {
     let (mut h, sent) = harness(ViewMode::Grid, egui::Theme::Dark, true);
     h.run_steps(4);
     if let Some(l) = h.state_mut().as_mut() {
-        l.settings.filter = artcraft_launcher_ui_egui::settings::Filter::NotInstalled;
+        l.settings.filter = snipe_hub_ui_egui::settings::Filter::NotInstalled;
     }
     h.run_steps(6);
     // Below the fold in the restyled grid: bring the card on screen first.
@@ -2531,8 +2513,8 @@ fn an_install_waiting_for_another_says_so_and_can_be_cancelled() {
 #[test]
 fn the_launcher_update_waiting_for_other_installs_can_be_cancelled() {
     let mut ev = events();
-    ev.push(Event::LauncherUpdate(release("artcraft-launcher", "0.2.0", NOW)));
-    ev.push(Event::Progress { app: "artcraft-launcher".into(), phase: JobPhase::Waiting });
+    ev.push(Event::LauncherUpdate(release("snipe-hub", "0.2.0", NOW)));
+    ev.push(Event::Progress { app: "snipe-hub".into(), phase: JobPhase::Waiting });
     let (mut h, sent) = harness_with(ev, ViewMode::Grid, egui::Theme::Dark, true, 1.0);
     h.run_steps(6);
     snapshot(&mut h, "grid-launcher-waiting-dark");
@@ -2540,15 +2522,15 @@ fn the_launcher_update_waiting_for_other_installs_can_be_cancelled() {
     sent.borrow_mut().clear();
     h.get_by_label("Cancel update").click();
     h.run_steps(2);
-    assert_eq!(*sent.borrow(), [Command::Cancel { app: "artcraft-launcher".into() }]);
+    assert_eq!(*sent.borrow(), [Command::Cancel { app: "snipe-hub".into() }]);
 }
 
 #[test]
 /// The launcher banner's Cancel crosses the action boundary once per visible frame.
 fn the_launcher_banner_cancel_is_sent_once_across_discarded_passes() {
     let mut ev = events();
-    ev.push(Event::LauncherUpdate(release("artcraft-launcher", "0.2.0", NOW)));
-    ev.push(Event::Progress { app: "artcraft-launcher".into(), phase: JobPhase::Waiting });
+    ev.push(Event::LauncherUpdate(release("snipe-hub", "0.2.0", NOW)));
+    ev.push(Event::Progress { app: "snipe-hub".into(), phase: JobPhase::Waiting });
     let (mut h, sent) = harness_with(ev, ViewMode::Grid, egui::Theme::Dark, true, 1.0);
     h.run_steps(6);
     let at = h.get_by_label("Cancel update").rect().center();
@@ -2569,9 +2551,9 @@ fn each_cancellation_says_what_it_called_off() {
     ev.push(Event::Progress { app: "lightcraft".into(), phase: JobPhase::Waiting });
     ev.push(finished("lightcraft", CANCELLED));
     // The launcher's own update, cancelled while it waited.
-    ev.push(Event::LauncherUpdate(release("artcraft-launcher", "0.2.0", NOW)));
-    ev.push(Event::Progress { app: "artcraft-launcher".into(), phase: JobPhase::Waiting });
-    ev.push(finished("artcraft-launcher", CANCELLED));
+    ev.push(Event::LauncherUpdate(release("snipe-hub", "0.2.0", NOW)));
+    ev.push(Event::Progress { app: "snipe-hub".into(), phase: JobPhase::Waiting });
+    ev.push(finished("snipe-hub", CANCELLED));
     // A download cancelled mid-way.
     ev.push(finished("filmcraft", CANCELLED));
     let (mut h, _) = harness_with(ev, ViewMode::Grid, egui::Theme::Dark, true, 1.0);
@@ -2601,7 +2583,7 @@ fn pinning_an_app_keeps_it_on_top_until_unpinned() {
     h.set_size(egui::vec2(1300.0, 2000.0));
     h.run_steps(6);
     // Name sort would put CADCraft before PhotoCraft; a pin must still win.
-    h.state_mut().as_mut().unwrap().settings.sort = artcraft_launcher_ui_egui::settings::SortKey::Name;
+    h.state_mut().as_mut().unwrap().settings.sort = snipe_hub_ui_egui::settings::SortKey::Name;
     h.state_mut().as_mut().unwrap().settings.sort_descending = false;
     // Keep PhotoCraft's table row in view regardless of how many apps precede it alphabetically.
     h.get_by_role(egui::accesskit::Role::TextInput).click();
@@ -2701,7 +2683,7 @@ fn search_popup_finds_apps_outside_the_page_filter() {
     h.run_steps(4);
     {
         let ui = h.state_mut().as_mut().unwrap();
-        ui.settings.filter = artcraft_launcher_ui_egui::settings::Filter::Installed;
+        ui.settings.filter = snipe_hub_ui_egui::settings::Filter::Installed;
         assert!(!ui.visible_ids_for_test().contains(&"deckcraft"));
     }
     h.run_steps(2);
@@ -2719,7 +2701,7 @@ fn search_popup_finds_apps_outside_the_page_filter() {
 #[test]
 /// An app the user hid stays out of search unless the Hidden list is the page's filter.
 fn search_popup_only_finds_hidden_apps_in_the_hidden_filter() {
-    use artcraft_launcher_ui_egui::settings::Filter;
+    use snipe_hub_ui_egui::settings::Filter;
     for filter in [Filter::All, Filter::Installed, Filter::Updates, Filter::NotInstalled, Filter::Hidden] {
         let (mut h, _) = harness(ViewMode::Grid, egui::Theme::Dark, true);
         h.run_steps(4);
@@ -2751,12 +2733,10 @@ fn search_popup_drawer_keeps_catalog_navigation_until_closed() {
     let (outside, inside, visible) = {
         let ui = h.state_mut().as_mut().unwrap();
         let all = ui.visible_ids_for_test();
-        ui.settings.filter = artcraft_launcher_ui_egui::settings::Filter::Installed;
+        ui.settings.filter = snipe_hub_ui_egui::settings::Filter::Installed;
         let visible = ui.visible_ids_for_test();
-        let apps: Vec<_> = artcraft_launcher_core::hosted_catalog::apps()
-            .iter()
-            .filter(|app| all.contains(&app.id) && AppDetails::by_id(app.id).is_some())
-            .collect();
+        let apps: Vec<_> =
+            snipe_hub_core::hosted_catalog::apps().iter().filter(|app| all.contains(&app.id) && AppDetails::by_id(app.id).is_some()).collect();
         let (outside, inside) = apps
             .iter()
             .zip(apps.iter().cycle().skip(1))
@@ -2781,8 +2761,8 @@ fn search_popup_drawer_keeps_catalog_navigation_until_closed() {
     h.get_by_role_and_label(egui::accesskit::Role::Dialog, &format!("App details: {}", outside.name));
     h.get_by_label("Close (Esc)").click();
     h.run_steps(30);
-    let first = artcraft_launcher_core::CraftApp::by_id(visible[0]).unwrap();
-    let second = artcraft_launcher_core::CraftApp::by_id(visible[1]).unwrap();
+    let first = snipe_hub_core::CraftApp::by_id(visible[0]).unwrap();
+    let second = snipe_hub_core::CraftApp::by_id(visible[1]).unwrap();
     h.get_by_label(&format!("{} details", first.name)).click();
     h.run_steps(12);
     h.get_by_label("Next app").click();
@@ -2799,12 +2779,10 @@ fn search_popup_drawer_keeps_neighbours_after_hiding_its_app() {
     let (outside, inside) = {
         let ui = h.state_mut().as_mut().unwrap();
         let all = ui.visible_ids_for_test();
-        ui.settings.filter = artcraft_launcher_ui_egui::settings::Filter::Installed;
+        ui.settings.filter = snipe_hub_ui_egui::settings::Filter::Installed;
         let visible = ui.visible_ids_for_test();
-        let apps: Vec<_> = artcraft_launcher_core::hosted_catalog::apps()
-            .iter()
-            .filter(|app| all.contains(&app.id) && AppDetails::by_id(app.id).is_some())
-            .collect();
+        let apps: Vec<_> =
+            snipe_hub_core::hosted_catalog::apps().iter().filter(|app| all.contains(&app.id) && AppDetails::by_id(app.id).is_some()).collect();
         apps.iter()
             .zip(apps.iter().cycle().skip(1))
             .find(|(a, b)| !visible.contains(&a.id) && visible.contains(&b.id))
@@ -3044,7 +3022,7 @@ fn hidden_app_has_no_pin_toggle_button() {
     let (mut h, _) = harness(ViewMode::Grid, egui::Theme::Dark, true);
     h.run_steps(6);
     h.state_mut().as_mut().unwrap().settings.hidden.insert("photocraft".into());
-    h.state_mut().as_mut().unwrap().settings.filter = artcraft_launcher_ui_egui::settings::Filter::Hidden;
+    h.state_mut().as_mut().unwrap().settings.filter = snipe_hub_ui_egui::settings::Filter::Hidden;
     h.run_steps(4);
     h.get_by_role_and_label(egui::accesskit::Role::Label, "PhotoCraft");
     assert!(h.query_by_label("Pin PhotoCraft to top").is_none());
@@ -3079,7 +3057,7 @@ fn hiding_an_app_removes_it_until_it_is_unhidden() {
     h.get_by_role_and_label(egui::accesskit::Role::Label, "PhotoCraft");
     assert!(h.query_by_label("Hidden Apps 1").is_none());
     assert!(h.state().as_ref().unwrap().settings.hidden.is_empty());
-    assert_eq!(h.state().as_ref().unwrap().settings.filter, artcraft_launcher_ui_egui::settings::Filter::All);
+    assert_eq!(h.state().as_ref().unwrap().settings.filter, snipe_hub_ui_egui::settings::Filter::All);
 }
 
 #[test]
@@ -3226,7 +3204,7 @@ fn card_identity_leaves_room_for_the_byline_and_table_text_centres_on_the_icon()
 
 #[test]
 fn every_table_column_sorts_both_ways() {
-    use artcraft_launcher_ui_egui::settings::SortKey;
+    use snipe_hub_ui_egui::settings::SortKey;
     let (mut h, _) = harness(ViewMode::Table, egui::Theme::Dark, true);
     h.set_size(egui::vec2(1800.0, 1400.0));
     h.run_steps(6);
@@ -3240,7 +3218,7 @@ fn every_table_column_sorts_both_ways() {
         h.run_steps(4);
         let ids = h.state().as_ref().unwrap().visible_ids_for_test();
         let mut expected = SUITE.iter().filter(|a| ids.contains(&a.id)).collect::<Vec<_>>();
-        let value = |app: &artcraft_launcher_core::CraftApp| match key {
+        let value = |app: &snipe_hub_core::CraftApp| match key {
             SortKey::Name => app.name,
             SortKey::Description => app.tagline,
             SortKey::Publisher => app.publisher,
@@ -3297,7 +3275,7 @@ fn the_first_close_to_the_tray_is_explained_once() {
     l.hidden_to_tray(&mut host);
     assert!(l.settings.tray_hint_shown);
     assert_eq!(host.0.len(), 1, "{:?}", host.0);
-    assert_eq!(host.0[0].0, "ArtCraft Launcher is still running");
+    assert_eq!(host.0[0].0, "SnipeHub is still running");
     assert!(host.0[0].1.contains("tray icon"), "{}", host.0[0].1);
 }
 
@@ -3342,8 +3320,8 @@ fn community_visibility_preference_round_trips_and_defaults_off_for_old_settings
 
 #[test]
 /// The in-page Settings view announces its heading once, never opens as a modal dialog, and shows
-/// the community section's Discord entry.
-fn settings_link_to_discord() {
+/// the community section's Facebook entry.
+fn settings_link_to_facebook() {
     let (mut h, _) = harness(ViewMode::Grid, egui::Theme::Dark, true);
     h.run_steps(6);
     h.get_by_label("Settings").click();
@@ -3352,8 +3330,8 @@ fn settings_link_to_discord() {
     assert_eq!(h.query_all_by_role(egui::accesskit::Role::Dialog).count(), 0, "Settings renders in-page, not as a modal");
     h.get_by_label("Community");
     snapshot(&mut h, "settings-dark");
-    h.get_by_label("Questions, ideas and news from the ArtCraft team");
-    h.get_by_label("Open Discord");
+    h.get_by_label("News and updates from the SnipeHub project");
+    h.get_by_label("Open Facebook");
 }
 
 #[test]
@@ -3399,10 +3377,10 @@ fn links_to_the_website_github_and_each_apps_pages() {
     assert_eq!(h.query_all_by_label("Website").count(), 2, "the app link and suite footer link are both present");
     h.key_press(egui::Key::Escape);
     h.run_steps(2);
-    // Settings › General › Community carries Discord.
+    // Settings › General › Community carries Facebook.
     h.get_by_label("Settings").click();
     h.run_steps(4);
-    h.get_by_label("Open Discord");
+    h.get_by_label("Open Facebook");
     // The table's … menu also has the app's website and GitHub repo.
     let (mut h, _) = harness(ViewMode::Table, egui::Theme::Dark, true);
     h.run_steps(6);
@@ -3450,19 +3428,17 @@ fn links_open_the_right_pages() {
     h.get_by_label("More actions for PhotoCraft").click();
     h.run_steps(3);
     assert_eq!(click_opens(&mut h, "All releases").as_deref(), Some("https://github.com/storytold/photocraft/releases"));
-    // The always-visible catalog footer also reaches the suite website and Discord.
-    assert_eq!(click_opens(&mut h, "Website").as_deref(), Some("https://getartcraft.com"));
-    assert_eq!(click_opens(&mut h, "Discord").as_deref(), Some("https://discord.gg/artcraft"));
-    assert_eq!(click_opens(&mut h, "GitHub").as_deref(), Some("https://github.com/storytold"));
-    assert_eq!(click_opens(&mut h, "X").as_deref(), Some("https://x.com/get_artcraft"));
-    assert_eq!(click_opens(&mut h, "YouTube").as_deref(), Some("https://www.youtube.com/@OfficialArtcraftStudios"));
-    assert_eq!(click_opens(&mut h, "TikTok").as_deref(), Some("https://www.tiktok.com/@artcraft.studios"));
-    assert_eq!(click_opens(&mut h, "Instagram").as_deref(), Some("https://www.instagram.com/officialartcraftstudios"));
-    assert_eq!(click_opens(&mut h, "LinkedIn").as_deref(), Some("https://www.linkedin.com/company/artcraft-ai"));
-    // The Discord row in Settings › General.
+    // The always-visible catalog footer also reaches the project website and social accounts.
+    assert_eq!(click_opens(&mut h, "Website").as_deref(), Some("https://snipesearch.org"));
+    assert_eq!(click_opens(&mut h, "Facebook").as_deref(), Some("https://www.facebook.com/snipesearch/"));
+    assert_eq!(click_opens(&mut h, "GitHub").as_deref(), Some("https://github.com/steve12345585/snipe-hub"));
+    assert_eq!(click_opens(&mut h, "X").as_deref(), Some("https://x.com/snipesearch_uk"));
+    assert_eq!(click_opens(&mut h, "YouTube").as_deref(), Some("https://www.youtube.com/@snipesearch"));
+    assert_eq!(click_opens(&mut h, "LinkedIn").as_deref(), Some("https://www.linkedin.com/company/snipesearch"));
+    // The Facebook row in Settings › General.
     h.get_by_label("Settings").click();
     h.run_steps(4);
-    assert_eq!(click_opens(&mut h, "Open Discord").as_deref(), Some("https://discord.gg/artcraft"));
+    assert_eq!(click_opens(&mut h, "Open Facebook").as_deref(), Some("https://www.facebook.com/snipesearch/"));
 }
 
 /// An asset URL can come straight from GitHub's release JSON; it must not reach the opener when
@@ -3487,7 +3463,7 @@ fn hostile_release_asset_urls_never_reach_the_opener() {
     assert!(!opened.iter().any(|url| url.as_str() == HOSTILE), "a hostile card asset URL reached the opener: {opened:?}");
 
     let mut ev = events();
-    let mut launcher_release = release("artcraft-launcher", "0.2.0", NOW);
+    let mut launcher_release = release("snipe-hub", "0.2.0", NOW);
     launcher_release.assets[0].url = HOSTILE.to_string();
     ev.push(Event::LauncherUpdate(launcher_release));
     let (mut h, _) = harness_with(ev, ViewMode::Grid, egui::Theme::Dark, false, 1.0);
@@ -3495,15 +3471,6 @@ fn hostile_release_asset_urls_never_reach_the_opener() {
     assert_eq!(h.query_all_by_label("Download").count(), 1, "the launcher update dialog must be open");
     let opened = all_opened(&mut h, "Download");
     assert!(opened.is_empty(), "a hostile launcher-dialog asset URL reached the opener: {opened:?}");
-}
-
-#[test]
-fn discord_link_opens_app_when_discord_is_installed() {
-    let (mut h, _) = harness_with_discord(Some(artcraft_launcher_core::catalog::DISCORD_APP_URL));
-    h.run_steps(6);
-    h.get_by_label("Settings").click();
-    h.run_steps(4);
-    assert_eq!(click_opens(&mut h, "Open Discord").as_deref(), Some("discord://-/invite/artcraft"));
 }
 
 #[test]
@@ -3557,7 +3524,7 @@ fn the_launcher_updates_itself_and_quits_to_restart() {
     }
     let sent = Rc::new(RefCell::new(Vec::new()));
     let mut events = events();
-    events.push(Event::LauncherUpdate(release("artcraft-launcher", "0.2.0", NOW)));
+    events.push(Event::LauncherUpdate(release("snipe-hub", "0.2.0", NOW)));
     let shared_events = Rc::new(RefCell::new(Vec::new()));
     struct Scripted {
         inner: Fake,
@@ -3611,9 +3578,9 @@ fn the_launcher_updates_itself_and_quits_to_restart() {
         None,
     );
     h.run_steps(6);
-    h.get_by_role_and_label(egui::accesskit::Role::Label, "ArtCraft Launcher 0.2.0 is available.");
+    h.get_by_role_and_label(egui::accesskit::Role::Label, "SnipeHub 0.2.0 is available.");
     assert_eq!(
-        h.query_all_by_label_contains("ArtCraft Launcher 0.2.0 is available").count(),
+        h.query_all_by_label_contains("SnipeHub 0.2.0 is available").count(),
         1,
         "the update title is announced once, not once by the icon and once by the heading"
     );
@@ -3621,9 +3588,7 @@ fn the_launcher_updates_itself_and_quits_to_restart() {
     h.run_steps(2);
     assert!(sent.borrow().contains(&Command::UpdateLauncher));
     // Downloading: the banner shows progress instead of the button.
-    shared_events
-        .borrow_mut()
-        .push(Event::Progress { app: "artcraft-launcher".into(), phase: JobPhase::Downloading { done: 5 << 20, total: 10 << 20 } });
+    shared_events.borrow_mut().push(Event::Progress { app: "snipe-hub".into(), phase: JobPhase::Downloading { done: 5 << 20, total: 10 << 20 } });
     h.run_steps(3);
     assert!(h.query_by_label("Update and restart").is_none());
     assert!(!quit.get());
@@ -3638,13 +3603,13 @@ fn the_launcher_updates_itself_and_quits_to_restart() {
 /// toolbar banner.
 fn launcher_update_prompts_to_relaunch_with_updated_version() {
     let mut ev = events();
-    ev.push(Event::LauncherUpdate(release("artcraft-launcher", "0.2.0", NOW)));
+    ev.push(Event::LauncherUpdate(release("snipe-hub", "0.2.0", NOW)));
     let (mut h, _) = harness_with(ev, ViewMode::Grid, egui::Theme::Dark, true, 1.0);
     h.run_steps(6);
     // Dialog pops up on launch with the update prompt
-    h.get_by_role_and_label(egui::accesskit::Role::Label, "ArtCraft Launcher 0.2.0 is available.");
+    h.get_by_role_and_label(egui::accesskit::Role::Label, "SnipeHub 0.2.0 is available.");
     assert_eq!(
-        h.query_all_by_label_contains("ArtCraft Launcher 0.2.0 is available").count(),
+        h.query_all_by_label_contains("SnipeHub 0.2.0 is available").count(),
         1,
         "the update title is announced once, not once by the icon and once by the heading"
     );
@@ -3674,7 +3639,7 @@ fn the_current_desktop_setting_is_only_offered_where_the_os_has_desktops() {
 /// A feed alert is acknowledged only by OK (persisted). An announcement waits in the header's bell,
 /// counted as unread until the bell is opened, and stays listed until its own Dismiss is clicked.
 fn feed_announcements_and_alerts_show_until_dismissed() {
-    use artcraft_launcher_core::notices::Notice;
+    use snipe_hub_core::notices::Notice;
     let notice = |id: &str, title: &str, link: Option<&str>| Notice {
         id: id.into(),
         title: title.into(),
@@ -3746,7 +3711,7 @@ fn feed_announcements_and_alerts_show_until_dismissed() {
 
 #[test]
 fn automatic_checks_run_every_twelve_minutes() {
-    use artcraft_launcher_ui_egui::settings::CheckEvery;
+    use snipe_hub_ui_egui::settings::CheckEvery;
     assert_eq!(Settings::default().check_every.seconds(), Some(720));
     // Older saved choices still load, and mean "automatically" now.
     assert_eq!(CheckEvery::Day.seconds(), Some(720));
@@ -3758,7 +3723,7 @@ fn automatic_checks_run_every_twelve_minutes() {
 /// `UpdateLauncher`.
 fn automatic_updates_queue_installs_for_outdated_apps_and_launcher() {
     let mut ev = events();
-    ev.push(Event::LauncherUpdate(release("artcraft-launcher", "0.2.0", NOW)));
+    ev.push(Event::LauncherUpdate(release("snipe-hub", "0.2.0", NOW)));
     let sent = Rc::new(RefCell::new(Vec::new()));
     let sent2 = sent.clone();
     let mut backend = Some(Fake {
@@ -3914,7 +3879,7 @@ fn a_freebsd_system_binary_is_not_offered_an_update_it_would_refuse() {
 /// With auto-update off, no app install or launcher update is queued.
 fn automatic_updates_are_disabled_by_default() {
     let mut ev = events();
-    ev.push(Event::LauncherUpdate(release("artcraft-launcher", "0.2.0", NOW)));
+    ev.push(Event::LauncherUpdate(release("snipe-hub", "0.2.0", NOW)));
     let sent = Rc::new(RefCell::new(Vec::new()));
     let sent2 = sent.clone();
     let mut backend = Some(Fake {
@@ -4009,8 +3974,8 @@ fn web_build_offers_downloads() {
 fn custom_title_bar_has_window_buttons() {
     struct FramelessHost;
     impl Host for FramelessHost {
-        fn title_bar(&self) -> artcraft_launcher_ui_egui::TitleBar {
-            artcraft_launcher_ui_egui::TitleBar::Custom
+        fn title_bar(&self) -> snipe_hub_ui_egui::TitleBar {
+            snipe_hub_ui_egui::TitleBar::Custom
         }
     }
     let mut backend = Some(Fake {
@@ -4051,7 +4016,7 @@ fn custom_title_bar_has_window_buttons() {
 /// dismissing the dialog first (#853). The header's own controls beside them still take clicks.
 #[test]
 fn close_button_closes_with_a_dialog_open() {
-    let (mut h, _) = harness_with_title_bar(events(), ViewMode::Grid, egui::Theme::Dark, true, 1.0, artcraft_launcher_ui_egui::TitleBar::Custom);
+    let (mut h, _) = harness_with_title_bar(events(), ViewMode::Grid, egui::Theme::Dark, true, 1.0, snipe_hub_ui_egui::TitleBar::Custom);
     h.run_steps(6);
     h.get_by_label("Settings").click();
     h.run_steps(2);
@@ -4082,7 +4047,7 @@ fn click_at(h: &mut Harness<'_, Option<LauncherUi>>, pos: egui::Pos2) -> Vec<egu
 /// click just beside them is still the backdrop's (#853).
 #[test]
 fn the_lifted_caption_buttons_leave_tab_and_the_backdrop_to_the_dialog() {
-    let (mut h, _) = harness_with_title_bar(events(), ViewMode::Grid, egui::Theme::Dark, true, 1.0, artcraft_launcher_ui_egui::TitleBar::Custom);
+    let (mut h, _) = harness_with_title_bar(events(), ViewMode::Grid, egui::Theme::Dark, true, 1.0, snipe_hub_ui_egui::TitleBar::Custom);
     h.run_steps(6);
     let tab = |h: &mut Harness<'_, Option<LauncherUi>>| -> String {
         h.key_press(egui::Key::Tab);
@@ -4118,7 +4083,7 @@ fn the_lifted_caption_buttons_leave_tab_and_the_backdrop_to_the_dialog() {
 /// The details drawer stays below the caption buttons, including while the page is open.
 #[test]
 fn the_details_drawer_keeps_the_caption_buttons_accessible() {
-    let (mut h, _) = harness_with_title_bar(events(), ViewMode::Grid, egui::Theme::Dark, true, 1.0, artcraft_launcher_ui_egui::TitleBar::Custom);
+    let (mut h, _) = harness_with_title_bar(events(), ViewMode::Grid, egui::Theme::Dark, true, 1.0, snipe_hub_ui_egui::TitleBar::Custom);
     h.run_steps(8);
     h.get_by_label("PhotoCraft details").click();
     h.run_steps(10);
@@ -4138,7 +4103,7 @@ fn the_details_drawer_keeps_the_caption_buttons_accessible() {
 /// The picture has its own close button below the window's Close.
 #[test]
 fn the_enlarged_pictures_close_closes_the_picture_not_the_window() {
-    let (mut h, _) = harness_with_title_bar(events(), ViewMode::Grid, egui::Theme::Dark, true, 1.0, artcraft_launcher_ui_egui::TitleBar::Custom);
+    let (mut h, _) = harness_with_title_bar(events(), ViewMode::Grid, egui::Theme::Dark, true, 1.0, snipe_hub_ui_egui::TitleBar::Custom);
     h.run_steps(8);
     h.get_by_label("PhotoCraft details").click();
     h.run_steps(10);
@@ -4161,7 +4126,7 @@ fn the_enlarged_pictures_close_closes_the_picture_not_the_window() {
 fn settings_opens_over_the_drawer_and_receives_input_after_enlarging_a_picture() {
     use egui::accesskit::Role;
 
-    let (mut h, _) = harness_with_title_bar(events(), ViewMode::Grid, egui::Theme::Dark, true, 1.0, artcraft_launcher_ui_egui::TitleBar::Custom);
+    let (mut h, _) = harness_with_title_bar(events(), ViewMode::Grid, egui::Theme::Dark, true, 1.0, snipe_hub_ui_egui::TitleBar::Custom);
     h.run_steps(8);
     h.get_by_label("PhotoCraft details").click();
     h.run_steps(10);
@@ -4195,7 +4160,7 @@ fn settings_opens_over_the_drawer_and_receives_input_after_enlarging_a_picture()
 /// so it belongs to the close button, as it does with Windows' own caption buttons (#374).
 #[test]
 fn maximized_the_close_button_reaches_the_screens_corner() {
-    let (mut h, _) = harness_with_title_bar(events(), ViewMode::Grid, egui::Theme::Dark, true, 1.0, artcraft_launcher_ui_egui::TitleBar::Custom);
+    let (mut h, _) = harness_with_title_bar(events(), ViewMode::Grid, egui::Theme::Dark, true, 1.0, snipe_hub_ui_egui::TitleBar::Custom);
     h.run_steps(6);
     let set_maximized = |h: &mut Harness<'_, Option<LauncherUi>>, maximized: bool| {
         h.input_mut().viewports.entry(egui::ViewportId::ROOT).or_default().maximized = Some(maximized);
@@ -4238,11 +4203,11 @@ fn a_press_on_the_window_edge_only_resizes() {
     use egui::ViewportCommand as Asked;
     struct FramelessHost;
     impl Host for FramelessHost {
-        fn title_bar(&self) -> artcraft_launcher_ui_egui::TitleBar {
-            artcraft_launcher_ui_egui::TitleBar::Custom
+        fn title_bar(&self) -> snipe_hub_ui_egui::TitleBar {
+            snipe_hub_ui_egui::TitleBar::Custom
         }
     }
-    artcraft_launcher_ui_egui::i18n::set_test_lang(artcraft_launcher_ui_egui::i18n::Lang::EN);
+    snipe_hub_ui_egui::i18n::set_test_lang(snipe_hub_ui_egui::i18n::Lang::EN);
     let mut backend = Some(Fake {
         downloads: Default::default(),
         events: events(),
@@ -4658,12 +4623,7 @@ fn the_wide_details_card_keeps_its_header_plain_and_its_links_in_a_footer() {
     dialog.get_by_role_and_label(egui::accesskit::Role::Button, "Hide App");
     // A pinned version says what that means, and Release history opens the notes.
     assert!(h.query_by_label_contains("keeps it pinned").is_none());
-    h.state_mut()
-        .as_mut()
-        .unwrap()
-        .settings
-        .versions
-        .insert("photocraft".into(), artcraft_launcher_core::protocol::VersionTrack::Pinned("0.4.0".into()));
+    h.state_mut().as_mut().unwrap().settings.versions.insert("photocraft".into(), snipe_hub_core::protocol::VersionTrack::Pinned("0.4.0".into()));
     h.get_by_label("Overview").click();
     h.run_steps(6);
     h.get_by_label("Installing 0.4.0 keeps it pinned.");
@@ -5112,7 +5072,7 @@ fn every_page_opens_and_pages_through_its_pictures() {
     // Tall enough to show all cards at once.
     h.set_size(egui::vec2(1180.0, 3000.0));
     h.run_steps(8);
-    for d in &artcraft_launcher_core::details::DETAILS {
+    for d in &snipe_hub_core::details::DETAILS {
         let name = SUITE.iter().find(|a| a.id == d.id).map(|a| a.name).unwrap_or(d.id);
         h.get_by_label(&format!("{name} details")).scroll_to_me();
         h.run_steps(3);
@@ -5220,13 +5180,13 @@ fn the_rate_limit_notice_never_runs_under_the_footer_links() {
         let checked = h.get_by_label_contains("Checked ").rect();
         // Cut short in a narrow window, but enough of it left to read.
         assert!(notice.width() >= 120.0 && notice.right() <= width, "{width}: notice {notice:?}");
-        // Everything on the footer's right: the website, GitHub and Discord icons and the social icons.
+        // Everything on the footer's right: the website, GitHub and Facebook icons and the social icons.
         let mut right = Vec::new();
-        for label in ["Website", "GitHub", "Discord", "X", "YouTube", "TikTok", "Instagram", "LinkedIn"] {
+        for label in ["Website", "GitHub", "Facebook", "X", "YouTube", "LinkedIn"] {
             // Centred on the notice's line: a card's "GitHub" link scrolled near the footer is not on it.
             right.extend(h.query_all_by_label(label).map(|n| n.rect()).filter(|r| (r.center().y - notice.center().y).abs() < 4.0));
         }
-        assert_eq!(right.len(), 8, "{width}: {right:?}");
+        assert_eq!(right.len(), 6, "{width}: {right:?}");
         assert!(h.query_by_label_contains("Installing for").is_none(), "{width}: the footer no longer names the platform");
         for r in right {
             assert!(!r.intersects(notice), "{width}: notice {notice:?} overlaps {r:?}");
@@ -5265,7 +5225,7 @@ fn toolbar_keeps_navigation_refresh_search_and_view_on_one_unclipped_row() {
 
 #[test]
 fn the_toolbar_has_no_filter_dropdown() {
-    use artcraft_launcher_ui_egui::settings::Filter;
+    use snipe_hub_ui_egui::settings::Filter;
     let (mut h, _) = harness(ViewMode::Grid, egui::Theme::Dark, true);
     h.run_steps(6);
     for label in ["All 13", "Installed 4", "Updates 2", "Not installed 9"] {
@@ -5278,7 +5238,7 @@ fn the_toolbar_has_no_filter_dropdown() {
 
 #[test]
 fn saved_filters_are_migrated_on_ui_construction() {
-    use artcraft_launcher_ui_egui::settings::Filter;
+    use snipe_hub_ui_egui::settings::Filter;
 
     for (saved, expected) in [
         (r#"{"filter":"All"}"#, Filter::All),
@@ -5308,7 +5268,7 @@ fn saved_filters_are_migrated_on_ui_construction() {
 /// Checks that, at one window width, every header control stays inside the window and clear of
 /// the brand text, that a custom title bar's buttons are there and inside, and snapshots the
 /// three widths that matter visually.
-fn assert_header_at_width(h: &mut Harness<'_, Option<LauncherUi>>, bar: artcraft_launcher_ui_egui::TitleBar, theme: egui::Theme, width: f32) {
+fn assert_header_at_width(h: &mut Harness<'_, Option<LauncherUi>>, bar: snipe_hub_ui_egui::TitleBar, theme: egui::Theme, width: f32) {
     let brand = h
         .get_all_by_role_and_label(egui::accesskit::Role::Button, "ArtCraft")
         .find(|n| n.rect().top() <= 20.0)
@@ -5330,7 +5290,7 @@ fn assert_header_at_width(h: &mut Harness<'_, Option<LauncherUi>>, bar: artcraft
         assert!(rect.left() >= 0.0 && rect.right() <= width + 0.5, "{bar:?} {width}: {label} {rect:?}");
         assert!(rect.top() >= header_bottom, "{bar:?} {width}: {label} belongs below header: {rect:?}");
     }
-    if bar == artcraft_launcher_ui_egui::TitleBar::Custom {
+    if bar == snipe_hub_ui_egui::TitleBar::Custom {
         for label in ["Minimize", "Maximize", "Close"] {
             let rect = h.get_by_label(label).rect();
             assert!(rect.left() >= 0.0 && rect.right() <= width + 0.5, "{width}: {label} {rect:?}");
@@ -5343,7 +5303,7 @@ fn assert_header_at_width(h: &mut Harness<'_, Option<LauncherUi>>, bar: artcraft
 
 #[test]
 fn mac_header_leaves_a_gutter_after_settings() {
-    let (mut h, _) = harness_with_title_bar(events(), ViewMode::Grid, egui::Theme::Dark, true, 1.0, artcraft_launcher_ui_egui::TitleBar::MacOs);
+    let (mut h, _) = harness_with_title_bar(events(), ViewMode::Grid, egui::Theme::Dark, true, 1.0, snipe_hub_ui_egui::TitleBar::MacOs);
     for width in [1440.0, 1280.0, 1200.0, 1600.0] {
         h.set_size(egui::vec2(width, 900.0));
         h.run_steps(6);
@@ -5361,15 +5321,12 @@ fn mac_header_leaves_a_gutter_after_settings() {
 
 #[test]
 fn narrow_header_keeps_the_view_switch_clear_of_brand_text() {
-    use artcraft_launcher_ui_egui::TitleBar;
+    use snipe_hub_ui_egui::TitleBar;
     for theme in [egui::Theme::Dark, egui::Theme::Light] {
         for bar in [TitleBar::Native, TitleBar::MacOs, TitleBar::Custom] {
             let (mut h, _) = harness_with_title_bar(events(), ViewMode::Grid, theme, true, 1.0, bar);
             h.run_steps(4);
-            h.state_mut()
-                .as_mut()
-                .unwrap()
-                .set_feature_flags(artcraft_launcher_core::protocol::FeatureFlags { extensions: true, ..Default::default() });
+            h.state_mut().as_mut().unwrap().set_feature_flags(snipe_hub_core::protocol::FeatureFlags { extensions: true, ..Default::default() });
             for width in (720..=1180).step_by(10).chain([720, 1180]).map(|w| w as f32) {
                 h.set_size(egui::vec2(width, 900.0));
                 h.run_steps(6);
@@ -5397,7 +5354,7 @@ impl Host for OsMotion {
 /// animations (`reduce`) or not. Nothing is downloading, so the window is still unless something
 /// animates.
 fn short_window(reduce: Rc<Cell<bool>>) -> Harness<'static, Option<LauncherUi>> {
-    artcraft_launcher_ui_egui::i18n::set_test_lang(artcraft_launcher_ui_egui::i18n::Lang::EN);
+    snipe_hub_ui_egui::i18n::set_test_lang(snipe_hub_ui_egui::i18n::Lang::EN);
     let events = events().into_iter().filter(|e| !matches!(e, Event::Progress { .. })).collect();
     let mut backend = Some(Fake {
         events,
@@ -5541,7 +5498,7 @@ fn selected_version_action_previews_its_checked_download_plan() {
             .unwrap()
             .settings
             .versions
-            .insert("photocraft".into(), artcraft_launcher_core::protocol::VersionTrack::Pinned("v0.5.0".into()));
+            .insert("photocraft".into(), snipe_hub_core::protocol::VersionTrack::Pinned("v0.5.0".into()));
         // Keep PhotoCraft's action visible in either view (dismiss global search popup after typing).
         h.get_by_role(egui::accesskit::Role::TextInput).click();
         h.get_by_role(egui::accesskit::Role::TextInput).type_text("PhotoCraft");
@@ -5605,7 +5562,7 @@ fn unknown_download_sizes_are_not_presented_as_one_kilobyte() {
 
 #[test]
 fn download_size_preview_uses_the_managed_plan_or_manual_platform_formats() {
-    use artcraft_launcher_core::PackageKind;
+    use snipe_hub_core::PackageKind;
     struct Windows(Fake, Option<(PackageKind, u64)>);
     impl Backend for Windows {
         fn send(&mut self, c: Command) {
@@ -5640,7 +5597,7 @@ fn download_size_preview_uses_the_managed_plan_or_manual_platform_formats() {
                 sha256: None,
             })
             .collect();
-        artcraft_launcher_ui_egui::i18n::set_test_lang(artcraft_launcher_ui_egui::i18n::Lang::EN);
+        snipe_hub_ui_egui::i18n::set_test_lang(snipe_hub_ui_egui::i18n::Lang::EN);
         let mut backend = Some(Windows(
             Fake {
                 events: vec![
@@ -5885,7 +5842,7 @@ fn long_notes_get_a_taller_card_when_zoomed() {
 
 #[test]
 fn command_m_minimizes_the_mac_window_only() {
-    use artcraft_launcher_ui_egui::TitleBar;
+    use snipe_hub_ui_egui::TitleBar;
     for bar in [TitleBar::MacOs, TitleBar::Native, TitleBar::Custom] {
         let (mut h, _) = harness_with_title_bar(events(), ViewMode::Grid, egui::Theme::Dark, true, 1.0, bar);
         h.run_steps(4);
@@ -5957,7 +5914,7 @@ fn painted_text_in(h: &Harness<'_, Option<LauncherUi>>, area: egui::Rect, text: 
 
 #[test]
 fn the_sort_offers_name_both_ways_recently_updated_and_frequently_used() {
-    use artcraft_launcher_ui_egui::settings::SortKey;
+    use snipe_hub_ui_egui::settings::SortKey;
     let (mut h, _) = harness(ViewMode::Grid, egui::Theme::Dark, true);
     h.run_steps(6);
     h.get_by_role_and_label(egui::accesskit::Role::ComboBox, "Installed, Sort").click();
@@ -5989,7 +5946,7 @@ fn the_sort_offers_name_both_ways_recently_updated_and_frequently_used() {
 /// "Installed" put that group first, in one list with no section headings, in the grid and the
 /// table alike. Only card views show the Sort picker; saved table orders still apply.
 fn the_sort_puts_either_group_first_in_one_list() {
-    use artcraft_launcher_ui_egui::settings::SortKey;
+    use snipe_hub_ui_egui::settings::SortKey;
     for view in [ViewMode::Grid, ViewMode::Table] {
         let (mut h, _) = harness(view, egui::Theme::Dark, true);
         h.set_size(egui::vec2(1600.0, 1400.0));
@@ -6028,7 +5985,7 @@ fn the_sort_puts_either_group_first_in_one_list() {
 
 #[test]
 fn resizing_the_table_preserves_its_saved_sort_order() {
-    use artcraft_launcher_ui_egui::settings::SortKey;
+    use snipe_hub_ui_egui::settings::SortKey;
     let (mut h, _) = harness(ViewMode::Table, egui::Theme::Dark, true);
     for (key, descending) in [
         (SortKey::Status, false),
@@ -6063,7 +6020,7 @@ fn resizing_the_table_preserves_its_saved_sort_order() {
 
 #[test]
 fn opening_an_app_counts_and_frequently_used_puts_the_most_opened_first() {
-    use artcraft_launcher_ui_egui::settings::SortKey;
+    use snipe_hub_ui_egui::settings::SortKey;
     let (mut h, sent) = harness(ViewMode::Grid, egui::Theme::Dark, true);
     h.run_steps(6);
     h.state_mut().as_mut().unwrap().settings.sort = SortKey::Frequent;
@@ -6086,7 +6043,7 @@ fn opening_an_app_counts_and_frequently_used_puts_the_most_opened_first() {
 
 #[test]
 fn an_apps_page_is_a_card_in_the_middle_with_next_and_previous_arrows_and_closes_from_outside() {
-    use artcraft_launcher_core::details::AppDetails;
+    use snipe_hub_core::details::AppDetails;
     let (mut h, _) = harness(ViewMode::Grid, egui::Theme::Dark, true);
     h.run_steps(6);
     let headline = |id: &str| AppDetails::by_id(id).unwrap().headline;
@@ -6094,7 +6051,7 @@ fn an_apps_page_is_a_card_in_the_middle_with_next_and_previous_arrows_and_closes
     let mut displayed: Vec<_> = ["photocraft", "wordcraft", "lightcraft", "effectcraft"]
         .into_iter()
         .map(|id| {
-            let name = artcraft_launcher_core::CraftApp::by_id(id).unwrap().name;
+            let name = snipe_hub_core::CraftApp::by_id(id).unwrap().name;
             (id, h.get_by_label(&format!("{name} details")).rect())
         })
         .collect();
@@ -6136,7 +6093,7 @@ fn an_apps_page_is_a_card_in_the_middle_with_next_and_previous_arrows_and_closes
 /// A version pin is distinct from a favorite: the lock names the exact tag and requires confirmation.
 #[test]
 fn version_padlock_confirms_before_unlocking_in_grid_and_table() {
-    use artcraft_launcher_core::protocol::VersionTrack;
+    use snipe_hub_core::protocol::VersionTrack;
     let tip = "Version pinned to v0.4.1. Click to unlock.";
     for view in [ViewMode::Grid, ViewMode::Table] {
         let (mut h, sent) = harness(view, egui::Theme::Dark, true);
@@ -6176,7 +6133,7 @@ fn version_padlock_confirms_before_unlocking_in_grid_and_table() {
 
 #[test]
 fn a_version_padlock_does_not_unlock_a_choice_changed_after_confirmation_opened() {
-    use artcraft_launcher_core::protocol::VersionTrack;
+    use snipe_hub_core::protocol::VersionTrack;
     let (mut h, _) = harness(ViewMode::Grid, egui::Theme::Dark, true);
     h.run_steps(4);
     h.state_mut().as_mut().unwrap().settings.versions.insert("photocraft".into(), VersionTrack::Pinned("v0.4.1".into()));
@@ -6192,7 +6149,7 @@ fn a_version_padlock_does_not_unlock_a_choice_changed_after_confirmation_opened(
 
 #[test]
 fn favorite_and_nightly_choices_do_not_show_a_version_padlock() {
-    use artcraft_launcher_core::protocol::VersionTrack;
+    use snipe_hub_core::protocol::VersionTrack;
     let (mut h, _) = harness(ViewMode::Grid, egui::Theme::Dark, true);
     h.run_steps(4);
     h.state_mut().as_mut().unwrap().settings.pin_app("photocraft");
@@ -6205,7 +6162,7 @@ fn favorite_and_nightly_choices_do_not_show_a_version_padlock() {
 
 #[test]
 fn launcher_version_padlock_confirms_and_returns_to_settings() {
-    use artcraft_launcher_core::protocol::VersionTrack;
+    use snipe_hub_core::protocol::VersionTrack;
     let (mut h, sent) = harness(ViewMode::Grid, egui::Theme::Dark, true);
     h.run_steps(4);
     h.state_mut().as_mut().unwrap().settings.launcher_version = VersionTrack::Pinned("v0.19.0".into());
@@ -6228,7 +6185,7 @@ fn launcher_version_padlock_confirms_and_returns_to_settings() {
 /// says so in its own text.
 #[test]
 fn app_access_change_is_off_while_the_backend_says_it_cannot_be_changed() {
-    use artcraft_launcher_core::protocol::{McpAccess, McpAgents, McpAppAccess};
+    use snipe_hub_core::protocol::{McpAccess, McpAgents, McpAppAccess};
     let apps = vec![McpAppAccess { id: "photocraft".into(), name: "PhotoCraft".into(), allowed: true }];
     let agents = McpAgents {
         flag_on: true,
@@ -6256,7 +6213,7 @@ fn app_access_change_is_off_while_the_backend_says_it_cannot_be_changed() {
 /// Settings › AI agents › App access: Change opens the modal, and Done sends the apps left ticked.
 #[test]
 fn app_access_modal_sends_only_the_apps_left_ticked() {
-    use artcraft_launcher_core::protocol::{McpAccess, McpAgents, McpAppAccess};
+    use snipe_hub_core::protocol::{McpAccess, McpAgents, McpAppAccess};
     let app = |id: &str, name: &str| McpAppAccess { id: id.into(), name: name.into(), allowed: true };
     let access = McpAccess { all: true, apps: vec![app("photocraft", "PhotoCraft"), app("wordcraft", "WordCraft")], editable: true };
     let agents = McpAgents { flag_on: true, gateway_found: true, enabled: true, apps: 2, access, ..Default::default() };
@@ -6295,7 +6252,7 @@ fn app_access_modal_sends_only_the_apps_left_ticked() {
 /// Settings › AI agents: the switch, and Add / Remove per MCP client, each sending one command.
 #[test]
 fn ai_agents_switch_and_client_buttons_send_their_commands() {
-    use artcraft_launcher_core::protocol::{McpAgents, McpClient, McpClientState};
+    use snipe_hub_core::protocol::{McpAgents, McpClient, McpClientState};
     let client = |client, name: &str, installed, added| McpClientState { client, name: name.into(), installed, added, restartable: false };
     let mut evs = events();
     evs.push(Event::Mcp {
@@ -6349,7 +6306,7 @@ fn ai_agents_switch_and_client_buttons_send_their_commands() {
 /// restart and goes away. Clients the launcher can't restart get no such offer.
 #[test]
 fn ai_agents_offer_to_restart_a_client_right_after_adding_it() {
-    use artcraft_launcher_core::protocol::{McpAgents, McpClient, McpClientState};
+    use snipe_hub_core::protocol::{McpAgents, McpClient, McpClientState};
     let agents = |added| McpAgents {
         flag_on: true,
         gateway_found: true,
@@ -6388,11 +6345,11 @@ fn ai_agents_offer_to_restart_a_client_right_after_adding_it() {
 #[test]
 fn ai_agents_without_the_gateway_offer_no_switch() {
     let mut evs = events();
-    evs.push(Event::Mcp { agents: artcraft_launcher_core::protocol::McpAgents { flag_on: true, ..Default::default() } });
+    evs.push(Event::Mcp { agents: snipe_hub_core::protocol::McpAgents { flag_on: true, ..Default::default() } });
     let (mut h, _sent) = harness_with(evs, ViewMode::Grid, egui::Theme::Dark, true, 1.0);
     h.run_steps(6);
     open_settings_category(&mut h, "MCP connections");
-    h.get_by_label("The Craft gateway (craft-ai-mcp) is not installed beside the launcher.");
+    h.get_by_label("The AI gateway (craft-ai-mcp) is not installed beside the launcher.");
     assert!(h.query_by_label("Allow MCP connections to Craft apps").is_none());
 }
 
@@ -6400,7 +6357,7 @@ fn ai_agents_without_the_gateway_offer_no_switch() {
 /// removed; only adding is gone.
 #[test]
 fn ai_agents_left_on_without_the_gateway_can_still_be_turned_off() {
-    use artcraft_launcher_core::protocol::{McpAgents, McpClient, McpClientState};
+    use snipe_hub_core::protocol::{McpAgents, McpClient, McpClientState};
     let client = |client, name: &str, added| McpClientState { client, name: name.into(), installed: true, added, restartable: false };
     let mut evs = events();
     evs.push(Event::Mcp {
@@ -6433,7 +6390,7 @@ fn ai_agents_left_on_without_the_gateway_can_still_be_turned_off() {
 /// they are set in `ArtCraft/flags.toml` or `CRAFT_FLAGS` only.
 #[test]
 fn ai_agents_stay_hidden_until_their_flag_is_on() {
-    use artcraft_launcher_core::protocol::McpAgents;
+    use snipe_hub_core::protocol::McpAgents;
     let mut evs = events();
     evs.push(Event::Mcp {
         agents: McpAgents { flag_on: false, gateway_found: true, enabled: true, apps: 3, access: Default::default(), clients: vec![], gateway: None },
@@ -6452,8 +6409,8 @@ fn ai_agents_stay_hidden_until_their_flag_is_on() {
 /// side by side at a wide width, a narrow one and one that needs the compact logo, in both
 /// themes, without overlap or clipping.
 fn header_fits_the_gear_the_bell_and_the_pre_release_switch() {
-    use artcraft_launcher_core::notices::Notice;
     use egui_kittest::kittest::Queryable;
+    use snipe_hub_core::notices::Notice;
     for theme in [egui::Theme::Light, egui::Theme::Dark] {
         // 440 is narrow enough that the wordmark gives way to the compact ArtCraft mark.
         for width in [1180.0_f32, 560.0, 440.0] {
@@ -6513,7 +6470,7 @@ fn wide_settings_columns_are_about_the_same_height() {
     assert_eq!(h.query_all_by_role(egui::accesskit::Role::Dialog).count(), 0, "Settings is an in-page route, not a modal");
     let rail = h.get_by_role_and_label(egui::accesskit::Role::Button, "General").rect();
     let body = h.get_by_role_and_label(egui::accesskit::Role::ComboBox, "Language").rect();
-    let aside = h.get_by_label("Quit ArtCraft Launcher").rect();
+    let aside = h.get_by_label("Quit SnipeHub").rect();
     assert!(rail.right() < body.left() && body.right() < aside.left(), "rail {rail:?}, body {body:?}, aside {aside:?}");
     assert!(aside.right() <= 1180.0, "aside stays inside window: {aside:?}");
     h.check_accessibility();
@@ -6725,7 +6682,7 @@ fn global_search_results_scroll_inside_a_short_window() {
     h.ctx.set_missing_glyph_policy(egui::MissingGlyphPolicy::Tofu);
     h.run_steps(4);
     let launcher = h.state_mut().as_mut().expect("launcher");
-    launcher.set_feature_flags(artcraft_launcher_core::protocol::FeatureFlags { extensions: true, ..Default::default() });
+    launcher.set_feature_flags(snipe_hub_core::protocol::FeatureFlags { extensions: true, ..Default::default() });
     launcher.preview_font_library(
         serde_json::from_value(serde_json::json!([
             {"family":"Craft Serif One","category":"Serif","stylesCount":1,"variable":false,"source":"Local","script":"Latin"},
@@ -6818,7 +6775,7 @@ fn global_search_up_and_enter_open_a_visible_result_from_a_hidden_focused_one() 
         serde_json::json!({"name":name,"summary":"Example","path_slug":name,
         "namespace":{"handle":"example","display_name":"Example"},"compatibility":[{"host":"photocraft"}]})
     };
-    launcher.set_feature_flags(artcraft_launcher_core::protocol::FeatureFlags { extensions: true, ..Default::default() });
+    launcher.set_feature_flags(snipe_hub_core::protocol::FeatureFlags { extensions: true, ..Default::default() });
     launcher.preview_extensions(
         serde_json::from_value(serde_json::json!({"items":[item("Craft Ext One"),item("Craft Ext Two"),item("Craft Ext Three")]})).expect("catalog"),
         vec![],
@@ -6859,10 +6816,10 @@ fn global_search_up_and_enter_open_a_visible_result_from_a_hidden_focused_one() 
     h.step();
     h.run_steps(4);
     assert!(h.query_by_label("↑ ↓ Move   Enter Open   Esc Close").is_none(), "Up and Enter must open the visible result and close the results");
-    assert_eq!(h.state().as_ref().expect("launcher").page(), artcraft_launcher_ui_egui::Page::Extensions, "the opened result must be an extension");
+    assert_eq!(h.state().as_ref().expect("launcher").page(), snipe_hub_ui_egui::Page::Extensions, "the opened result must be an extension");
     assert_eq!(
         h.state().as_ref().expect("launcher").drawn(),
-        artcraft_launcher_ui_egui::Drawn::Page(artcraft_launcher_ui_egui::Page::Extensions),
+        snipe_hub_ui_egui::Drawn::Page(snipe_hub_ui_egui::Page::Extensions),
         "and Extensions is what the pass drew"
     );
     // The Extensions page shows the opened extension's name as its filter chip.
@@ -7041,11 +6998,11 @@ fn feature_flags_default_off_and_ai_agents_visible_on_stable() {
 
 #[test]
 fn a_click_in_the_page_leaves_the_drawn_page_as_the_one_that_drew() {
-    use artcraft_launcher_ui_egui::{Drawn, Page};
+    use snipe_hub_ui_egui::{Drawn, Page};
     let (mut h, _) = harness(ViewMode::Grid, egui::Theme::Dark, true);
-    h.set_size(egui::vec2(1280.0, 820.0));
+    h.set_size(egui::vec2(1280.0, 1120.0));
     h.run_steps(4);
-    h.state_mut().as_mut().unwrap().set_feature_flags(artcraft_launcher_core::protocol::FeatureFlags { extensions: true, ..Default::default() });
+    h.state_mut().as_mut().unwrap().set_feature_flags(snipe_hub_core::protocol::FeatureFlags { extensions: true, ..Default::default() });
     h.run_steps(4);
     h.get_by_label("Community").click();
     h.run_steps(4);
@@ -7068,7 +7025,7 @@ fn a_click_in_the_page_leaves_the_drawn_page_as_the_one_that_drew() {
 /// them is not named after the page under it.
 #[test]
 fn settings_and_nightly_are_drawn_in_their_own_name() {
-    use artcraft_launcher_ui_egui::{Drawn, Page};
+    use snipe_hub_ui_egui::{Drawn, Page};
     let (mut h, _) = harness(ViewMode::Grid, egui::Theme::Dark, true);
     h.set_size(egui::vec2(1280.0, 820.0));
     h.state_mut().as_mut().unwrap().settings.nightly_enabled = true;
@@ -7084,7 +7041,7 @@ fn settings_and_nightly_are_drawn_in_their_own_name() {
 
 #[test]
 fn feature_flags_enable_extensions_ai_connections_and_themecraft_sync() {
-    use artcraft_launcher_core::protocol::FeatureFlags;
+    use snipe_hub_core::protocol::FeatureFlags;
     let (mut h, _) = harness(ViewMode::Grid, egui::Theme::Dark, true);
     h.set_size(egui::vec2(1280.0, 820.0));
     h.run_steps(4);
@@ -7121,7 +7078,7 @@ fn feature_flags_enable_extensions_ai_connections_and_themecraft_sync() {
     h.get_by_role_and_label(egui::accesskit::Role::ComboBox, "Theme");
     h.get_by_label("Open Extensions").click();
     h.run_steps(4);
-    assert_eq!(h.state().as_ref().unwrap().page(), artcraft_launcher_ui_egui::Page::Extensions);
+    assert_eq!(h.state().as_ref().unwrap().page(), snipe_hub_ui_egui::Page::Extensions);
     assert!(h.query_by_label("Nightly settings").is_none(), "the Nightly page must no longer be active");
 }
 
@@ -7168,9 +7125,9 @@ fn extension_filter_dropdown_picks_a_host_inside_the_filters_popover() {
     h.get_by_label("Filters · 1").click();
     h.run_steps(3);
     h.get_by_label("Reset filters");
-    h.state_mut().as_mut().expect("launcher").set_page(artcraft_launcher_ui_egui::Page::Apps);
+    h.state_mut().as_mut().expect("launcher").set_page(snipe_hub_ui_egui::Page::Apps);
     h.run_steps(3);
-    h.state_mut().as_mut().expect("launcher").set_page(artcraft_launcher_ui_egui::Page::Extensions);
+    h.state_mut().as_mut().expect("launcher").set_page(snipe_hub_ui_egui::Page::Extensions);
     h.run_steps(3);
     assert!(h.query_by_label("Reset filters").is_none(), "the popover does not reopen after its page was hidden");
     h.get(egui_kittest::kittest::By::new().role(egui::accesskit::Role::ComboBox).value("All types")).click();
@@ -7241,7 +7198,7 @@ fn font_filter_dropdown_picks_a_source_inside_the_filters_popover() {
         assert!((pair[0].right() - pair[1].left()).abs() < 1.0, "neighbouring buttons share an edge");
         assert!((pair[0].width() - pair[1].width()).abs() < 1.0, "sort buttons are equal width");
     }
-    let tokens = artcraft_launcher_ui_egui::theme::Tokens::DARK;
+    let tokens = snipe_hub_ui_egui::theme::Tokens::DARK;
     let has_frame = |shapes: &[egui::epaint::ClippedShape], rect: egui::Rect, border| {
         shapes.iter().any(|paint| {
             matches!(&paint.shape, egui::Shape::Rect(frame)
@@ -7329,11 +7286,11 @@ fn at_scroll_zero_the_first_row_starts_whole_below_the_toolbar() {
 fn redesigned_header_adapts_below_1200_px_and_moves_search_when_narrow() {
     let (mut h, _) = harness(ViewMode::Grid, egui::Theme::Dark, true);
     h.run_steps(4);
-    h.state_mut().as_mut().unwrap().set_feature_flags(artcraft_launcher_core::protocol::FeatureFlags { extensions: true, ..Default::default() });
+    h.state_mut().as_mut().unwrap().set_feature_flags(snipe_hub_core::protocol::FeatureFlags { extensions: true, ..Default::default() });
     for width in [1280.0, 960.0, 720.0, 560.0] {
         h.set_size(egui::vec2(width, 820.0));
         h.run_steps(6);
-        assert!(h.query_by_label("Craft App Suite").is_none(), "{width}: legacy 48px header must stay retired");
+        assert!(h.query_by_label("SnipeCreate family").is_none(), "{width}: legacy 48px header must stay retired");
         assert!(h.query_by_label("Show apps as a table").is_none(), "{width}: legacy view toggle must stay retired");
         let brand = h
             .get_all_by_role_and_label(egui::accesskit::Role::Button, "ArtCraft")
@@ -7392,7 +7349,7 @@ fn search_keeps_keyboard_focus_when_resized_between_header_and_body() {
 
 #[test]
 fn hidden_installed_apps_can_be_sorted_in_grid_and_table() {
-    use artcraft_launcher_ui_egui::settings::{Filter, SortKey};
+    use snipe_hub_ui_egui::settings::{Filter, SortKey};
     for view in [ViewMode::Grid, ViewMode::Table] {
         let (mut h, sent) = harness(view, egui::Theme::Dark, true);
         h.run_steps(4);
@@ -7480,12 +7437,12 @@ fn table_pin_menu_moves_rows_across_installation_status() {
 
 #[test]
 fn compact_header_menu_keeps_all_pages_and_window_controls_reachable() {
-    use artcraft_launcher_ui_egui::TitleBar;
+    use snipe_hub_ui_egui::TitleBar;
     let (mut h, _) = harness_with_title_bar(events(), ViewMode::Grid, egui::Theme::Dark, true, 1.0, TitleBar::Custom);
     h.run_steps(4);
     let launcher = h.state_mut().as_mut().unwrap();
     launcher.settings.nightly_enabled = true;
-    launcher.set_feature_flags(artcraft_launcher_core::protocol::FeatureFlags { extensions: true, ..Default::default() });
+    launcher.set_feature_flags(snipe_hub_core::protocol::FeatureFlags { extensions: true, ..Default::default() });
     h.set_size(egui::vec2(360.0, 800.0));
     h.run_steps(6);
     let controls = ["Browse…", "Settings", "Announcements", "Minimize", "Maximize", "Close"];
@@ -7515,7 +7472,7 @@ fn compact_header_menu_keeps_all_pages_and_window_controls_reachable() {
 fn settings_sidebar_scrolls_to_a_focused_category_in_a_short_window() {
     let (mut h, _) = harness(ViewMode::Grid, egui::Theme::Dark, true);
     h.run_steps(4);
-    h.state_mut().as_mut().unwrap().set_feature_flags(artcraft_launcher_core::protocol::FeatureFlags {
+    h.state_mut().as_mut().unwrap().set_feature_flags(snipe_hub_core::protocol::FeatureFlags {
         extensions: true,
         ai_connections: true,
         ..Default::default()
@@ -7546,7 +7503,7 @@ fn settings_stays_in_page_and_adapts_across_narrow_breakpoints() {
         assert_eq!(h.query_all_by_role(egui::accesskit::Role::Dialog).count(), 0, "{width}: Settings must never fall back to a modal");
         let rail = h.get_by_role_and_label(egui::accesskit::Role::Button, "General").rect();
         let body = h.get_by_role_and_label(egui::accesskit::Role::ComboBox, "Language").rect();
-        let aside = h.get_by_label("Quit ArtCraft Launcher").rect();
+        let aside = h.get_by_label("Quit SnipeHub").rect();
         for (name, rect) in [("rail", rail), ("body", body), ("aside", aside)] {
             assert!(rect.left() >= 0.0 && rect.right() <= width + 0.5, "{width}: {name} {rect:?}");
         }
@@ -7696,7 +7653,7 @@ fn the_card_order_is_locked_until_the_lock_beside_sort_is_opened() {
 /// two cards trade places and Sort reads Custom.
 #[test]
 fn arrow_keys_on_a_drag_mark_move_the_card_and_make_the_order_custom() {
-    use artcraft_launcher_ui_egui::settings::SortKey;
+    use snipe_hub_ui_egui::settings::SortKey;
     let (mut h, _) = harness(ViewMode::Grid, egui::Theme::Dark, true);
     unlock_card_order(&mut h);
     h.run_steps(6);
@@ -7722,7 +7679,7 @@ fn arrow_keys_on_a_drag_mark_move_the_card_and_make_the_order_custom() {
 /// during the drag puts back both the order and the sort it started from; a release keeps them.
 #[test]
 fn dragging_a_card_by_its_mark_reorders_it_and_escape_puts_the_order_and_sort_back() {
-    use artcraft_launcher_ui_egui::settings::SortKey;
+    use snipe_hub_ui_egui::settings::SortKey;
     let (mut h, _) = harness(ViewMode::Grid, egui::Theme::Dark, true);
     unlock_card_order(&mut h);
     h.run_steps(6);
@@ -7767,7 +7724,7 @@ fn dragging_a_card_by_its_mark_reorders_it_and_escape_puts_the_order_and_sort_ba
 /// pointer keeps its place.
 #[test]
 fn a_card_drag_released_on_another_page_moves_nothing_on_the_way_back() {
-    use artcraft_launcher_ui_egui::Page;
+    use snipe_hub_ui_egui::Page;
     let (mut h, _) = harness(ViewMode::Grid, egui::Theme::Dark, true);
     unlock_card_order(&mut h);
     h.run_steps(6);
@@ -7835,8 +7792,8 @@ fn back_to_top_shows_once_the_toolbar_has_scrolled_away_and_brings_it_back() {
 /// The card beside them still leads to the Extensions page.
 #[test]
 fn settings_extensions_controls_stay_off_until_a_feature_exists() {
-    use artcraft_launcher_core::protocol::FeatureFlags;
     use egui::accesskit::{Role, Toggled};
+    use snipe_hub_core::protocol::FeatureFlags;
     let (mut h, _) = harness(ViewMode::Grid, egui::Theme::Dark, true);
     h.set_size(egui::vec2(1280.0, 820.0));
     h.run_steps(4);
@@ -7853,7 +7810,7 @@ fn settings_extensions_controls_stay_off_until_a_feature_exists() {
     assert!(h.get_by_label("Browse…").accesskit_node().is_disabled(), "no plugin folder can be chosen yet");
     h.get_by_label("Open Extensions").click();
     h.run_steps(4);
-    assert_eq!(h.state().as_ref().unwrap().page(), artcraft_launcher_ui_egui::Page::Extensions);
+    assert_eq!(h.state().as_ref().unwrap().page(), snipe_hub_ui_egui::Page::Extensions);
 }
 
 /// Reset the launcher asks first: the first click and Cancel change nothing, Cancel takes the

@@ -1,6 +1,6 @@
-# ArtCraft Launcher
+# SnipeHub
 
-How ArtCraft Launcher installs, updates and launches the Craft App Suite on each platform.
+How SnipeHub installs, updates and launches the SnipeCreate family on each platform.
 
 ## Announcements
 

@@ -3,7 +3,7 @@
 //! Pure functions over the tools' text output, so they're tested on every platform; only Linux
 //! runs the tools (`detect::linux`).
 
-use artcraft_launcher_core::{CraftApp, InstallSource, version};
+use snipe_hub_core::{CraftApp, InstallSource, version};
 
 /// One installed package that belongs to a Craft App.
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -130,6 +130,11 @@ pub fn parse_flatpak_info(text: &str) -> Option<String> {
 /// and the latest commit (`photocraft-git`). Debian and RPM packages may use either the short stem
 /// (`photocraft`) or the reverse-DNS bundle id (`ai.storyteller.photocraft`).
 pub fn candidate_names(app: &CraftApp, manager: InstallSource) -> Vec<String> {
+    if snipe_hub_core::catalog::snipeoffice_executable(app.id).is_some()
+        && matches!(manager, InstallSource::Deb | InstallSource::Rpm | InstallSource::Pacman)
+    {
+        return vec!["snipeoffice32".to_string(), "snipeoffice".to_string()];
+    }
     match manager {
         InstallSource::Flatpak => app.bundle_ids().collect(),
         InstallSource::Pacman => {
@@ -253,6 +258,14 @@ mod tests {
         assert!(pacman_names.contains(&"photocraft".to_string()));
         assert!(pacman_names.contains(&"photocraft-bin".to_string()));
         assert!(pacman_names.contains(&"ai.storyteller.photocraft".to_string()));
+    }
+
+    #[test]
+    fn snipeoffice_components_match_the_shared_linux_package() {
+        for id in ["snipeoffice-writer", "snipeoffice-calc", "snipeoffice-base"] {
+            let app = CraftApp::by_id(id).unwrap();
+            assert_eq!(candidate_names(app, InstallSource::Deb), ["snipeoffice32".to_string(), "snipeoffice".to_string()]);
+        }
     }
 
     #[test]

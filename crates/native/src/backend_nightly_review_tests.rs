@@ -59,7 +59,7 @@ fn assert_writes_denied(directory: &Path) {
 }
 
 fn fresh_backend(paths: &Paths) -> NativeBackend {
-    let mut backend = NativeBackend::with_paths(artcraft_launcher_core::nightly::InstallChannel::Nightly, || {}, paths.clone());
+    let mut backend = NativeBackend::with_paths(snipe_hub_core::nightly::InstallChannel::Nightly, || {}, paths.clone());
     backend.spawn = Arc::new(|task| task());
     let deadline = Instant::now() + Duration::from_secs(5);
     while backend.shared.detecting.load(Ordering::SeqCst) {
@@ -91,7 +91,7 @@ fn review_probe_abrupt_replace_can_restart_with_old_record() {
     if isolated_probe("review_probe_abrupt_replace_can_restart_with_old_record") {
         return;
     }
-    const CHILD_ROOT: &str = "ARTCRAFT_LAUNCHER_REVIEW_CRASH_TEST_ROOT";
+    const CHILD_ROOT: &str = "SNIPE_HUB_REVIEW_CRASH_TEST_ROOT";
     if let Some(root) = std::env::var_os(CHILD_ROOT) {
         let root = std::path::PathBuf::from(root);
         let paths = paths(&root);
@@ -372,7 +372,7 @@ fn review_probe_preexisting_backend_reloads_new_record_and_preserves_other_apps(
         path: temp.path().join("other-app/program"),
         files: vec![],
         version: "2.0.0".into(),
-        kind: artcraft_launcher_core::PackageKind::AppImage,
+        kind: snipe_hub_core::PackageKind::AppImage,
         installed_at: 1,
         needs_root: false,
     };
@@ -567,7 +567,7 @@ fn nested_install_with_action(
         files: payload.iter().map(|(path, _)| root.join(path)).collect(),
         version: if previous.is_some() { "1.0.0-nightly.20261122.123456.1.gabcdefabcdef" } else { "1.0.0-nightly.20261121.123456.1.gabcdefabcdef" }
             .into(),
-        kind: artcraft_launcher_core::PackageKind::PortableZip,
+        kind: snipe_hub_core::PackageKind::PortableZip,
         installed_at: 1,
         needs_root: false,
     };
@@ -801,7 +801,7 @@ fn review_startup_refresh_reports_each_apps_own_failure() {
     std::fs::write(paths.manifest(), b"{ unreadable").unwrap();
     let backend = fresh_backend(&paths);
     let platform = backend.platform.unwrap();
-    let expected: Vec<&str> = artcraft_launcher_core::hosted_catalog::apps()
+    let expected: Vec<&str> = snipe_hub_core::hosted_catalog::apps()
         .iter()
         .filter(|app| app.has_separate_nightly_channel() && app.runs_on(platform.os))
         .filter(|app| crate::nightly_profile::for_app(app, platform).is_ok())

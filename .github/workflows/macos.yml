@@ -32,5 +32,5 @@ jobs:
       tools: ""
       targets: ""
       command: |
-        cargo clippy -p artcraft-launcher-native -p artcraft-launcher-ui-egui --all-targets --locked -- -D warnings
-        cargo test -p artcraft-launcher-native -p artcraft-launcher-ui-egui --locked
+        cargo clippy -p snipe-hub-native -p snipe-hub-ui-egui --all-targets --locked -- -D warnings
+        cargo test -p snipe-hub-native -p snipe-hub-ui-egui --locked

@@ -10,7 +10,7 @@
 
 use std::path::{Path, PathBuf};
 
-use artcraft_launcher_core::{CraftApp, InstallSource, Installed, version};
+use snipe_hub_core::{CraftApp, InstallSource, Installed, version};
 
 use crate::manifest::Manifest;
 
@@ -59,7 +59,7 @@ pub(crate) fn from_manifest(app: &CraftApp, manifest: &Manifest) -> Option<Insta
     }
     // On macOS the bundle itself is the truth (the app may have updated itself).
     #[cfg(target_os = "macos")]
-    if rec.kind == artcraft_launcher_core::PackageKind::Dmg {
+    if rec.kind == snipe_hub_core::PackageKind::Dmg {
         return macos::read_bundle(app, &rec.path);
     }
     Some(Installed {
@@ -121,8 +121,8 @@ pub(crate) fn appimage_version(name: &str, stems: &[&str]) -> Option<Option<Stri
     if stems.iter().any(|s| base.eq_ignore_ascii_case(s)) {
         return Some(None);
     }
-    let parsed = artcraft_launcher_core::platform::parse_asset_name(&format!("{base}.AppImage"), stems)?;
-    (parsed.kind == artcraft_launcher_core::PackageKind::AppImage && parsed.token.starts_with("linux-")).then_some(Some(parsed.version))
+    let parsed = snipe_hub_core::platform::parse_asset_name(&format!("{base}.AppImage"), stems)?;
+    (parsed.kind == snipe_hub_core::PackageKind::AppImage && parsed.token.starts_with("linux-")).then_some(Some(parsed.version))
 }
 
 /// Who our Windows Installer packages name as their publisher. A community app's names its own
@@ -148,23 +148,23 @@ fn exe_candidates(app: &CraftApp, location: Option<&Path>, program_files: &[Path
     dirs.flat_map(|d| app.stems().map(move |s| d.join(format!("{s}.exe")))).collect()
 }
 
-/// The folder under `ArtCraft` that the MSI installs to when it is not the display name: the launcher
-/// installs to `ArtCraft\Launcher`, the apps to `ArtCraft\<App>`.
+/// The folder the launcher's own MSI installs to when it is not the display name. Upstream suite
+/// applications historically install under `ArtCraft\<App>` and are found through their own names.
 #[cfg_attr(not(windows), allow(dead_code))]
 fn suite_folders(app: &CraftApp, roots: &[PathBuf]) -> Vec<PathBuf> {
-    if app.id != artcraft_launcher_core::catalog::LAUNCHER_ID {
+    if app.id != snipe_hub_core::catalog::LAUNCHER_ID {
         return Vec::new();
     }
-    roots.iter().map(|root| root.join("ArtCraft").join("Launcher")).collect()
+    roots.iter().map(|root| root.join("SnipeHub")).collect()
 }
 
 /// The registry keys an MSI records its install folder in (value `InstallDir`). The launcher's package
-/// keeps its own key, under the publisher name.
+/// keeps its own key, under its publisher name.
 #[cfg_attr(not(windows), allow(dead_code))]
 fn install_dir_keys(app: &CraftApp) -> Vec<String> {
     let mut keys = vec![format!(r"SOFTWARE\{}", app.name)];
-    if app.id == artcraft_launcher_core::catalog::LAUNCHER_ID {
-        keys.push(format!(r"SOFTWARE\{PUBLISHER}\{}", app.name));
+    if app.id == snipe_hub_core::catalog::LAUNCHER_ID {
+        keys.push(format!(r"SOFTWARE\{}\{}", app.msi_publisher.unwrap_or(PUBLISHER), app.name));
     }
     keys
 }
@@ -275,7 +275,7 @@ pub mod windows {
 
     /// Reads the ProductVersion string from a program's VERSIONINFO, in the first language that
     /// has one, without running the program or any other process.
-    pub fn executable_version(path: &std::path::Path) -> Option<artcraft_launcher_core::version::Version> {
+    pub fn executable_version(path: &std::path::Path) -> Option<snipe_hub_core::version::Version> {
         let path = dunce::canonicalize(path).ok()?;
         let info = winsafe::HVERSIONINFO::GetFileVersionInfo(path.to_str()?).ok()?;
         let listed = info.langs_and_cps().map(<[_]>::to_vec).unwrap_or_default();
@@ -295,7 +295,7 @@ pub mod windows {
     /// An MSI install found in the registry.
     pub struct MsiInstall {
         pub product_code: String,
-        pub version: Option<artcraft_launcher_core::version::Version>,
+        pub version: Option<snipe_hub_core::version::Version>,
         pub exe: Option<PathBuf>,
         /// Who the copy is installed for, as Windows Installer registers it. Only when that gives
         /// no single answer is it the context of the uninstall record that named the copy.
@@ -531,7 +531,7 @@ pub mod linux {
     /// pacman, Flatpak). Read once per detection pass.
     pub fn packages() -> Vec<Package> {
         let ours = |name: &str| {
-            artcraft_launcher_core::hosted_catalog::apps().iter().any(|a| {
+            snipe_hub_core::hosted_catalog::apps().iter().any(|a| {
                 [InstallSource::Deb, InstallSource::Rpm, InstallSource::Pacman, InstallSource::Flatpak]
                     .iter()
                     .any(|m| crate::packages::candidate_names(a, *m).iter().any(|n| n == name))
@@ -577,9 +577,10 @@ pub mod linux {
                     user_ids.extend(flatpaks.iter().map(|(id, _, _, _)| id.clone()));
                 }
                 // Bundles built from a release tarball often list no version: ask Flatpak directly.
-                for (id, version, _, installation) in flatpaks.iter_mut().filter(|(id, v, _, _)| {
-                    v.is_empty() && artcraft_launcher_core::hosted_catalog::apps().iter().any(|a| a.bundle_ids().any(|b| b == *id))
-                }) {
+                for (id, version, _, installation) in flatpaks
+                    .iter_mut()
+                    .filter(|(id, v, _, _)| v.is_empty() && snipe_hub_core::hosted_catalog::apps().iter().any(|a| a.bundle_ids().any(|b| b == *id)))
+                {
                     let scope_arg = packages::flatpak_scope(if scope.is_empty() { installation.as_deref() } else { Some("user") });
                     let info_args = ["info", &scope_arg, &arch, id];
                     if let Some(v) = crate::process::capture_flatpak(&info_args, t).as_deref().and_then(packages::parse_flatpak_info) {
@@ -611,8 +612,9 @@ pub mod linux {
     }
 
     /// Where a package put the app's binary: on `PATH`, else `/usr/bin/<id>`.
-    fn binary_on_path(id: &str) -> String {
-        crate::process::which(id).unwrap_or_else(|| PathBuf::from("/usr/bin").join(id)).display().to_string()
+    fn binary_on_path(app: &CraftApp) -> String {
+        let executable = snipe_hub_core::catalog::snipeoffice_executable(app.id).unwrap_or(app.id);
+        crate::process::which(executable).unwrap_or_else(|| PathBuf::from("/usr/bin").join(executable)).display().to_string()
     }
 
     /// `~/Applications`, where the launcher puts AppImages (the AppImageLauncher convention).
@@ -676,7 +678,7 @@ pub mod linux {
         let order = [InstallSource::Deb, InstallSource::Rpm, InstallSource::Pacman, InstallSource::Flatpak];
         if let Some(p) = packages::find(app, &snapshot.packages, &order) {
             // A Flatpak runs under the id it was found under, which may be an older one.
-            let location = if p.manager == InstallSource::Flatpak { p.name.clone() } else { binary_on_path(app.id) };
+            let location = if p.manager == InstallSource::Flatpak { p.name.clone() } else { binary_on_path(app) };
             let externally_managed = p.manager == InstallSource::Flatpak
                 && p.origin.as_deref().is_none_or(|origin| {
                     if packages::is_flatpark_origin(origin) {
@@ -739,7 +741,7 @@ pub mod linux {
     /// don't support the flag (#1298) — so the package database is asked which package owns the
     /// file, and the install is reported under that manager with the package's own version.
     fn owned_install(app: &CraftApp) -> Option<Installed> {
-        let bin = find_binary(app.id)?;
+        let bin = find_binary(app)?;
         let owned =
             [owned_by_dpkg(&bin), owned_by_rpm(&bin), has_pacman_db().then(|| owned_by_pacman(&bin)).flatten()].into_iter().flatten().next()?;
         Some(Installed {
@@ -781,7 +783,7 @@ pub mod linux {
     /// reported as a system binary: the launcher can open it but leaves updating and removing it
     /// to whatever installed it, since it can't tell which package manager that was.
     fn detect_system_install(app: &CraftApp) -> Option<Installed> {
-        let bin = find_binary(app.id)?;
+        let bin = find_binary(app)?;
         Some(Installed {
             version: binary_version(&bin, app),
             source: InstallSource::Binary,
@@ -794,10 +796,11 @@ pub mod linux {
     }
 
     /// The app's binary on `PATH`, else in `/usr/bin`, `/usr/local/bin` or `~/.local/bin`.
-    fn find_binary(id: &str) -> Option<PathBuf> {
-        let on_path = crate::process::which(id);
+    fn find_binary(app: &CraftApp) -> Option<PathBuf> {
+        let executable = snipe_hub_core::catalog::snipeoffice_executable(app.id).unwrap_or(app.id);
+        let on_path = crate::process::which(executable);
         let usual = ["/usr/bin", "/usr/local/bin"].into_iter().map(PathBuf::from).chain(dirs::home_dir().map(|h| h.join(".local/bin")));
-        on_path.or_else(|| usual.map(|d| d.join(id)).find(|p| p.is_file()))
+        on_path.or_else(|| usual.map(|d| d.join(executable)).find(|p| p.is_file()))
     }
 
     /// The version `bin --version` prints, or `None` when it can't be started, doesn't finish
@@ -844,7 +847,7 @@ mod linux_tests {
 
     #[test]
     fn renamed_appimage_reports_its_cli_version_and_offers_the_update() {
-        use artcraft_launcher_core::status::{AppStatus, Latest, status};
+        use snipe_hub_core::status::{AppStatus, Latest, status};
         let app = CraftApp::by_id("photocraft").unwrap();
         let installed = linux::appimage_install(app, PathBuf::from("/tmp/My Apps/photocraft.appimage"), None, |_, app| {
             parse_cli_version("photocraft 0.7.0 (792616159, 2026-10-11)", app)
@@ -879,7 +882,7 @@ mod linux_tests {
     #[test]
     fn ours_filter_matches_rpm_packages() {
         let ours = |name: &str| {
-            artcraft_launcher_core::hosted_catalog::apps().iter().any(|a| {
+            snipe_hub_core::hosted_catalog::apps().iter().any(|a| {
                 [InstallSource::Deb, InstallSource::Rpm, InstallSource::Pacman, InstallSource::Flatpak]
                     .iter()
                     .any(|m| crate::packages::candidate_names(a, *m).iter().any(|n| n == name))
@@ -945,7 +948,7 @@ mod linux_tests {
 
 #[cfg(test)]
 mod tests {
-    use artcraft_launcher_core::SUITE;
+    use snipe_hub_core::SUITE;
 
     use super::*;
 
@@ -1380,10 +1383,10 @@ mod tests {
     }
 
     #[test]
-    fn the_launcher_msi_installs_to_artcraft_launcher_and_the_apps_do_not() {
+    fn the_launcher_msi_installs_to_snipe_hub_and_the_apps_do_not() {
         let roots = roots();
-        let want: Vec<PathBuf> = roots.iter().map(|root| root.join("ArtCraft").join("Launcher")).collect();
-        assert_eq!(suite_folders(&artcraft_launcher_core::catalog::LAUNCHER, &roots), want);
+        let want: Vec<PathBuf> = roots.iter().map(|root| root.join("SnipeHub")).collect();
+        assert_eq!(suite_folders(&snipe_hub_core::catalog::LAUNCHER, &roots), want);
         let photo = CraftApp::by_id("photocraft").unwrap();
         assert!(suite_folders(photo, &roots).is_empty());
     }
@@ -1391,8 +1394,8 @@ mod tests {
     #[test]
     fn the_launcher_records_its_folder_under_the_publisher_key() {
         assert_eq!(
-            install_dir_keys(&artcraft_launcher_core::catalog::LAUNCHER),
-            [r"SOFTWARE\ArtCraft Launcher".to_string(), format!(r"SOFTWARE\{LEARNING_MACHINES}\ArtCraft Launcher")]
+            install_dir_keys(&snipe_hub_core::catalog::LAUNCHER),
+            [r"SOFTWARE\SnipeHub".to_string(), r"SOFTWARE\Snipe Group Limited\SnipeHub".to_string()]
         );
         let photo = CraftApp::by_id("photocraft").unwrap();
         assert_eq!(install_dir_keys(photo), [r"SOFTWARE\PhotoCraft".to_string()]);

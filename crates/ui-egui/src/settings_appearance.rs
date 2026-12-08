@@ -146,7 +146,7 @@ impl LauncherUi {
 
     /// Puts the shortcuts of `apps` back as they were before their custom icons. Whether every
     /// one was put back; a failure is shown as a toast.
-    fn restore_app_shortcuts(&mut self, apps: &[&'static artcraft_launcher_core::CraftApp], host: &mut dyn Host) -> bool {
+    fn restore_app_shortcuts(&mut self, apps: &[&'static snipe_hub_core::CraftApp], host: &mut dyn Host) -> bool {
         let mut failures = Vec::new();
         for app in apps {
             let location = self.entry(app.id).and_then(|entry| entry.installed.as_ref()).map(|installed| installed.location.clone());
@@ -200,7 +200,7 @@ impl LauncherUi {
                     let app = entry.app;
                     // The same apps the Apps page lists: not ones hidden there, and not ones that
                     // only have a Nightly build (they have no card to show the icon on).
-                    if app.kind != artcraft_launcher_core::catalog::AppKind::Official || !self.in_filter(entry, crate::settings::Filter::All) {
+                    if app.kind != snipe_hub_core::catalog::AppKind::Official || !self.in_filter(entry, crate::settings::Filter::All) {
                         continue;
                     }
                     let (rect, _) =
@@ -281,7 +281,7 @@ impl LauncherUi {
     /// The cards beside Appearance: a sample app card that follows the choices, then ThemeCraft.
     pub(crate) fn settings_appearance_cards(&mut self, ui: &mut Ui) {
         context_card(ui, tl!("Live preview"), 0.0, |ui| {
-            let Some(app) = artcraft_launcher_core::CraftApp::by_id("photocraft") else { return };
+            let Some(app) = snipe_hub_core::CraftApp::by_id("photocraft") else { return };
             let t = Tokens::get(ui.ctx());
             ui.horizontal_wrapped(|ui| {
                 ui.spacing_mut().item_spacing.x = 0.0;

@@ -4,8 +4,8 @@
 use std::path::PathBuf;
 use std::sync::{Mutex, PoisonError};
 
-use artcraft_launcher_core::release::Priority;
 use serde::{Deserialize, Serialize};
+use snipe_hub_core::release::Priority;
 
 /// Requests an hour for the stable launcher.
 pub(crate) const STABLE: usize = 30;

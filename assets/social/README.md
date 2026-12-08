@@ -1,7 +1,7 @@
 Social service icons
 ====================
 
-`x.svg`, `youtube.svg`, `tiktok.svg`, `instagram.svg` and `discord.svg` are from [Simple Icons](https://simpleicons.org/)
+`x.svg`, `youtube.svg`, `facebook.svg`, `tiktok.svg`, `instagram.svg` and `discord.svg` are from [Simple Icons](https://simpleicons.org/)
 16.34.0 (`https://cdn.jsdelivr.net/npm/simple-icons@16.34.0/icons/<name>.svg`), released under
 [CC0 1.0](https://github.com/simple-icons/simple-icons/blob/develop/LICENSE.md). The only change is
 `fill="#ffffff"` on the root element, so the app can tint them to the theme.
@@ -18,7 +18,9 @@ from `0 0 448 512` to a centred square `-32 0 512 512`; the artwork is untouched
 `https://cdn.jsdelivr.net/npm/lucide-static@0.468.0/icons/globe.svg`), licensed
 [ISC](https://github.com/lucide-icons/lucide/blob/main/LICENSE). The only change is
 `stroke="#ffffff"` instead of `currentColor`, so the app can tint it to the theme. It stands for
-ArtCraft's website.
+SnipeHub's website.
 
 The logos themselves are trademarks of their owners (X Corp., Google LLC, TikTok / ByteDance Ltd.,
-Meta Platforms, Inc., Discord Inc. and LinkedIn Corporation). They are used only to link to ArtCraft's own accounts on those services.
+Meta Platforms, Inc., Discord Inc. and LinkedIn Corporation). In SnipeHub the linked service icons are used only
+to link to SnipeHub/SnipeSearch's own accounts. `discord.svg` is currently unused during migration and is
+retained only as an attributed source-tree asset.

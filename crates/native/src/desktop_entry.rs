@@ -11,7 +11,7 @@
 
 use std::path::Path;
 
-use artcraft_launcher_core::CraftApp;
+use snipe_hub_core::CraftApp;
 
 /// Held by whoever reads a menu entry and then writes or removes it: an install, an update or a
 /// move writing a new `Exec=`, and the icon setting writing a new `Icon=`. Without it, text one
@@ -22,11 +22,11 @@ pub(crate) fn writing() -> std::sync::MutexGuard<'static, ()> {
 }
 
 /// The key that marks an entry as written by the launcher.
-pub const MARKER: &str = "X-ArtCraft-Launcher=true";
+pub const MARKER: &str = "X-SnipeHub=true";
 
 /// The menu categories and the window class each app's own `.desktop` file declares.
 pub fn meta(app: &CraftApp) -> (&'static str, Option<&'static str>) {
-    if let Some(meta) = artcraft_launcher_core::hosted_catalog::metadata(app.id) {
+    if let Some(meta) = snipe_hub_core::hosted_catalog::metadata(app.id) {
         return (meta.desktop_categories.as_str(), Some(meta.startup_wm_class.as_str()));
     }
     match app.id {
@@ -164,7 +164,7 @@ mod tests {
             "[Desktop Entry]\nType=Application\nName=PhotoCraft\nComment={}\n\
              Exec=\"/home/ana/Applications/photocraft-0.6.0-linux-x86_64.AppImage\" %F\n\
              Icon=ai.storyteller.photocraft\nTerminal=false\nCategories=Graphics;2DGraphics;RasterGraphics;Photography;\n\
-             StartupWMClass=photocraft\nX-ArtCraft-Launcher=true\n",
+             StartupWMClass=photocraft\nX-SnipeHub=true\n",
             app("photocraft").tagline
         );
         assert_eq!(text, expected);

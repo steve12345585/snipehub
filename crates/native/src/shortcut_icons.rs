@@ -18,9 +18,9 @@
 
 use std::path::{Path, PathBuf};
 
-use artcraft_launcher_core::CraftApp;
 #[cfg(any(windows, target_os = "linux"))]
 use sha2::{Digest, Sha256};
+use snipe_hub_core::CraftApp;
 
 /// Whether this platform has shortcuts this module can change.
 pub const SUPPORTED: bool = cfg!(any(windows, target_os = "linux"));

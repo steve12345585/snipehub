@@ -3,7 +3,7 @@ use serde_json::{Value, json};
 use super::*;
 
 fn app(id: &str) -> &'static CraftApp {
-    artcraft_launcher_core::SUITE.iter().find(|app| app.id == id).unwrap()
+    snipe_hub_core::SUITE.iter().find(|app| app.id == id).unwrap()
 }
 
 fn read(p: &Path) -> Value {
@@ -63,7 +63,7 @@ fn an_app_left_out_of_the_list_is_still_remembered_as_found() {
 #[cfg(target_os = "linux")]
 #[test]
 fn flatpak_apps_use_the_bundled_cli_in_the_detected_installation() {
-    use artcraft_launcher_core::{InstallSource, Installed};
+    use snipe_hub_core::{InstallSource, Installed};
     use std::os::unix::fs::PermissionsExt;
 
     let dir = tempfile::tempdir().unwrap();

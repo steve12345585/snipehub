@@ -3,12 +3,12 @@
 use std::io::{Read, Write};
 use std::path::Path;
 
-use artcraft_launcher_core::protocol::{CANCELLED, PAUSED};
+use snipe_hub_core::protocol::{CANCELLED, PAUSED};
 use std::time::Duration;
 
 use sha2::{Digest, Sha256};
 
-const USER_AGENT: &str = concat!("ArtCraftLauncher/", env!("CARGO_PKG_VERSION"));
+const USER_AGENT: &str = concat!("SnipeHub/", env!("CARGO_PKG_VERSION"));
 /// Largest JSON or text answer we read.
 const MAX_SMALL: u64 = 4 << 20;
 /// Largest GitHub API answer we read: 100 releases of an app with 49 assets are about 10 MB.
@@ -216,7 +216,7 @@ impl Http {
             .new_agent();
         // An optional token raises GitHub's limit from 60 to 5000 requests an hour. Only ever sent
         // to api.github.com.
-        let token = std::env::var("ARTCRAFT_LAUNCHER_GITHUB_TOKEN").ok().map(|t| t.trim().to_string()).filter(|t| !t.is_empty());
+        let token = std::env::var("SNIPE_HUB_GITHUB_TOKEN").ok().map(|t| t.trim().to_string()).filter(|t| !t.is_empty());
         let budget = std::sync::Arc::new(crate::github_budget::GitHubBudget::in_memory(crate::github_budget::STABLE));
         Ok(Self {
             small,
@@ -243,7 +243,7 @@ impl Http {
     /// This is used only by the immutable Nightly backend, never by stable requests.
     pub(crate) fn with_nightly_test_transport(mut self) -> Result<Self, String> {
         if cfg!(all(feature = "local-mirror", debug_assertions))
-            && let Ok(base) = std::env::var("ARTCRAFT_LAUNCHER_DOWNLOAD_BASE")
+            && let Ok(base) = std::env::var("SNIPE_HUB_DOWNLOAD_BASE")
         {
             self.nightly_mirror = Some(NightlyMirror::new(&base)?);
         }
@@ -284,7 +284,7 @@ impl Http {
     }
 
     /// This client without the user's GitHub token, for tests that must not depend on the
-    /// environment's `ARTCRAFT_LAUNCHER_GITHUB_TOKEN`.
+    /// environment's `SNIPE_HUB_GITHUB_TOKEN`.
     #[cfg(test)]
     pub(crate) fn without_token(mut self) -> Self {
         self.token = None;
@@ -300,11 +300,11 @@ impl Http {
 
     /// GET a GitHub API resource, revalidating with `etag` when given, for the user.
     pub fn get_api(&self, url: &str, etag: Option<&str>) -> Result<Fetched, String> {
-        self.get_api_as(url, etag, artcraft_launcher_core::release::Priority::User)
+        self.get_api_as(url, etag, snipe_hub_core::release::Priority::User)
     }
 
     /// [`get_api`](Self::get_api), counted against the GitHub budget for `priority`.
-    pub fn get_api_as(&self, url: &str, etag: Option<&str>, priority: artcraft_launcher_core::release::Priority) -> Result<Fetched, String> {
+    pub fn get_api_as(&self, url: &str, etag: Option<&str>, priority: snipe_hub_core::release::Priority) -> Result<Fetched, String> {
         if self.budgeted(url)
             && let Err(until) = self.budget.take(priority, crate::now())
         {
@@ -392,7 +392,7 @@ impl Http {
     /// Stable's helpers deliberately keep their existing policies.
     #[cfg(test)]
     pub(crate) fn nightly_get(&self, url: &str, max: usize, timeout: Duration, lookup_now: i64) -> Result<Option<Vec<u8>>, NightlyHttpError> {
-        self.nightly_get_as(url, max, timeout, lookup_now, artcraft_launcher_core::release::Priority::Discovery)
+        self.nightly_get_as(url, max, timeout, lookup_now, snipe_hub_core::release::Priority::Discovery)
     }
 
     /// [`nightly_get`](Self::nightly_get), with an API request counted against the GitHub budget
@@ -403,7 +403,7 @@ impl Http {
         max: usize,
         timeout: Duration,
         _lookup_now: i64,
-        priority: artcraft_launcher_core::release::Priority,
+        priority: snipe_hub_core::release::Priority,
     ) -> Result<Option<Vec<u8>>, NightlyHttpError> {
         if self.budgeted(url)
             && let Err(until) = self.budget.take(priority, crate::now())
@@ -506,8 +506,8 @@ impl Http {
         Err(failed("Nightly redirect budget exhausted".into()))
     }
 
-    pub(crate) fn extension_catalog(&self, offset: u32) -> Result<artcraft_launcher_core::extensions::CatalogPage, String> {
-        use artcraft_launcher_core::extensions::{CatalogPage, MARKETPLACE};
+    pub(crate) fn extension_catalog(&self, offset: u32) -> Result<snipe_hub_core::extensions::CatalogPage, String> {
+        use snipe_hub_core::extensions::{CatalogPage, MARKETPLACE};
 
         const PAGE_SIZE: usize = 24;
         let query = format!("limit={PAGE_SIZE}&offset={offset}");
@@ -1009,8 +1009,8 @@ fn nightly_retry_after(value: &str, now: i64) -> Option<i64> {
     }
     let month = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"].iter().position(|m| m == month)? + 1;
     let text = format!("{year}-{month:02}-{day}T{clock}Z");
-    let seconds = artcraft_launcher_core::time::parse_rfc3339(&text)?;
-    let (actual_year, actual_month, actual_day) = artcraft_launcher_core::time::civil_from_unix(seconds);
+    let seconds = snipe_hub_core::time::parse_rfc3339(&text)?;
+    let (actual_year, actual_month, actual_day) = snipe_hub_core::time::civil_from_unix(seconds);
     if actual_year != year.parse::<i64>().ok()? || actual_month as usize != month || actual_day != day.parse::<u32>().ok()? {
         return None;
     }
@@ -1121,16 +1121,16 @@ pub(crate) mod tests {
         // Two requests this hour leave too few for discovery, which holds the most back.
         let budget = crate::github_budget::GitHubBudget::in_memory(10);
         for _ in 0..2 {
-            assert!(budget.take(artcraft_launcher_core::release::Priority::User, now).is_ok());
+            assert!(budget.take(snipe_hub_core::release::Priority::User, now).is_ok());
         }
         let http = Http::new().unwrap().with_budget(budget).without_token();
         let url = "https://api.github.com/repos/storytold/photocraft/releases?per_page=1";
-        let refused = http.nightly_get_as(url, 1024, Duration::from_secs(1), now, artcraft_launcher_core::release::Priority::Discovery).unwrap_err();
+        let refused = http.nightly_get_as(url, 1024, Duration::from_secs(1), now, snipe_hub_core::release::Priority::Discovery).unwrap_err();
         assert!(refused.over_budget, "the sweep stops on the launcher's own budget");
         assert_eq!(refused.retry_at, None, "a budget refusal is not a server backoff");
         // Every other refusal is a real answer or a real failure, never the budget.
         let unreachable = http
-            .nightly_get_as("http://127.0.0.1:1/none", 1024, Duration::from_secs(1), now, artcraft_launcher_core::release::Priority::Discovery)
+            .nightly_get_as("http://127.0.0.1:1/none", 1024, Duration::from_secs(1), now, snipe_hub_core::release::Priority::Discovery)
             .unwrap_err();
         assert!(!unreachable.over_budget, "a transport failure is not a budget refusal");
         let mut state = crate::nightly_lookup::State::default();
@@ -1326,7 +1326,7 @@ pub(crate) mod tests {
         use std::sync::Arc;
         use std::sync::atomic::{AtomicI64, Ordering};
 
-        let lookup_at = artcraft_launcher_core::time::parse_rfc3339("2026-11-21T00:00:00Z").unwrap();
+        let lookup_at = snipe_hub_core::time::parse_rfc3339("2026-11-21T00:00:00Z").unwrap();
         let queued_seconds = 90;
         let hop_seconds = 37;
         let received_at = lookup_at + queued_seconds + 2 * hop_seconds;
@@ -1532,7 +1532,7 @@ pub(crate) mod tests {
 
     #[test]
     fn nightly_retry_after_handles_seconds_dates_and_invalid_calendar_values() {
-        let now = artcraft_launcher_core::time::parse_rfc3339("2026-11-21T00:00:00Z").unwrap();
+        let now = snipe_hub_core::time::parse_rfc3339("2026-11-21T00:00:00Z").unwrap();
         assert_eq!(nightly_retry_after("120", now), Some(now + 120));
         assert_eq!(nightly_retry_after("Sat, 21 Nov 2026 00:02:00 GMT", now), Some(now + 120));
         assert_eq!(nightly_retry_after("Sat, 21 Nov 2026 00:00:00 GMT", now + 1), Some(now + 1));
@@ -1956,7 +1956,7 @@ pub(crate) mod tests {
         enc.finish().unwrap()
     }
 
-    /// Live: a real Craft App release asset (`cargo test -p artcraft-launcher-native -- --ignored`).
+    /// Live: a real Craft App release asset (`cargo test -p snipe-hub-native -- --ignored`).
     #[test]
     #[ignore = "needs network access"]
     fn downloads_a_real_release_asset() {
@@ -1964,9 +1964,9 @@ pub(crate) mod tests {
         let Fetched::Body { text, .. } = http.get_api("https://api.github.com/repos/storytold/wordcraft/releases/latest", None).unwrap() else {
             panic!("no release")
         };
-        let release = artcraft_launcher_core::release::parse_github_release(&text, "storytold/wordcraft").unwrap();
+        let release = snipe_hub_core::release::parse_github_release(&text, "storytold/wordcraft").unwrap();
         let sums_url = &release.sums_asset().unwrap().url;
-        let sums = artcraft_launcher_core::release::parse_sha256sums(&http.get_text(sums_url).unwrap().unwrap());
+        let sums = snipe_hub_core::release::parse_sha256sums(&http.get_text(sums_url).unwrap().unwrap());
         let asset = release.assets.iter().find(|a| a.name.ends_with("freebsd-x86_64.tar.gz")).unwrap();
         let sha = asset.sha256.clone().or_else(|| sums.iter().find(|(_, n)| *n == asset.name).map(|(h, _)| h.clone())).unwrap();
         let dir = tempfile::tempdir().unwrap();

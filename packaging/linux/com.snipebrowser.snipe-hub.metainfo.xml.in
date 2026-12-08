@@ -1,0 +1,57 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- AppStream metadata (software centres, Flathub). Template: package.sh and the Flatpak
+     manifest substitute @VERSION@ and @DATE@ from Cargo.toml and the build date. -->
+<component type="desktop-application">
+  <id>com.snipebrowser.snipe-hub</id>
+  <metadata_license>CC0-1.0</metadata_license>
+  <project_license>MIT OR Apache-2.0</project_license>
+  <name>SnipeHub</name>
+  <summary>Install, update and launch the SnipeCreate suite</summary>
+  <developer id="com.snipebrowser">
+    <name>Snipe Group Limited</name>
+  </developer>
+  <description>
+    <p>
+      SnipeHub is the SnipeOS launcher for the SnipeCreate application family. During the
+      initial downstream migration it can also present upstream Craft App Suite releases as
+      third-party entries.
+    </p>
+    <ul>
+      <li>One place to find, install and open SnipeCreate applications</li>
+      <li>Checks downstream releases for updates and installs them for you</li>
+      <li>Lives in the system tray and tells you when updates are ready</li>
+    </ul>
+  </description>
+  <launchable type="desktop-id">com.snipebrowser.snipe-hub.desktop</launchable>
+  <icon type="stock">com.snipebrowser.snipe-hub</icon>
+  <!-- Only url types known to appstream 0.15 (Ubuntu 22.04, where CI validates): no vcs-browser. -->
+  <url type="homepage">https://snipebrowser.com</url>
+  <url type="bugtracker">https://github.com/steve12345585/snipe-hub/issues</url>
+  <url type="help">https://github.com/steve12345585/snipe-hub</url>
+  <url type="contact">https://snipebrowser.com</url>
+  <categories>
+    <category>Utility</category>
+    <category>PackageManager</category>
+  </categories>
+  <keywords>
+    <keyword>launcher</keyword>
+    <keyword>installer</keyword>
+    <keyword>updater</keyword>
+    <keyword>snipe</keyword>
+  </keywords>
+  <branding>
+    <color type="primary" scheme_preference="light">#d9dce3</color>
+    <color type="primary" scheme_preference="dark">#26282e</color>
+  </branding>
+  <supports>
+    <control>keyboard</control>
+    <control>pointing</control>
+  </supports>
+  <provides>
+    <binary>snipe-hub</binary>
+  </provides>
+  <content_rating type="oars-1.1"/>
+  <releases>
+    <release version="@VERSION@" date="@DATE@"/>
+  </releases>
+</component>

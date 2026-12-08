@@ -1,7 +1,7 @@
 //! Read-only project discovery. All platform-specific transport belongs to the backend.
-use artcraft_launcher_core::extensions::{CatalogPage, CatalogReply, MARKETPLACE};
-use artcraft_launcher_core::protocol::Backend;
 use egui::Ui;
+use snipe_hub_core::extensions::{CatalogPage, CatalogReply, MARKETPLACE};
+use snipe_hub_core::protocol::Backend;
 
 use crate::i18n::fmt;
 use crate::theme::Tokens;
@@ -344,7 +344,7 @@ impl Extensions {
                 let hosts: std::collections::BTreeSet<_> = visible
                     .iter()
                     .flat_map(|p| p.compatibility.iter().map(|c| c.host.as_str()))
-                    .filter(|host| artcraft_launcher_core::SUITE.iter().any(|app| app.name.eq_ignore_ascii_case(host)))
+                    .filter(|host| snipe_hub_core::SUITE.iter().any(|app| app.name.eq_ignore_ascii_case(host)))
                     .collect();
                 if !hosts.is_empty() {
                     ui.add_space(22.0);
@@ -355,7 +355,7 @@ impl Extensions {
                         let shown = hosts.len().min(8) as f32;
                         let tile = ((ui.available_width() + 16.0) / shown - 16.5).clamp(150.0, 280.0);
                         for host in hosts.iter().take(8) {
-                            let app = artcraft_launcher_core::SUITE.iter().find(|app| app.name.eq_ignore_ascii_case(host));
+                            let app = snipe_hub_core::SUITE.iter().find(|app| app.name.eq_ignore_ascii_case(host));
                             let label = app.map_or(*host, |app| app.name);
                             let count = page.items.iter().filter(|p| p.compatibility.iter().any(|c| c.host == *host)).count();
                             let (rect, tile_response) = ui.allocate_exact_size(egui::vec2(tile, 64.0), egui::Sense::click());

@@ -129,7 +129,7 @@ impl Feed {
         let mut nightly_absences = BTreeMap::new();
         let mut seen = BTreeSet::new();
         if let Some(launcher) = doc.launcher {
-            let id = launcher.id.unwrap_or_else(|| "artcraft-launcher".into()).to_lowercase();
+            let id = launcher.id.unwrap_or_else(|| "snipe-hub".into()).to_lowercase();
             seen.insert(id.clone());
             if let Some(entry) = launcher.releases.and_then(|r| r.into_feed_app(launcher.repo, generated_at)) {
                 apps.insert(id, entry);
@@ -901,16 +901,16 @@ repo = "storytold/photocraft"
             r#"generated_at = "2026-10-09T13:00:00Z"
 
 [launcher]
-id = "artcraft-launcher"
-repo = "storytold/craft-launcher"
+id = "snipe-hub"
+repo = "steve12345585/snipe-hub"
 [launcher.releases.stable]
 tag = "v0.20.4"
 version = "0.20.4"
-html_url = "https://github.com/storytold/craft-launcher/releases/tag/v0.20.4"
+html_url = "https://github.com/steve12345585/snipe-hub/releases/tag/v0.20.4"
 prerelease = false
 [[launcher.releases.stable.assets]]
-name = "artcraft-launcher-0.20.4-macos-universal.dmg"
-download_url = "https://github.com/storytold/craft-launcher/releases/download/v0.20.4/artcraft-launcher-0.20.4-macos-universal.dmg"
+name = "snipe-hub-0.20.4-macos-universal.dmg"
+download_url = "https://github.com/steve12345585/snipe-hub/releases/download/v0.20.4/snipe-hub-0.20.4-macos-universal.dmg"
 sha256 = "{HASH}"
 
 [[apps]]

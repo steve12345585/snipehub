@@ -21,7 +21,7 @@ launcher. The checked-in signature fixture is public test data, not a secret.
 
 Desktop stores the TOML and signature together in an atomic
 `launcher-catalog.json` beside the release-feed cache. Web uses the browser's
-local storage (`artcraft-launcher.signed-catalog.v1`). Every cache read verifies
+local storage (`snipe-hub.signed-catalog.v1`). Every cache read verifies
 the signature again. Network failures, missing signatures, invalid signatures,
 invalid documents or unavailable storage preserve the verified cache, then the
 bundled list. The bundled list is visible while the background check runs.
@@ -70,7 +70,7 @@ To validate the published catalog through the desktop HTTP/cache/activation path
 without installing any app:
 
 ```sh
-cargo test -p artcraft-launcher-native live_catalog_is_verified_cached_and_activated -- --ignored
+cargo test -p snipe-hub-native live_catalog_is_verified_cached_and_activated -- --ignored
 ```
 
 This opt-in network test uses temporary storage and checks the pinned signature,

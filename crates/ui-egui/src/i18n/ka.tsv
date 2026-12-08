@@ -1,4 +1,4 @@
-# Georgian (ka) catalog for ArtCraft Launcher.
+# Georgian (ka) catalog for SnipeHub.
 # Format: context<TAB>source<TAB>translation
 # Empty context = plain UI string (tl!, t).
 # @id = command-id keyed (tr_id).
@@ -6,15 +6,15 @@
 # @msg = status/error message template (message, msg).
 # Other context = disambiguation for tr_ctx.
 #
-# Clean-room: written from the meaning of ArtCraft Launcher's English labels in neutral Georgian,
+# Clean-room: written from the meaning of SnipeHub's English labels in neutral Georgian,
 # with the terms the other Craft apps use in Georgian. The user is addressed with the polite
 # plural (თქვენ), as in Georgian system software. Commands are verbal nouns (ინსტალაცია,
 # განახლება, გახსნა). Georgian has no letter case: no Mtavruli capitals, even where the English
 # uses capitals ("NEW").
 #
 # Coverage: the whole interface — every menu string and tl! literal (complete_menus = true).
-# Left in English on purpose: product name "ArtCraft Launcher" (and its "Launcher" tag), suite
-# name "Craft App Suite", app names (PhotoCraft, LightCraft, FilmCraft, DesignCraft, VectorCraft,
+# Left in English on purpose: product name "SnipeHub" (and its "Launcher" tag), suite
+# name "SnipeCreate family", app names (PhotoCraft, LightCraft, FilmCraft, DesignCraft, VectorCraft,
 # PdfCraft, EffectCraft, WordCraft, DeckCraft, GridCraft, CADCraft, SoundCraft, FigCraft), "GitHub",
 # "Discord". Georgian case endings attach to them with a hyphen (GitHub-ზე, ArtCraft-ის).
 # Shortcut keys keep their key-cap names (Shift, Alt, Ctrl, Cmd, Esc).
@@ -24,7 +24,7 @@
 # the interface stays in English.
 
 	Launcher	Launcher
-	Craft App Suite	Craft App Suite
+	SnipeCreate family	SnipeCreate family
 	Open Source Tools for Creatives, Makers, and Builders	ღია კოდის ხელსაწყოები შემოქმედთათვის, ოსტატებისა და მშენებლებისთვის
 	Settings	პარამეტრები
 	Check for updates	განახლებების შემოწმება
@@ -55,8 +55,8 @@
 	Open	გახსნა
 	Open {version}	{version} ვერსიის გახსნა
 	Open {installed} without updating. {latest} stays available.	{installed} ვერსიის გახსნა განახლების გარეშე. {latest} ვერსია ხელმისაწვდომი რჩება.
-	{latest} is out, but ArtCraft Launcher can't install it over this copy.	{latest} უკვე გამოვიდა, მაგრამ ArtCraft Launcher ვერ დააინსტალირებს მას ამ ასლის ნაცვლად.
-	ArtCraft Launcher can't install version {version} over this copy.	ArtCraft Launcher ვერ დააინსტალირებს {version} ვერსიას ამ ასლის ნაცვლად.
+	{latest} is out, but SnipeHub can't install it over this copy.	{latest} უკვე გამოვიდა, მაგრამ SnipeHub ვერ დააინსტალირებს მას ამ ასლის ნაცვლად.
+	SnipeHub can't install version {version} over this copy.	SnipeHub ვერ დააინსტალირებს {version} ვერსიას ამ ასლის ნაცვლად.
 	Download for {os}	ჩამოტვირთვა {os}-ისთვის
 	Download	ჩამოტვირთვა
 	Coming soon	მალე
@@ -82,7 +82,7 @@
 	Add desktop shortcut	სამუშაო მაგიდის მალსახმობის დამატება
 	Uninstall…	დეინსტალაცია…
 	All releases	ყველა გამოშვება
-	ArtCraft Launcher {version} is available.	ხელმისაწვდომია ArtCraft Launcher {version}.
+	SnipeHub {version} is available.	ხელმისაწვდომია SnipeHub {version}.
 	Dismiss	უგულებელყოფა
 	Update and restart	განახლება და გადატვირთვა
 	A new version is available. Would you like to relaunch with the updated version?	ხელმისაწვდომია ახალი ვერსია. გსურთ განახლებული ვერსიით ხელახლა გაშვება?
@@ -93,7 +93,7 @@
 	Released {date}	გამოშვების თარიღი: {date}
 	Open on GitHub	GitHub-ზე გახსნა
 	Close	დახურვა
-	ArtCraft Launcher {version}	ArtCraft Launcher {version}
+	SnipeHub {version}	SnipeHub {version}
 	Only when I ask	მხოლოდ მოთხოვნისას
 	Automatically download and install updates	განახლებების ავტომატური ჩამოტვირთვა და ინსტალაცია
 	Ask for permission once when updating all apps	ყველა აპლიკაციის განახლებისას ნებართვის მოთხოვნა მხოლოდ ერთხელ
@@ -106,15 +106,15 @@
 	Updates always use the format an app was installed with.	განახლება ყოველთვის იმ ფორმატს იყენებს, რომლითაც აპლიკაცია დაინსტალირდა.
 	Running in the background	ფონურ რეჟიმში მუშაობა
 	Keep running in the tray when the window is closed	ფანჯრის დახურვის შემდეგ მუშაობის გაგრძელება შეტყობინებების არეში
-	Hide ArtCraft Launcher from the Dock while in the background	ფონურ რეჟიმში ArtCraft Launcher-ის Dock-იდან დამალვა
-	ArtCraft Launcher is still running	ArtCraft Launcher კვლავ მუშაობს
+	Hide SnipeHub from the Dock while in the background	ფონურ რეჟიმში SnipeHub-ის Dock-იდან დამალვა
+	SnipeHub is still running	SnipeHub კვლავ მუშაობს
 	It's in the tray: open it or quit it from the tray icon, or turn this off in the settings.	ის შეტყობინებების არეშია: გახსენით ან დახურეთ მისი ხატულით, ან გამორთეთ ეს ფუნქცია პარამეტრებში.
 	Show the window on the current desktop	ფანჯრის ჩვენება მიმდინარე სამუშაო მაგიდაზე
-	Start ArtCraft Launcher when I log in	ArtCraft Launcher-ის გაშვება სისტემაში შესვლისას
+	Start SnipeHub when I log in	SnipeHub-ის გაშვება სისტემაში შესვლისას
 	Community	საზოგადოება
-	Questions, ideas and news from the ArtCraft team	კითხვები, იდეები და სიახლეები ArtCraft-ის გუნდისგან
+	News and updates from the SnipeHub project	კითხვები, იდეები და სიახლეები SnipeHub-ის გუნდისგან
 	Appearance	იერსახე
-	Quit ArtCraft Launcher	ArtCraft Launcher-იდან გასვლა
+	Quit SnipeHub	SnipeHub-იდან გასვლა
 	Done	მზადაა
 	Uninstall {name}?	{name}-ის დეინსტალაცია?
 	The app will be moved to the Trash. Your documents and settings stay.	აპლიკაცია ნაგავში გადავა. თქვენი დოკუმენტები და პარამეტრები შენარჩუნდება.
@@ -157,7 +157,7 @@
 	Update	განახლება
 	{name} icon	{name}-ის ხატულა
 	by {name}	ავტორი: {name}
-	Loading ArtCraft Launcher…	ArtCraft Launcher იტვირთება…
+	Loading SnipeHub…	SnipeHub იტვირთება…
 	Cancel update	განახლების გაუქმება
 	Stop waiting; the update can be started again later	ლოდინის შეწყვეტა; განახლების დაწყება მოგვიანებითაც შეიძლება
 	Download again	ხელახლა ჩამოტვირთვა
@@ -234,8 +234,8 @@ month	Dec	დეკ
 	Installing for {platform}	ინსტალაცია პლატფორმისთვის: {platform}
 	Downloads for {platform}	ჩამოტვირთვები პლატფორმისთვის: {platform}
 	No downloads for this system	ამ სისტემისთვის ჩამოსატვირთი არაფერია
-	Join the ArtCraft community on Discord	შემოუერთდით ArtCraft-ის საზოგადოებას Discord-ზე
-	ArtCraft on {name}	ArtCraft {name}-ზე
+	SnipeHub community on Facebook	შემოუერთდით SnipeHub-ის საზოგადოებას Facebook-ზე
+	SnipeHub on {name}	SnipeHub {name}-ზე
 	Couldn't open {name}: {e}	{name} ვერ გაიხსნა: {e}
 	Download cancelled	ჩამოტვირთვა გაუქმდა
 	Available to install	ხელმისაწვდომია
@@ -255,7 +255,7 @@ month	Dec	დეკ
 	Version {version} installed	დაინსტალირებულია ვერსია {version}
 	Version {latest}	ვერსია {latest}
 	No release published yet	გამოშვება ჯერ არ გამოქვეყნებულა
-	ArtCraft Launcher	ArtCraft Launcher
+	SnipeHub	SnipeHub
 	App	აპლიკაცია
 	Latest	უახლესი
 	Released	გამოვიდა
@@ -289,11 +289,11 @@ month	Dec	დეკ
 	Full changelog	ცვლილებების სრული სია
 	link	ბმული
 	No apps match	შესაბამისი აპლიკაცია ვერ მოიძებნა
-	Open ArtCraft Launcher to update.	განახლებისთვის გახსენით ArtCraft Launcher.
+	Open SnipeHub to update.	განახლებისთვის გახსენით SnipeHub.
 	{name} {v} is available	ხელმისაწვდომია {name} {v}
 	{count} updates are available	ხელმისაწვდომია {count} განახლება
 	These notes weren't fetched (GitHub's request limit was reached). They're on the release page.	ეს შენიშვნები ვერ ჩაიტვირთა (GitHub-ის მოთხოვნების ლიმიტი ამოიწურა). ისინი გამოშვების გვერდზეა.
-	When on, opening the launcher from the menu bar brings its window to the desktop you're on. When off, macOS switches you to the desktop the window was on.	ჩართვისას მენიუს ზოლიდან გახსნილი ArtCraft Launcher-ის ფანჯარა იმ სამუშაო მაგიდაზე გამოჩნდება, რომელზეც ახლა ხართ. გამორთვისას macOS გადაგიყვანთ იმ სამუშაო მაგიდაზე, სადაც ფანჯარა იყო.
+	When on, opening the launcher from the menu bar brings its window to the desktop you're on. When off, macOS switches you to the desktop the window was on.	ჩართვისას მენიუს ზოლიდან გახსნილი SnipeHub-ის ფანჯარა იმ სამუშაო მაგიდაზე გამოჩნდება, რომელზეც ახლა ხართ. გამორთვისას macOS გადაგიყვანთ იმ სამუშაო მაგიდაზე, სადაც ფანჯარა იყო.
 	Couldn't change the login item: {e}	სისტემაში შესვლისას გაშვების შეცვლა ვერ მოხერხდა: {e}
 
 # Contextual: table column headers
@@ -330,7 +330,7 @@ filter	Installed	დაინსტალირებული
 
 # Message templates (@msg): toasts from the backend. {placeholders} match any text.
 @msg	Couldn't open {name}: {e}	{name} ვერ გაიხსნა: {e}
-@msg	ArtCraft Launcher couldn't start its window on {backend}: {e}	ArtCraft Launcher-ის ფანჯარა ვერ გაეშვა {backend}-ზე: {e}
+@msg	SnipeHub couldn't start its window on {backend}: {e}	SnipeHub-ის ფანჯარა ვერ გაეშვა {backend}-ზე: {e}
 @msg	Download cancelled	ჩამოტვირთვა გაუქმდა
 @msg	{name} updated to {version}	{name} განახლდა ვერსიამდე {version}
 @msg	{name} installed: {version}	{name} დაინსტალირდა: {version}
@@ -361,7 +361,7 @@ filter	Installed	დაინსტალირებული
 @id	launcher.notes	რა არის ახალი
 @id	launcher.dismiss	უგულებელყოფა
 @id	settings.open	პარამეტრები
-@id	settings.quit	ArtCraft Launcher-იდან გასვლა
+@id	settings.quit	SnipeHub-იდან გასვლა
 @id	view.grid	ბადე
 @id	view.table	ცხრილი
 @id	filter.all	ყველა
@@ -385,16 +385,16 @@ filter	Installed	დაინსტალირებული
 @id	linux.preferred_kind	ახალი აპლიკაციების ინსტალაციის ფორმატი
 @id	tray.close_to_tray	ფანჯრის დახურვის შემდეგ მუშაობის გაგრძელება შეტყობინებების არეში
 @id	tray.show_on_current_desktop	ფანჯრის ჩვენება მიმდინარე სამუშაო მაგიდაზე
-@id	tray.login_item	ArtCraft Launcher-ის გაშვება სისტემაში შესვლისას
+@id	tray.login_item	SnipeHub-ის გაშვება სისტემაში შესვლისას
 @id	appearance.theme	იერსახე
 
 # Tray (menu bar) menu and tooltip
-	Show ArtCraft Launcher	ArtCraft Launcher-ის ჩვენება
+	Show SnipeHub	SnipeHub-ის ჩვენება
 	Check for Updates	განახლებების შემოწმება
-	Visit getartcraft.com	getartcraft.com-ის გახსნა
-	ArtCraft on GitHub	ArtCraft GitHub-ზე
-	Join the ArtCraft Discord	შემოუერთდით ArtCraft-ის Discord-ს
-@plural	ArtCraft Launcher · {n} update available|ArtCraft Launcher · {n} updates available	ArtCraft Launcher · ხელმისაწვდომია {n} განახლება|ArtCraft Launcher · ხელმისაწვდომია {n} განახლება
+	Visit snipesearch.org	snipesearch.org-ის გახსნა
+	SnipeHub on GitHub	SnipeHub GitHub-ზე
+	Follow SnipeHub on Facebook	შემოუერთდით SnipeHub-ის Facebook-ს
+@plural	SnipeHub · {n} update available|SnipeHub · {n} updates available	SnipeHub · ხელმისაწვდომია {n} განახლება|SnipeHub · ხელმისაწვდომია {n} განახლება
 	Install folder	ინსტალაციის საქაღალდე
 	Default install folder	ნაგულისხმევი ინსტალაციის საქაღალდე
 	System default	სისტემის ნაგულისხმევი
@@ -407,7 +407,7 @@ filter	Installed	დაინსტალირებული
 @msg	couldn't use install folder {path}: {reason}	ინსტალაციის საქაღალდის ({path}) გამოყენება ვერ მოხერხდა: {reason}
 @msg	this release has no AppImage for a custom install folder	ამ გამოშვებას არჩეული ინსტალაციის საქაღალდისთვის AppImage არ აქვს
 @msg	custom install folders aren't supported on this system	ამ სისტემაზე ინსტალაციის საქაღალდის არჩევა არ არის მხარდაჭერილი
-@msg	{path} already exists and wasn't installed by ArtCraft Launcher	{path} უკვე არსებობს და ის ArtCraft Launcher-ს არ დაუინსტალირებია
+@msg	{path} already exists and wasn't installed by SnipeHub	{path} უკვე არსებობს და ის SnipeHub-ს არ დაუინსტალირებია
 @msg	couldn't move {path} to Trash ({reason}). Remove it in Finder instead.	{path} ნაგავში ვერ გადავიდა ({reason}). წაშალეთ ის Finder-ში.
 @msg	Desktop shortcut created for {name}	{name}-ის სამუშაო მაგიდის მალსახმობი შეიქმნა
 @msg	Couldn't create the desktop shortcut: {e}	სამუშაო მაგიდის მალსახმობის შექმნა ვერ მოხერხდა: {e}
@@ -477,7 +477,7 @@ anicraft	Classic tweens with eight easing presets and custom ease curves, plus s
 	{client} loads its MCP servers only when it starts, so the Craft apps appear after a restart. Restarting closes {client}, including a reply it is still writing.	{client} MCP სერვერებს მხოლოდ გაშვებისას ტვირთავს, ამიტომ Craft აპები გადატვირთვის შემდეგ გამოჩნდება. გადატვირთვა ხურავს {client}-ს, მათ შორის პასუხს, რომელსაც ახლა წერს.
 	Restart {client}	{client}-ის გადატვირთვა
 	Restarting {client}…	{client} გადაიტვირთება…
-	The Craft gateway (craft-ai-mcp) is not installed beside the launcher.	Craft კარიბჭე (craft-ai-mcp) გამშვების გვერდით არ არის დაინსტალირებული.
+	The AI gateway (craft-ai-mcp) is not installed beside the launcher.	AI კარიბჭე (craft-ai-mcp) გამშვების გვერდით არ არის დაინსტალირებული.
 	Let AI agents use Craft apps	AI აგენტებს Craft აპების გამოყენების ნება
 	Apps agents can reach: {count}	აგენტებისთვის ხელმისაწვდომი აპები: {count}
 	Added	დამატებულია
@@ -724,11 +724,11 @@ stencilcraft	Vinyl, stencil and laser cut studio	ვინილის, ტრ�
 	When you close the window. Open or quit it from the tray icon.	When you close the window. Open or quit it from the tray icon.
 	Open on the current desktop	Open on the current desktop
 	Shows the window on the desktop you are using.	Shows the window on the desktop you are using.
-	Opens ArtCraft Launcher when you sign in.	Opens ArtCraft Launcher when you sign in.
+	Opens SnipeHub when you sign in.	Opens SnipeHub when you sign in.
 	Start with Windows	Start with Windows
 	Start at login	Start at login
-	Only show apps made by the Craft team.	Only show apps made by the Craft team.
-	Open Discord	Open Discord
+	Only show first-party suite apps.	მხოლოდ პირველი მხარის ნაკრები აპლიკაციები
+	Open Facebook	Open Facebook
 	The launcher follows your system language unless you pick one.	The launcher follows your system language unless you pick one.
 	Automatic	Automatic
 	Runtime & folders	Runtime & folders
@@ -809,7 +809,7 @@ stencilcraft	Vinyl, stencil and laser cut studio	ვინილის, ტრ�
 	MCP config preview	MCP config preview
 	Snippet copied by Copy JSON	Snippet copied by Copy JSON
 	No supported AI app was found on this computer.	No supported AI app was found on this computer.
-	The configuration shows here while the Craft gateway is installed.	The configuration shows here while the Craft gateway is installed.
+	The configuration shows here while the AI gateway is installed.	კონფიგურაცია აქ გამოჩნდება, სანამ AI კარიბჭე დაინსტალირებულია.
 	Fonts download from their sources only when you install one. Every Craft app shares this setting.	Fonts download from their sources only when you install one. Every Craft app shares this setting.
 	Fonts you haven't installed show a preview from the font server.	Fonts you haven't installed show a preview from the font server.
 	Off: installing also copies fonts to your system's fonts folder, for all apps. Fonts already installed keep their own setting.	Off: installing also copies fonts to your system's fonts folder, for all apps. Fonts already installed keep their own setting.
@@ -941,3 +941,6 @@ stencilcraft	Vinyl, stencil and laser cut studio	ვინილის, ტრ�
 	Shared AI models	Shared AI models
 	Model files the Craft apps share. Change the folder in an app's AI settings.	Model files the Craft apps share. Change the folder in an app's AI settings.
 	Open models	Open models
+snipeoffice-writer	Word processing	ტექსტების დამუშავება
+snipeoffice-calc	Spreadsheets	ელექტრონული ცხრილები
+snipeoffice-base	Databases	მონაცემთა ბაზები

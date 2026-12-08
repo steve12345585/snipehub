@@ -1,11 +1,11 @@
 <#
 .SYNOPSIS
-  Build, sign and package ArtCraft Launcher for Windows.
+  Build, sign and package SnipeHub for Windows.
 
 .DESCRIPTION
   Produces, in $env:DIST (default: dist/release):
-    artcraft-launcher-<version>-windows-<arch>.msi            per-user installer with a setup wizard (WiX v5)
-    artcraft-launcher-<version>-windows-<arch>-portable.zip   artcraft-launcher.exe + portable.txt
+    snipe-hub-<version>-windows-<arch>.msi            per-user installer with a setup wizard (WiX v5)
+    snipe-hub-<version>-windows-<arch>-portable.zip   snipe-hub.exe + portable.txt
 
   The binary links the C runtime statically (+crt-static), so neither the MSI nor the portable
   zip needs the Visual C++ redistributable. Signing is delegated to sign.ps1 (skipped with a
@@ -29,10 +29,10 @@ $ErrorActionPreference = 'Stop'
 $Root = (Resolve-Path (Join-Path $PSScriptRoot '..\..')).Path
 
 # ---- app-specific values ----------------------------------------------------------------------
-$Pkg = 'artcraft-launcher'          # cargo package and binary
-$GatewayPkg = 'artcraft-launcher-mcp' # cargo package of the shipped craft-ai-mcp gateway
+$Pkg = 'snipe-hub'          # cargo package and binary
+$GatewayPkg = 'snipe-hub-mcp' # cargo package of the shipped craft-ai-mcp gateway
 $GatewayExe = 'craft-ai-mcp.exe'
-$AppName = 'ArtCraft Launcher'      # display name
+$AppName = 'SnipeHub'      # display name
 
 function Invoke-Native([string] $What, [scriptblock] $Block) {
   Write-Output "==> $What"
@@ -41,7 +41,7 @@ function Invoke-Native([string] $What, [scriptblock] $Block) {
 }
 
 # The version lives in one place: [workspace.package] version in the root Cargo.toml.
-$Version = $env:ARTCRAFT_LAUNCHER_VERSION
+$Version = $env:SNIPE_HUB_VERSION
 if (-not $Version) {
   $inPkg = $false
   foreach ($line in Get-Content (Join-Path $Root 'Cargo.toml')) {
@@ -58,8 +58,8 @@ $Dist = if ($env:DIST) { $env:DIST } else { Join-Path $Root 'dist\release' }
 $TargetDir = if ($env:CARGO_TARGET_DIR) { $env:CARGO_TARGET_DIR } else { Join-Path $Root 'target' }
 New-Item -ItemType Directory -Force -Path $Dist | Out-Null
 
-if (-not $env:ARTCRAFT_LAUNCHER_BUILD_SHA) { $env:ARTCRAFT_LAUNCHER_BUILD_SHA = (git -C $Root rev-parse HEAD 2>$null) }
-if (-not $env:ARTCRAFT_LAUNCHER_BUILD_DATE) { $env:ARTCRAFT_LAUNCHER_BUILD_DATE = (Get-Date).ToUniversalTime().ToString('yyyy-MM-dd') }
+if (-not $env:SNIPE_HUB_BUILD_SHA) { $env:SNIPE_HUB_BUILD_SHA = (git -C $Root rev-parse HEAD 2>$null) }
+if (-not $env:SNIPE_HUB_BUILD_DATE) { $env:SNIPE_HUB_BUILD_DATE = (Get-Date).ToUniversalTime().ToString('yyyy-MM-dd') }
 
 Write-Output "$AppName $Version for Windows $Arch ($Target)"
 
@@ -69,7 +69,7 @@ if (-not $SkipBuild) {
   $flagVar = 'CARGO_TARGET_' + ($Target.ToUpper() -replace '-', '_') + '_RUSTFLAGS'
   [Environment]::SetEnvironmentVariable($flagVar, '-C target-feature=+crt-static')
   # Fail the build (rather than warn) if the icon/VERSIONINFO can't be embedded.
-  $env:ARTCRAFT_LAUNCHER_REQUIRE_WINRES = '1'
+  $env:SNIPE_HUB_REQUIRE_WINRES = '1'
   # The launcher and the craft-ai-mcp gateway it ships (Settings › AI agents).
   # Cargo reports the exact core build-script OUT_DIR, including for a fresh cached build.
   # Keep compiler diagnostics visible, but select the verified outputs from this build only.
@@ -79,7 +79,7 @@ if (-not $SkipBuild) {
         $message = $_ | ConvertFrom-Json
         if ($message.reason -eq 'compiler-message') { Write-Host $message.message.rendered }
         if ($message.reason -eq 'build-script-executed' -and
-            $message.package_id -match '#artcraft-launcher-core@') {
+            $message.package_id -match '#snipe-hub-core@') {
           $script:CatalogOutputDir = $message.out_dir
         }
       }
@@ -87,13 +87,13 @@ if (-not $SkipBuild) {
 } elseif (-not $CatalogOutputDir) {
   # -SkipBuild is for a previously built binary. Never guess between stale hashed OUT_DIRs.
   $outputs = @(Get-ChildItem -Directory -Path (Join-Path $TargetDir "$Target\release\build") -Filter 'out' -Recurse -ErrorAction SilentlyContinue |
-    Where-Object { $_.Parent.Name -like 'artcraft-launcher-core-*' -or $_.Parent.Parent.Name -eq 'artcraft-launcher-core' } |
+    Where-Object { $_.Parent.Name -like 'snipe-hub-core-*' -or $_.Parent.Parent.Name -eq 'snipe-hub-core' } |
     ForEach-Object { $_.FullName } |
     Where-Object { Test-Path -LiteralPath (Join-Path $_ 'catalog.toml') })
   if ($outputs.Count -eq 1) { $CatalogOutputDir = $outputs[0] }
 }
 if (-not $CatalogOutputDir -or -not (Test-Path -LiteralPath (Join-Path $CatalogOutputDir 'catalog.toml'))) {
-  throw 'Missing verified launcher catalog build output. Build the launcher first (ARTCRAFT_CATALOG_DIR supports offline builds), or pass -CatalogOutputDir for the exact prebuilt binary.'
+  throw 'Missing verified launcher catalog build output. Build the launcher first (SNIPE_HUB_CATALOG_DIR supports offline builds), or pass -CatalogOutputDir for the exact prebuilt binary.'
 }
 
 $Bin = Join-Path $TargetDir "$Target\release"
@@ -130,24 +130,24 @@ Copy-Item (Join-Path $Bin $GatewayExe) $Stage
 & (Join-Path $PSScriptRoot 'sign.ps1') (Join-Path $Stage $GatewayExe)
 
 # ---- MSI ---------------------------------------------------------------------------------------
-# The setup wizard's art, drawn here (System.Drawing) in getartcraft.com's style so the MSI shows
-# ArtCraft rather than WiX's stock bitmaps. Both must be 24-bit BMPs:
+# The setup wizard's art, drawn here (System.Drawing) in SnipeHub's downstream visual style so the MSI shows
+# SnipeHub rather than WiX's stock bitmaps. Both must be 24-bit BMPs:
 #   - dialog, 493x312: the Welcome and Finish pages' backdrop. Their text sits on the right, so
-#     that stays white; the left panel is ours: the blue ArtCraft mark, the white wordmark, a mono
+#     that stays white; the left panel is ours: the Snipe logomark, the light wordmark, a mono
 #     "Launcher" label and the Craft apps' icons in a hairline grid.
 #   - banner, 493x58: across the top of the inner pages. The page title is drawn over its left
 #     side, so that stays white; the right end is a dark cell with the mark.
-# The ArtCraft mark and wordmark are drawn as supplied (docs/brand/LICENSE-brand.txt).
+# The SnipeHub logomark and wordmark are drawn from the downstream replacement assets.
 function New-InstallerArt([string] $BannerOut, [string] $DialogOut) {
   Add-Type -AssemblyName System.Drawing
   $ink = [System.Drawing.ColorTranslator]::FromHtml('#121316')
-  $accent = [System.Drawing.ColorTranslator]::FromHtml('#2d81ff')
+  $accent = [System.Drawing.ColorTranslator]::FromHtml('#1f7a3a')
   $muted = [System.Drawing.Color]::FromArgb(153, 242, 241, 238)
   $line = [System.Drawing.Color]::FromArgb(38, 242, 241, 238)
   # Official apps in the signed catalog's order. Limit the art to its five-row grid.
   $apps = @(Get-Content -LiteralPath (Join-Path $CatalogOutputDir 'installer-apps.txt') | Select-Object -First 20)
-  $mark = [System.Drawing.Image]::FromFile((Join-Path $Root 'assets\app-icon\hicolor\256x256\apps\ai.storyteller.artcraft-launcher.png'))
-  $wordmark = [System.Drawing.Image]::FromFile((Join-Path $Root 'docs\brand\artcraft-logo-white.png'))
+  $mark = [System.Drawing.Image]::FromFile((Join-Path $Root 'assets\app-icon\hicolor\256x256\apps\com.snipebrowser.snipe-hub.png'))
+  $wordmark = [System.Drawing.Image]::FromFile((Join-Path $Root 'assets\app-icon\snipe-hub-wordmark-light.png'))
   # Reuse the exact build's signature- and digest-verified icons, including offline overrides.
   # No independent catalog parser or network fetch is needed at packaging time.
   $icons = $apps | ForEach-Object {
@@ -242,8 +242,8 @@ foreach ($f in 'README.md', 'LICENSE-MIT', 'LICENSE-APACHE', 'NOTICE', 'ATTRIBUT
   $p = Join-Path $Root $f
   if (Test-Path $p) { Copy-Item $p $Portable }
 }
-# portable.txt beside artcraft-launcher.exe switches on portable mode: settings and the download
-# cache go to ArtCraftLauncherData\ next to the exe instead of %APPDATA%.
+# portable.txt beside snipe-hub.exe switches on portable mode: settings and the download
+# cache go to SnipeHubData\ next to the exe instead of %APPDATA%.
 Copy-Item (Join-Path $PSScriptRoot 'portable.txt') $Portable
 $Zip = Join-Path $Dist "$Pkg-$Version-windows-$Arch-portable.zip"
 Remove-Item -Force $Zip -ErrorAction SilentlyContinue
