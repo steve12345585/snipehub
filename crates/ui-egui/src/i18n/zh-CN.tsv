@@ -256,24 +256,24 @@ filter	Installed	已安装
 @plural	{n} app|{n} apps	{n} 个应用
 @plural	{count} download|{count} downloads	{count} 次下载
 artcraft	AI image and video creation	AI 图像与视频创作
-photocraft	Image editing	图像编辑
-vectorcraft	Vector illustration	矢量插画
-filmcraft	Video editing, color and sound	视频剪辑、调色和声音处理
-lightcraft	Photo library and raw development	照片管理与 RAW 处理
-pdfcraft	Reading, organizing and protecting PDFs	PDF 阅读、整理和保护
-effectcraft	Motion graphics and visual effects	动态图形与视觉特效
-designcraft	Page layout and publishing	页面排版与出版
-wordcraft	Writing and document design	写作与文档设计
-deckcraft	Presentations and slide shows	演示文稿与幻灯片
-gridcraft	Spreadsheets and data	电子表格与数据处理
-craft-anything	Find out how any software works, then craft your own	了解任何软件的工作原理，然后打造你自己的版本
+snipephoto	Image editing	图像编辑
+snipevector	Vector illustration	矢量插画
+snipefilm	Video editing, color and sound	视频剪辑、调色和声音处理
+snipelight	Photo library and raw development	照片管理与 RAW 处理
+snipepdf	Reading, organizing and protecting PDFs	PDF 阅读、整理和保护
+snipefx	Motion graphics and visual effects	动态图形与视觉特效
+snipedesign	Page layout and publishing	页面排版与出版
+snipepad	Writing and document design	写作与文档设计
+snipedeck	Presentations and slide shows	演示文稿与幻灯片
+snipegrid	Spreadsheets and data	电子表格与数据处理
+snipe-anything	Find out how any software works, then craft your own	了解任何软件的工作原理，然后打造你自己的版本
 solidcraft	Parametric 3D CAD	参数化三维 CAD
 mailcraft	Mail, calendar and contacts	邮件、日历和联系人
 notecraft	Notes, notebooks and canvas pages	笔记、笔记本与画布页面
-cadcraft	Computer-aided design and drafting	计算机辅助设计与制图
-soundcraft	Recording, editing and mixing audio	音频录制、编辑与混音
+snipecad	Computer-aided design and drafting	计算机辅助设计与制图
+snipesound	Recording, editing and mixing audio	音频录制、编辑与混音
 loopcraft	Pattern-based music workstation	基于乐段编排的音乐工作站
-figcraft	Interface design and prototyping	界面设计与原型制作
+snipefig	Interface design and prototyping	界面设计与原型制作
 
 	Show in Files	在文件管理器中显示
 	Loading SnipeHub…	正在加载 SnipeHub…
@@ -403,31 +403,31 @@ column	Version	版本
 	Older launcher versions require a manual reinstall.	旧版启动器需要手动重新安装。
 	Your files may not open in older versions.	旧版可能无法打开你的文件。
 	Enable automatic installs in Settings to follow new nightly builds.	在设置中启用自动安装，即可跟进新的每日构建版。
-texturecraft	3D texture painting	3D 纹理绘制
-texturecraft	Paint materials on 3D models and export textures.	在 3D 模型上绘制材质并导出纹理。
-texturecraft	Materials	材质
-texturecraft	Mesh maps	网格贴图
-texturecraft	Bake mesh maps and use smart materials.	烘焙网格贴图并使用智能材质。
-texturecraft	Paint textures on 3D models.	在 3D 模型上绘制纹理。
+snipetexture	3D texture painting	3D 纹理绘制
+snipetexture	Paint materials on 3D models and export textures.	在 3D 模型上绘制材质并导出纹理。
+snipetexture	Materials	材质
+snipetexture	Mesh maps	网格贴图
+snipetexture	Bake mesh maps and use smart materials.	烘焙网格贴图并使用智能材质。
+snipetexture	Paint textures on 3D models.	在 3D 模型上绘制纹理。
 	Hide community apps	隐藏社区应用
-materialcraft	Procedural material design	程序化材质设计
-materialcraft	Build materials with node graphs.	使用节点图构建材质。
-materialcraft	Create tileable PBR materials and export texture maps.	创建可无缝平铺的 PBR 材质并导出纹理贴图。
-materialcraft	Node graphs	节点图
-materialcraft	Combine noises, patterns and filters.	组合噪声、图案和滤镜。
-materialcraft	Live previews	实时预览
-materialcraft	Preview materials in 2D and on 3D models.	在二维视图和三维模型上预览材质。
+snipematerial	Procedural material design	程序化材质设计
+snipematerial	Build materials with node graphs.	使用节点图构建材质。
+snipematerial	Create tileable PBR materials and export texture maps.	创建可无缝平铺的 PBR 材质并导出纹理贴图。
+snipematerial	Node graphs	节点图
+snipematerial	Combine noises, patterns and filters.	组合噪声、图案和滤镜。
+snipematerial	Live previews	实时预览
+snipematerial	Preview materials in 2D and on 3D models.	在二维视图和三维模型上预览材质。
 	Advanced	高级
 	Migrate Flatpak bundles to ArtCraft OCI (experimental)	将 Flatpak 软件包迁移到 ArtCraft OCI（实验性）
 	On update, switch first party apps when the matching package is available. Otherwise, keep using bundles.	更新时，如果有对应的软件包，则迁移 ArtCraft 官方应用；否则继续使用独立软件包。
 	The OCI repository is a preview with GPG verification disabled.	OCI 仓库目前处于预览阶段，GPG 验证已禁用。
-anicraft	2D vector animation	二维矢量动画
-anicraft	Vector animation on a timeline you know.	在你熟悉的时间线上制作矢量动画。
-anicraft	Open-source 2D vector animation, built in pure Rust.	纯 Rust 构建的开源二维矢量动画。
-anicraft	Familiar by design	布局熟悉自然
-anicraft	Stage, tools, timeline, layers, keyframes, Properties and Library sit where animators expect them, with onion skinning for in-betweening.	舞台、工具、时间线、图层、关键帧、“属性”和“库”均位于动画师熟悉的直观位置，并配有洋葱皮功能。
-anicraft	Tweens that ease	流畅补间缓动
-anicraft	Classic tweens with eight easing presets and custom ease curves, plus shape tweens that morph one vector contour into another.	经典补间具备八种缓动预设与自定义曲线，外加将一种矢量轮廓变换为另一种的形状补间。
+snipemotion	2D vector animation	二维矢量动画
+snipemotion	Vector animation on a timeline you know.	在你熟悉的时间线上制作矢量动画。
+snipemotion	Open-source 2D vector animation, built in pure Rust.	纯 Rust 构建的开源二维矢量动画。
+snipemotion	Familiar by design	布局熟悉自然
+snipemotion	Stage, tools, timeline, layers, keyframes, Properties and Library sit where animators expect them, with onion skinning for in-betweening.	舞台、工具、时间线、图层、关键帧、“属性”和“库”均位于动画师熟悉的直观位置，并配有洋葱皮功能。
+snipemotion	Tweens that ease	流畅补间缓动
+snipemotion	Classic tweens with eight easing presets and custom ease curves, plus shape tweens that morph one vector contour into another.	经典补间具备八种缓动预设与自定义曲线，外加将一种矢量轮廓变换为另一种的形状补间。
 	Version pinned to {version}. Click to unlock.	版本已固定为 {version}。点击解锁。
 	Unlock version?	解锁版本？
 	{app} is pinned to {version}. Follow the latest release instead?	{app} 已固定为 {version}。是否改为跟随最新版本？

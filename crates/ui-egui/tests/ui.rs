@@ -3651,8 +3651,8 @@ fn feed_announcements_and_alerts_show_until_dismissed() {
     let sent = Rc::new(RefCell::new(Vec::new()));
     let mut evs = events();
     evs.push(Event::Notices {
-        announcements: vec![notice("a1", "CADCraft 1.0 is out", Some("https://getartcraft.com/news"))],
-        alerts: vec![notice("x1", "Security update", Some("https://getartcraft.com/security"))],
+        announcements: vec![notice("a1", "CADCraft 1.0 is out", Some("https://snipebrowser.com/news"))],
+        alerts: vec![notice("x1", "Security update", Some("https://snipebrowser.com/security"))],
     });
     let mut backend = Some(Fake {
         events: evs,

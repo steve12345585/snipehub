@@ -186,24 +186,24 @@
 	Tarball (.tar.gz)	Архів (.tar.gz)
 
 # Contextual: each app's tagline, keyed by app id
-photocraft	Image editing	Редагування зображень
-vectorcraft	Vector illustration	Векторна іллюстрація
-filmcraft	Video editing, color and sound	Монтаж відео, корекція кольору та звук
-lightcraft	Photo library and raw development	Фототека та проявка RAW
-pdfcraft	Reading, organizing and protecting PDFs	Читання, впорядкування та захист PDF
-effectcraft	Motion graphics and visual effects	Моушн-графіка та візуальні ефекти
-designcraft	Page layout and publishing	Верстка та публікації
-wordcraft	Writing and document design	Написання текстів та оформлення документів
-deckcraft	Presentations and slide shows	Презентації та слайд-шоу
-gridcraft	Spreadsheets and data	Електронні таблиці та дані
-craft-anything	Find out how any software works, then craft your own	Дізнайтеся, як працює будь-яка програма, і створіть свою
+snipephoto	Image editing	Редагування зображень
+snipevector	Vector illustration	Векторна іллюстрація
+snipefilm	Video editing, color and sound	Монтаж відео, корекція кольору та звук
+snipelight	Photo library and raw development	Фототека та проявка RAW
+snipepdf	Reading, organizing and protecting PDFs	Читання, впорядкування та захист PDF
+snipefx	Motion graphics and visual effects	Моушн-графіка та візуальні ефекти
+snipedesign	Page layout and publishing	Верстка та публікації
+snipepad	Writing and document design	Написання текстів та оформлення документів
+snipedeck	Presentations and slide shows	Презентації та слайд-шоу
+snipegrid	Spreadsheets and data	Електронні таблиці та дані
+snipe-anything	Find out how any software works, then craft your own	Дізнайтеся, як працює будь-яка програма, і створіть свою
 solidcraft	Parametric 3D CAD	Параметричний 3D CAD
 mailcraft	Mail, calendar and contacts	Пошта, календар і контакти
 notecraft	Notes, notebooks and canvas pages	Нотатки, записники та сторінки-полотна
-cadcraft	Computer-aided design and drafting	Комп’ютерне проєктування та креслення
-soundcraft	Recording, editing and mixing audio	Запис, редагування та зведення звуку
+snipecad	Computer-aided design and drafting	Комп’ютерне проєктування та креслення
+snipesound	Recording, editing and mixing audio	Запис, редагування та зведення звуку
 loopcraft	Pattern-based music workstation	Музична робоча станція на основі патернів
-figcraft	Interface design and prototyping	Дизайн інтерфейсів та прототипування
+snipefig	Interface design and prototyping	Дизайн інтерфейсів та прототипування
 
 # Contextual: month abbreviations for date rendering
 month	Jan	січ.
@@ -425,27 +425,27 @@ filter	Installed	Встановлені
 	Older launcher versions require a manual reinstall.	Для повернення до старішої версії лаунчера потрібне ручне перевстановлення.
 	Your files may not open in older versions.	У старіших версіях ваші файли можуть не відкритися.
 	Enable automatic installs in Settings to follow new nightly builds.	Щоб отримувати нові нічні збірки, увімкніть автоматичне встановлення в налаштуваннях.
-texturecraft	3D texture painting	Малювання 3D-текстур
-texturecraft	Paint materials on 3D models and export textures.	Малюйте матеріали на 3D-моделях і експортуйте текстури.
-texturecraft	Materials	Матеріали
-texturecraft	Mesh maps	Карти сітки
-texturecraft	Bake mesh maps and use smart materials.	Запікайте карти сітки та використовуйте розумні матеріали.
-texturecraft	Paint textures on 3D models.	Малюйте текстури на 3D-моделях.
-materialcraft	Procedural material design	Процедурний дизайн матеріалів
-materialcraft	Build materials with node graphs.	Створюйте матеріали за допомогою графів вузлів.
-materialcraft	Create tileable PBR materials and export texture maps.	Створюйте безшовні PBR-матеріали та експортуйте карти текстур.
-materialcraft	Node graphs	Графи вузлів
-materialcraft	Combine noises, patterns and filters.	Поєднуйте шуми, візерунки та фільтри.
-materialcraft	Live previews	Перегляд у реальному часі
-materialcraft	Preview materials in 2D and on 3D models.	Переглядайте матеріали у 2D та на 3D-моделях.
+snipetexture	3D texture painting	Малювання 3D-текстур
+snipetexture	Paint materials on 3D models and export textures.	Малюйте матеріали на 3D-моделях і експортуйте текстури.
+snipetexture	Materials	Матеріали
+snipetexture	Mesh maps	Карти сітки
+snipetexture	Bake mesh maps and use smart materials.	Запікайте карти сітки та використовуйте розумні матеріали.
+snipetexture	Paint textures on 3D models.	Малюйте текстури на 3D-моделях.
+snipematerial	Procedural material design	Процедурний дизайн матеріалів
+snipematerial	Build materials with node graphs.	Створюйте матеріали за допомогою графів вузлів.
+snipematerial	Create tileable PBR materials and export texture maps.	Створюйте безшовні PBR-матеріали та експортуйте карти текстур.
+snipematerial	Node graphs	Графи вузлів
+snipematerial	Combine noises, patterns and filters.	Поєднуйте шуми, візерунки та фільтри.
+snipematerial	Live previews	Перегляд у реальному часі
+snipematerial	Preview materials in 2D and on 3D models.	Переглядайте матеріали у 2D та на 3D-моделях.
 	Hide community apps	Приховати застосунки спільноти
-anicraft	2D vector animation	2D-векторна анімація
-anicraft	Vector animation on a timeline you know.	Векторна анімація на звичній шкалі часу.
-anicraft	Open-source 2D vector animation, built in pure Rust.	2D-векторна анімація з відкритим кодом, написана на чистому Rust.
-anicraft	Familiar by design	Звичний інтерфейс
-anicraft	Stage, tools, timeline, layers, keyframes, Properties and Library sit where animators expect them, with onion skinning for in-betweening.	Сцена, інструменти, шкала часу, шари, ключові кадри, Властивості та Бібліотека розташовані там, де їх очікують аніматори, а шлейф кальки полегшує роботу з проміжними кадрами.
-anicraft	Tweens that ease	Плавні переходи
-anicraft	Classic tweens with eight easing presets and custom ease curves, plus shape tweens that morph one vector contour into another.	Класичні переходи з вісьмома пресетами плавності та власними кривими, а також переходи, що перетворюють один векторний контур на інший.
+snipemotion	2D vector animation	2D-векторна анімація
+snipemotion	Vector animation on a timeline you know.	Векторна анімація на звичній шкалі часу.
+snipemotion	Open-source 2D vector animation, built in pure Rust.	2D-векторна анімація з відкритим кодом, написана на чистому Rust.
+snipemotion	Familiar by design	Звичний інтерфейс
+snipemotion	Stage, tools, timeline, layers, keyframes, Properties and Library sit where animators expect them, with onion skinning for in-betweening.	Сцена, інструменти, шкала часу, шари, ключові кадри, Властивості та Бібліотека розташовані там, де їх очікують аніматори, а шлейф кальки полегшує роботу з проміжними кадрами.
+snipemotion	Tweens that ease	Плавні переходи
+snipemotion	Classic tweens with eight easing presets and custom ease curves, plus shape tweens that morph one vector contour into another.	Класичні переходи з вісьмома пресетами плавності та власними кривими, а також переходи, що перетворюють один векторний контур на інший.
 
 # Agent integration and download scheduling.
 	AI agents	ШІ-агенти

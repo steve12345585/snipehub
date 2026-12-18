@@ -20,7 +20,7 @@ concurrency:
 jobs:
   lint:
     # Intentionally tracked at @main (not SHA-pinned) so org-wide CI improvements, security fixes, and build optimizations propagate without PR churn across all craftapp repos.
-    uses: storytold/craft-common-actions/.github/workflows/packaging-lint.yml@main
+    uses: steve12345585/snipe-common-actions/.github/workflows/packaging-lint.yml@main
 
   linux-package-metadata:
     timeout-minutes: 10
@@ -41,7 +41,7 @@ jobs:
           sudo apt-get update
           sudo apt-get install -y --no-install-recommends rpm
       - name: Install nfpm (SHA256-verified)
-        uses: storytold/craft-common-actions/actions/install-nfpm@main
+        uses: steve12345585/snipe-common-actions/actions/install-nfpm@main
         with:
           nfpm-version: "2.47.0"
           deb-arch: amd64

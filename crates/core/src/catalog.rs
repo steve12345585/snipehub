@@ -22,7 +22,7 @@ pub struct CraftApp {
     pub name: &'static str,
     /// What it's for, in a few words (English; the UI translates it by app id).
     pub tagline: &'static str,
-    /// Brand colour (sRGB), for surfaces: getartcraft.com's `--app`.
+    /// Brand colour (sRGB), for surfaces: snipebrowser.com's `--app`.
     pub color: [u8; 3],
     /// The brand colour for text on a light background (the site's light `--app-ink`).
     pub ink_light: [u8; 3],
@@ -49,7 +49,7 @@ pub struct CraftApp {
     pub bundle: Option<&'static str>,
     /// Older bundle ids its Flatpak shipped under (`SolidCraft` was `ai.storyteller.solidcraft`).
     pub former_bundles: &'static [&'static str],
-    /// Its website, when it isn't a page on getartcraft.com (a community app has its own).
+    /// Its website, when it isn't a page on snipebrowser.com (a community app has its own).
     pub site: Option<&'static str>,
     /// The Apple Developer team whose Developer ID signature its macOS build must carry. `None`
     /// while those builds carry no signature the launcher can check: it then opens a copy that's
@@ -78,9 +78,9 @@ impl CraftApp {
         format!("https://github.com/{}", self.repo)
     }
 
-    /// The app's website: its page on getartcraft.com, or a community app's own site.
+    /// The app's website: its page on snipebrowser.com, or a community app's own site.
     pub fn website(&self) -> String {
-        self.site.map_or_else(|| format!("https://getartcraft.com/apps/{}", self.id), str::to_string)
+        self.site.map_or_else(|| "https://snipebrowser.com".to_string(), str::to_string)
     }
 
     /// Whether the launcher installs this app from a `kind` package.
@@ -331,7 +331,7 @@ mod tests {
         assert_eq!(app.kind, AppKind::Official);
         assert_eq!(app.repo, "storytold/texturecraft");
         assert_eq!(app.bundle_id(), "ai.storyteller.texturecraft");
-        assert_eq!(app.website(), "https://getartcraft.com/apps/texturecraft");
+        assert_eq!(app.website(), "https://snipebrowser.com");
         assert_eq!(app.mac_team, Some(ARTCRAFT_TEAM_ID));
     }
 
@@ -342,7 +342,7 @@ mod tests {
         assert_eq!(app.repo, "storytold/materialcraft");
         assert_eq!(app.bundle_id(), "ai.storyteller.materialcraft");
         assert!(
-            matches!(app.website().as_str(), "https://getartcraft.com/apps/materialcraft" | "https://github.com/storytold/materialcraft"),
+            matches!(app.website().as_str(), "https://snipebrowser.com" | "https://github.com/storytold/materialcraft"),
             "unexpected materialcraft website: {}",
             app.website()
         );
@@ -365,7 +365,7 @@ mod tests {
         assert_eq!(ca.kind, AppKind::Official);
         assert_eq!(ca.repo, "storytold/craft-anything");
         assert_eq!(ca.bundle_id(), "ai.storyteller.craft-anything");
-        assert_eq!(ca.website(), "https://getartcraft.com/apps/craft-anything");
+        assert_eq!(ca.website(), "https://snipebrowser.com");
         assert_eq!(ca.mac_team, Some(ARTCRAFT_TEAM_ID));
     }
 
@@ -374,8 +374,8 @@ mod tests {
         let pdf = CraftApp::by_id("pdfcraft").unwrap();
         assert_eq!(pdf.stems().collect::<Vec<_>>(), ["pdfcraft", "printcraft"]);
         assert_eq!(pdf.names().collect::<Vec<_>>(), ["PdfCraft", "PrintCraft"]);
-        assert_eq!(pdf.website(), "https://getartcraft.com/apps/pdfcraft");
-        assert_eq!(CraftApp::by_id("wordcraft").unwrap().website(), "https://getartcraft.com/apps/wordcraft");
+        assert_eq!(pdf.website(), "https://snipebrowser.com");
+        assert_eq!(CraftApp::by_id("wordcraft").unwrap().website(), "https://snipebrowser.com");
     }
 
     /// Apps can specify custom macOS bundle names and platform support.

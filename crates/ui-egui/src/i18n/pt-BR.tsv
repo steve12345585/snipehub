@@ -180,24 +180,24 @@
 
 # Contextual: each app's tagline, keyed by app id
 artcraft	AI image and video creation	Criação de imagens e vídeos com IA
-photocraft	Image editing	Edição de imagens
-vectorcraft	Vector illustration	Ilustração vetorial
-filmcraft	Video editing, color and sound	Edição de vídeo, cor e som
-lightcraft	Photo library and raw development	Biblioteca de fotos e revelação RAW
-pdfcraft	Reading, organizing and protecting PDFs	Leitura, organização e proteção de PDFs
-effectcraft	Motion graphics and visual effects	Motion graphics e efeitos visuais
-designcraft	Page layout and publishing	Diagramação de páginas e publicação
-wordcraft	Writing and document design	Escrita e design de documentos
-deckcraft	Presentations and slide shows	Apresentações e slides
-gridcraft	Spreadsheets and data	Planilhas e dados
-craft-anything	Find out how any software works, then craft your own	Descubra como qualquer software funciona e crie o seu
+snipephoto	Image editing	Edição de imagens
+snipevector	Vector illustration	Ilustração vetorial
+snipefilm	Video editing, color and sound	Edição de vídeo, cor e som
+snipelight	Photo library and raw development	Biblioteca de fotos e revelação RAW
+snipepdf	Reading, organizing and protecting PDFs	Leitura, organização e proteção de PDFs
+snipefx	Motion graphics and visual effects	Motion graphics e efeitos visuais
+snipedesign	Page layout and publishing	Diagramação de páginas e publicação
+snipepad	Writing and document design	Escrita e design de documentos
+snipedeck	Presentations and slide shows	Apresentações e slides
+snipegrid	Spreadsheets and data	Planilhas e dados
+snipe-anything	Find out how any software works, then craft your own	Descubra como qualquer software funciona e crie o seu
 solidcraft	Parametric 3D CAD	CAD 3D paramétrico
 mailcraft	Mail, calendar and contacts	E-mail, agenda e contatos
 notecraft	Notes, notebooks and canvas pages	Notas, cadernos e páginas de tela
-cadcraft	Computer-aided design and drafting	Desenho técnico e projeto assistido por computador (CAD)
-soundcraft	Recording, editing and mixing audio	Gravação, edição e mixagem de áudio
+snipecad	Computer-aided design and drafting	Desenho técnico e projeto assistido por computador (CAD)
+snipesound	Recording, editing and mixing audio	Gravação, edição e mixagem de áudio
 loopcraft	Pattern-based music workstation	Estação de produção musical baseada em padrões
-figcraft	Interface design and prototyping	Design de interfaces e prototipagem
+snipefig	Interface design and prototyping	Design de interfaces e prototipagem
 
 # Contextual: month abbreviations for date rendering
 month	Jan	jan.
@@ -423,31 +423,31 @@ column	Author	Autor
 	Older launcher versions require a manual reinstall.	Versões antigas do inicializador exigem reinstalação manual.
 	Your files may not open in older versions.	Seus arquivos podem não abrir em versões antigas.
 	Enable automatic installs in Settings to follow new nightly builds.	Ative as instalações automáticas nas Configurações para receber as novas versões noturnas.
-texturecraft	3D texture painting	Pintura de texturas 3D
-texturecraft	Paint materials on 3D models and export textures.	Pinte materiais em modelos 3D e exporte texturas.
-texturecraft	Materials	Materiais
-texturecraft	Mesh maps	Mapas de malha
-texturecraft	Bake mesh maps and use smart materials.	Gere mapas de malha e use materiais inteligentes.
-texturecraft	Paint textures on 3D models.	Pinte texturas em modelos 3D.
+snipetexture	3D texture painting	Pintura de texturas 3D
+snipetexture	Paint materials on 3D models and export textures.	Pinte materiais em modelos 3D e exporte texturas.
+snipetexture	Materials	Materiais
+snipetexture	Mesh maps	Mapas de malha
+snipetexture	Bake mesh maps and use smart materials.	Gere mapas de malha e use materiais inteligentes.
+snipetexture	Paint textures on 3D models.	Pinte texturas em modelos 3D.
 	Hide community apps	Ocultar aplicativos da comunidade
-materialcraft	Procedural material design	Design de materiais procedurais
-materialcraft	Build materials with node graphs.	Crie materiais com grafos de nós.
-materialcraft	Create tileable PBR materials and export texture maps.	Crie materiais PBR repetíveis sem emendas e exporte mapas de texturas.
-materialcraft	Node graphs	Grafos de nós
-materialcraft	Combine noises, patterns and filters.	Combine ruídos, padrões e filtros.
-materialcraft	Live previews	Pré-visualizações ao vivo
-materialcraft	Preview materials in 2D and on 3D models.	Visualize materiais em 2D e em modelos 3D.
+snipematerial	Procedural material design	Design de materiais procedurais
+snipematerial	Build materials with node graphs.	Crie materiais com grafos de nós.
+snipematerial	Create tileable PBR materials and export texture maps.	Crie materiais PBR repetíveis sem emendas e exporte mapas de texturas.
+snipematerial	Node graphs	Grafos de nós
+snipematerial	Combine noises, patterns and filters.	Combine ruídos, padrões e filtros.
+snipematerial	Live previews	Pré-visualizações ao vivo
+snipematerial	Preview materials in 2D and on 3D models.	Visualize materiais em 2D e em modelos 3D.
 	Advanced	Avançado
 	Migrate Flatpak bundles to ArtCraft OCI (experimental)	Migrar pacotes Flatpak para ArtCraft OCI (experimental)
 	On update, switch first party apps when the matching package is available. Otherwise, keep using bundles.	Ao atualizar, migrar os aplicativos da ArtCraft quando o pacote correspondente estiver disponível. Caso contrário, continuar usando pacotes independentes.
 	The OCI repository is a preview with GPG verification disabled.	O repositório OCI é uma prévia com a verificação GPG desativada.
-anicraft	2D vector animation	Animação vetorial 2D
-anicraft	Vector animation on a timeline you know.	Animação vetorial em uma linha do tempo familiar.
-anicraft	Open-source 2D vector animation, built in pure Rust.	Animação vetorial 2D de código aberto, criada em Rust puro.
-anicraft	Familiar by design	Design familiar
-anicraft	Stage, tools, timeline, layers, keyframes, Properties and Library sit where animators expect them, with onion skinning for in-betweening.	Palco, ferramentas, linha do tempo, camadas, quadros-chave, Propriedades e Biblioteca onde os animadores esperam, com papel vegetal.
-anicraft	Tweens that ease	Interpolações suaves
-anicraft	Classic tweens with eight easing presets and custom ease curves, plus shape tweens that morph one vector contour into another.	Interpolações clássicas com oito predefinições de suavização e curvas personalizadas, além de interpolação de forma.
+snipemotion	2D vector animation	Animação vetorial 2D
+snipemotion	Vector animation on a timeline you know.	Animação vetorial em uma linha do tempo familiar.
+snipemotion	Open-source 2D vector animation, built in pure Rust.	Animação vetorial 2D de código aberto, criada em Rust puro.
+snipemotion	Familiar by design	Design familiar
+snipemotion	Stage, tools, timeline, layers, keyframes, Properties and Library sit where animators expect them, with onion skinning for in-betweening.	Palco, ferramentas, linha do tempo, camadas, quadros-chave, Propriedades e Biblioteca onde os animadores esperam, com papel vegetal.
+snipemotion	Tweens that ease	Interpolações suaves
+snipemotion	Classic tweens with eight easing presets and custom ease curves, plus shape tweens that morph one vector contour into another.	Interpolações clássicas com oito predefinições de suavização e curvas personalizadas, além de interpolação de forma.
 	Version pinned to {version}. Click to unlock.	Versão fixada em {version}. Clique para desbloquear.
 	Unlock version?	Desbloquear versão?
 	{app} is pinned to {version}. Follow the latest release instead?	{app} está fixado na versão {version}. Usar a versão mais recente?

@@ -10,9 +10,9 @@ A dedicated vector SnipeHub mark can replace them later without changing the pac
 
 ## Files
 
-- `snipe-hub.svg`: scalable icon wrapper embedding the supplied raster icon; also copied into the hicolor scalable icon slot.
+- `snipe-hub.svg`: scalable icon master (supplied SVG); also copied into the hicolor scalable icon slot.
 - `snipe-hub-1024.png`: 1024 px render used by macOS packaging.
-- `snipe-hub-wordmark.svg`: scalable wordmark wrapper embedding the supplied raster wordmark.
+- `snipe-hub-wordmark.svg`: scalable wordmark master (supplied SVG).
 - `snipe-hub-wordmark-light.png`, `snipe-hub-wordmark-dark.png`: header wordmark artwork.
 - `snipe-hub.icns`: macOS bundle icon (`CFBundleIconFile`).
 - `snipe-hub.ico`: Windows icon, embedded in the `.exe` by `apps/snipe-hub/build.rs` and used

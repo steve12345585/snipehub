@@ -18,7 +18,7 @@ pub(crate) struct LinuxSigner<'a> {
 /// The ArtCraft Linux Release Signing Key, the same key that signs stable Linux releases' `.asc`
 /// files (craft-common-actions' shared release workflow, `sign-linux.sh`) and the ArtCraft OCI
 /// Flatpak images. Provenance: Infra, who hold the key, handed over the public key and the
-/// primary fingerprint below on 2026-11-23, and the same key is the `GPGKey` in getartcraft.com's
+/// primary fingerprint below on 2026-11-23, and the same key is the `GPGKey` in snipebrowser.com's
 /// artcraft-oci.flatpakrepo, published independently of any release. (A copy also ships with
 /// PhotoCraft releases, but that copy is vouched for only by its own signature, so it is not
 /// evidence.) Signatures come from its signing subkey 568DC1F68F8FAECC797F3C7B006DAF6BB0EF334E;

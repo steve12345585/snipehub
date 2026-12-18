@@ -24,7 +24,7 @@ jobs:
   test:
     if: contains(github.event.pull_request.labels.*.name, 'full-ci') && (github.event.action != 'labeled' || github.event.label.name == 'full-ci')
     # Tracks @main so suite-wide CI fixes reach every app without a PR in each repository.
-    uses: storytold/craft-common-actions/.github/workflows/gate.yml@main
+    uses: steve12345585/snipe-common-actions/.github/workflows/gate.yml@main
     with:
       os: '["macos-15"]'
       # The launcher bundles its own fonts (assets/fonts/) and builds nothing from craft-fonts.

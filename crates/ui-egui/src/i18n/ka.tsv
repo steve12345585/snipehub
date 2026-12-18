@@ -196,21 +196,21 @@
 
 # Contextual: each app's tagline, keyed by app id
 artcraft	AI image and video creation	სურათებისა და ვიდეოების შექმნა ხელოვნური ინტელექტით
-photocraft	Image editing	გამოსახულებების რედაქტირება
-vectorcraft	Vector illustration	ვექტორული ილუსტრაცია
-filmcraft	Video editing, color and sound	ვიდეოს მონტაჟი, ფერი და ხმა
-lightcraft	Photo library and raw development	ფოტოთეკა და RAW-ის დამუშავება
-pdfcraft	Reading, organizing and protecting PDFs	PDF-ების კითხვა, ორგანიზება და დაცვა
-effectcraft	Motion graphics and visual effects	მოძრავი გრაფიკა და ეფექტები
-designcraft	Page layout and publishing	გვერდების მაკეტირება და გამოცემა
-wordcraft	Writing and document design	წერა და დოკუმენტების დიზაინი
-deckcraft	Presentations and slide shows	პრეზენტაციები და სლაიდშოუები
-gridcraft	Spreadsheets and data	ელცხრილები და მონაცემები
-craft-anything	Find out how any software works, then craft your own	გაიგეთ, როგორ მუშაობს ნებისმიერი პროგრამა, და შექმენით საკუთარი
-cadcraft	Computer-aided design and drafting	დაპროექტება და ნახაზები
-soundcraft	Recording, editing and mixing audio	აუდიოს ჩაწერა, რედაქტირება და მიქსირება
+snipephoto	Image editing	გამოსახულებების რედაქტირება
+snipevector	Vector illustration	ვექტორული ილუსტრაცია
+snipefilm	Video editing, color and sound	ვიდეოს მონტაჟი, ფერი და ხმა
+snipelight	Photo library and raw development	ფოტოთეკა და RAW-ის დამუშავება
+snipepdf	Reading, organizing and protecting PDFs	PDF-ების კითხვა, ორგანიზება და დაცვა
+snipefx	Motion graphics and visual effects	მოძრავი გრაფიკა და ეფექტები
+snipedesign	Page layout and publishing	გვერდების მაკეტირება და გამოცემა
+snipepad	Writing and document design	წერა და დოკუმენტების დიზაინი
+snipedeck	Presentations and slide shows	პრეზენტაციები და სლაიდშოუები
+snipegrid	Spreadsheets and data	ელცხრილები და მონაცემები
+snipe-anything	Find out how any software works, then craft your own	გაიგეთ, როგორ მუშაობს ნებისმიერი პროგრამა, და შექმენით საკუთარი
+snipecad	Computer-aided design and drafting	დაპროექტება და ნახაზები
+snipesound	Recording, editing and mixing audio	აუდიოს ჩაწერა, რედაქტირება და მიქსირება
 loopcraft	Pattern-based music workstation	მუსიკის შექმნა განმეორებადი მუსიკალური ფრაზებით
-figcraft	Interface design and prototyping	ინტერფეისის დიზაინი და პროტოტიპირება
+snipefig	Interface design and prototyping	ინტერფეისის დიზაინი და პროტოტიპირება
 solidcraft	Parametric 3D CAD	პარამეტრული 3D დაპროექტება
 mailcraft	Mail, calendar and contacts	ფოსტა, კალენდარი და კონტაქტები
 notecraft	Notes, notebooks and canvas pages	შენიშვნები, ბლოკნოტები და ტილოს გვერდები
@@ -437,28 +437,28 @@ column	Author	ავტორი
 	Older launcher versions require a manual reinstall.	Launcher-ის ძველ ვერსიებს ხელით ხელახალი ინსტალაცია სჭირდება.
 	Your files may not open in older versions.	თქვენი ფაილები შეიძლება ძველ ვერსიებში არ გაიხსნას.
 	Enable automatic installs in Settings to follow new nightly builds.	ახალი ღამის ვერსიების მისაღებად პარამეტრებში ჩართეთ ავტომატური ინსტალაცია.
-texturecraft	3D texture painting	3D ტექსტურების ხატვა
-texturecraft	Paint materials on 3D models and export textures.	3D მოდელებზე მასალებით ხატვა და ტექსტურების ექსპორტი.
-texturecraft	Materials	მასალები
-texturecraft	Mesh maps	ბადის რუკები
-texturecraft	Bake mesh maps and use smart materials.	ბადის რუკების გამოცხობა და ჭკვიანი მასალების გამოყენება.
-texturecraft	Paint textures on 3D models.	3D მოდელებზე ტექსტურების ხატვა.
+snipetexture	3D texture painting	3D ტექსტურების ხატვა
+snipetexture	Paint materials on 3D models and export textures.	3D მოდელებზე მასალებით ხატვა და ტექსტურების ექსპორტი.
+snipetexture	Materials	მასალები
+snipetexture	Mesh maps	ბადის რუკები
+snipetexture	Bake mesh maps and use smart materials.	ბადის რუკების გამოცხობა და ჭკვიანი მასალების გამოყენება.
+snipetexture	Paint textures on 3D models.	3D მოდელებზე ტექსტურების ხატვა.
 	Hide community apps	საზოგადოების აპლიკაციების დამალვა
-materialcraft	Procedural material design	პროცედურული მასალების დიზაინი
-materialcraft	Build materials with node graphs.	მასალების აწყობა კვანძების გრაფებით.
-materialcraft	Create tileable PBR materials and export texture maps.	უნაკერო PBR მასალების შექმნა და ტექსტურების რუკების ექსპორტი.
-materialcraft	Node graphs	კვანძების გრაფები
-materialcraft	Combine noises, patterns and filters.	ხმაურების, პატერნებისა და ფილტრების კომბინირება.
-materialcraft	Live previews	ცოცხალი წინასწარი ნახვა
-materialcraft	Preview materials in 2D and on 3D models.	მასალების წინასწარი ნახვა 2D-ში და 3D მოდელებზე.
+snipematerial	Procedural material design	პროცედურული მასალების დიზაინი
+snipematerial	Build materials with node graphs.	მასალების აწყობა კვანძების გრაფებით.
+snipematerial	Create tileable PBR materials and export texture maps.	უნაკერო PBR მასალების შექმნა და ტექსტურების რუკების ექსპორტი.
+snipematerial	Node graphs	კვანძების გრაფები
+snipematerial	Combine noises, patterns and filters.	ხმაურების, პატერნებისა და ფილტრების კომბინირება.
+snipematerial	Live previews	ცოცხალი წინასწარი ნახვა
+snipematerial	Preview materials in 2D and on 3D models.	მასალების წინასწარი ნახვა 2D-ში და 3D მოდელებზე.
 	Download size: {size}	ჩამოტვირთვის ზომა: {size}
-anicraft	2D vector animation	2D ვექტორული ანიმაცია
-anicraft	Vector animation on a timeline you know.	ვექტორული ანიმაცია ნაცნობ ქრონოლოგიაზე.
-anicraft	Open-source 2D vector animation, built in pure Rust.	ღია კოდის 2D ვექტორული ანიმაცია, შექმნილი სუფთა Rust-ში.
-anicraft	Familiar by design	ნაცნობი დიზაინი
-anicraft	Stage, tools, timeline, layers, keyframes, Properties and Library sit where animators expect them, with onion skinning for in-betweening.	სცენა, ხელსაწყოები, დროის ხაზი, ფენები, საკვანძო კადრები, თვისებები და ბიბლიოთეკა იქ, სადაც ანიმატორები ელიან.
-anicraft	Tweens that ease	გლუვი ანიმაცია
-anicraft	Classic tweens with eight easing presets and custom ease curves, plus shape tweens that morph one vector contour into another.	კლასიკური ანიმაციური გადასვლები რვა წინასწარ დაყენებული პარამეტრით და ფორმის გარდაქმნით.
+snipemotion	2D vector animation	2D ვექტორული ანიმაცია
+snipemotion	Vector animation on a timeline you know.	ვექტორული ანიმაცია ნაცნობ ქრონოლოგიაზე.
+snipemotion	Open-source 2D vector animation, built in pure Rust.	ღია კოდის 2D ვექტორული ანიმაცია, შექმნილი სუფთა Rust-ში.
+snipemotion	Familiar by design	ნაცნობი დიზაინი
+snipemotion	Stage, tools, timeline, layers, keyframes, Properties and Library sit where animators expect them, with onion skinning for in-betweening.	სცენა, ხელსაწყოები, დროის ხაზი, ფენები, საკვანძო კადრები, თვისებები და ბიბლიოთეკა იქ, სადაც ანიმატორები ელიან.
+snipemotion	Tweens that ease	გლუვი ანიმაცია
+snipemotion	Classic tweens with eight easing presets and custom ease curves, plus shape tweens that morph one vector contour into another.	კლასიკური ანიმაციური გადასვლები რვა წინასწარ დაყენებული პარამეტრით და ფორმის გარდაქმნით.
 	Version pinned to {version}. Click to unlock.	ვერსია ფიქსირებულია {version}-ზე. განსაბლოკად დააწკაპუნეთ.
 	Unlock version?	განიბლოკოს ვერსია?
 	{app} is pinned to {version}. Follow the latest release instead?	{app} ფიქსირებულია {version} ვერსიაზე. სანაცვლოდ გამოიყენოთ უახლესი გამოშვება?

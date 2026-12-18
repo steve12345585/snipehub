@@ -1,5 +1,5 @@
 //! The header, toolbar, footer, the grid of cards and the table, laid out like the apps page on
-//! getartcraft.com: hairline cells, mono labels and square controls.
+//! snipebrowser.com: hairline cells, mono labels and square controls.
 
 use egui::{Color32, CornerRadius, Rect, RichText, Sense, Stroke, Ui, vec2};
 use snipe_hub_core::catalog::AppKind;

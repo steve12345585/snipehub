@@ -27,7 +27,7 @@ Linux is provisioned with the ArtCraft Linux Release Signing Key, the same key t
 stable Linux releases, pinned by its primary fingerprint; its signing subkey makes the
 signatures. A test checks a real signed stable release file against the configured signer.
 Infra, who hold the key, handed over the public key and primary fingerprint, and the same
-key is the `GPGKey` in getartcraft.com's artcraft-oci.flatpakrepo. The copy published with
+key is the `GPGKey` in snipebrowser.com's artcraft-oci.flatpakrepo. The copy published with
 PhotoCraft releases is vouched for only by its own signature, so it is not the provenance.
 
 Windows is provisioned with PhotoCraft's Azure Trusted Signing (Microsoft ID Verified)

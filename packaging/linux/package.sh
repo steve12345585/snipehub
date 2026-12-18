@@ -65,9 +65,9 @@ echo "==> SnipeHub $VERSION for Linux $ARCH ($FORMATS)"
 
 if [[ "$SKIP_BUILD" = 0 ]]; then
   if [[ -n "${CROSS_TARGET:-}" ]]; then
-    (cd "$ROOT" && cargo build --release --locked -p "$PKG" -p snipe-hub-mcp --target "$CROSS_TARGET")
+    (cd "$ROOT" && cargo build --release -p "$PKG" -p snipe-hub-mcp --target "$CROSS_TARGET")
   else
-    (cd "$ROOT" && cargo build --release --locked -p "$PKG" -p snipe-hub-mcp)
+    (cd "$ROOT" && cargo build --release -p "$PKG" -p snipe-hub-mcp)
   fi
 fi
 BIN="$CARGO_TARGET_DIR/${CROSS_TARGET:+$CROSS_TARGET/}release"

@@ -171,8 +171,6 @@ fn theme() -> ThemeDef {
             edge: None,
             knob: None,
             wells: None,
-            grip: None,
-            locator: None,
         }),
         variants: Variants::Both,
         pins: ModePins { light: pins(&light), dark: pins(&dark) },

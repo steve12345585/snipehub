@@ -153,22 +153,22 @@
 	Arch package (.pkg.tar.zst)	Arch paket (.pkg.tar.zst)
 	Flatpak bundle	Flatpak paket
 	Tarball (.tar.gz)	Tarball (.tar.gz)
-photocraft	Image editing	Uređivanje slika
-vectorcraft	Vector illustration	Vektorska ilustracija
-filmcraft	Video editing, color and sound	Uređivanje videa, boja i zvuka
-lightcraft	Photo library and raw development	Biblioteka fotografija i razvijanje RAW snimaka
-pdfcraft	Reading, organizing and protecting PDFs	Čitanje, organizovanje i zaštita PDF-ova
-effectcraft	Motion graphics and visual effects	Animirana grafika i vizuelni efekti
-designcraft	Page layout and publishing	Prijelom stranica i izdavaštvo
-wordcraft	Writing and document design	Pisanje i dizajn dokumenata
-deckcraft	Presentations and slide shows	Prezentacije i projekcije slajdova
-gridcraft	Spreadsheets and data	Tabele i podaci
-craft-anything	Find out how any software works, then craft your own	Saznajte kako radi bilo koji softver, a zatim napravite svoj
+snipephoto	Image editing	Uređivanje slika
+snipevector	Vector illustration	Vektorska ilustracija
+snipefilm	Video editing, color and sound	Uređivanje videa, boja i zvuka
+snipelight	Photo library and raw development	Biblioteka fotografija i razvijanje RAW snimaka
+snipepdf	Reading, organizing and protecting PDFs	Čitanje, organizovanje i zaštita PDF-ova
+snipefx	Motion graphics and visual effects	Animirana grafika i vizuelni efekti
+snipedesign	Page layout and publishing	Prijelom stranica i izdavaštvo
+snipepad	Writing and document design	Pisanje i dizajn dokumenata
+snipedeck	Presentations and slide shows	Prezentacije i projekcije slajdova
+snipegrid	Spreadsheets and data	Tabele i podaci
+snipe-anything	Find out how any software works, then craft your own	Saznajte kako radi bilo koji softver, a zatim napravite svoj
 solidcraft	Parametric 3D CAD	Parametarsko 3D projektovanje
-cadcraft	Computer-aided design and drafting	Računarski potpomognuto projektovanje i crtanje
-soundcraft	Recording, editing and mixing audio	Snimanje, uređivanje i miješanje zvuka
+snipecad	Computer-aided design and drafting	Računarski potpomognuto projektovanje i crtanje
+snipesound	Recording, editing and mixing audio	Snimanje, uređivanje i miješanje zvuka
 loopcraft	Pattern-based music workstation	Radna stanica za stvaranje muzike pomoću obrazaca
-figcraft	Interface design and prototyping	Dizajn interfejsa i prototipiranje
+snipefig	Interface design and prototyping	Dizajn interfejsa i prototipiranje
 month	Jan	jan
 month	Feb	feb
 month	Mar	mar
@@ -374,20 +374,20 @@ column	Author	Autor
 	Older launcher versions require a manual reinstall.	Starije verzije Launchera zahtijevaju ručnu ponovnu instalaciju.
 	Your files may not open in older versions.	Vaše datoteke se možda neće otvoriti u starijim verzijama.
 	Enable automatic installs in Settings to follow new nightly builds.	Omogućite automatske instalacije u Postavkama da pratite nove noćne verzije.
-texturecraft	3D texture painting	3D slikanje tekstura
-texturecraft	Paint materials on 3D models and export textures.	Slikajte materijale na 3D modelima i izvezite teksture.
-texturecraft	Materials	Materijali
-texturecraft	Mesh maps	Mape mreže
-texturecraft	Bake mesh maps and use smart materials.	Pecite mape mreže i koristite pametne materijale.
-texturecraft	Paint textures on 3D models.	Slikajte teksture na 3D modelima.
+snipetexture	3D texture painting	3D slikanje tekstura
+snipetexture	Paint materials on 3D models and export textures.	Slikajte materijale na 3D modelima i izvezite teksture.
+snipetexture	Materials	Materijali
+snipetexture	Mesh maps	Mape mreže
+snipetexture	Bake mesh maps and use smart materials.	Pecite mape mreže i koristite pametne materijale.
+snipetexture	Paint textures on 3D models.	Slikajte teksture na 3D modelima.
 	Hide community apps	Sakrij aplikacije zajednice
-materialcraft	Procedural material design	Proceduralni dizajn materijala
-materialcraft	Build materials with node graphs.	Pravite materijale pomoću grafova čvorova.
-materialcraft	Create tileable PBR materials and export texture maps.	Kreirajte PBR materijale koji se mogu popločavati i izvezite mape tekstura.
-materialcraft	Node graphs	Grafovi čvorova
-materialcraft	Combine noises, patterns and filters.	Kombinujte šumove, uzorke i filtere.
-materialcraft	Live previews	Pregledi uživo
-materialcraft	Preview materials in 2D and on 3D models.	Pregledajte materijale u 2D i na 3D modelima.
+snipematerial	Procedural material design	Proceduralni dizajn materijala
+snipematerial	Build materials with node graphs.	Pravite materijale pomoću grafova čvorova.
+snipematerial	Create tileable PBR materials and export texture maps.	Kreirajte PBR materijale koji se mogu popločavati i izvezite mape tekstura.
+snipematerial	Node graphs	Grafovi čvorova
+snipematerial	Combine noises, patterns and filters.	Kombinujte šumove, uzorke i filtere.
+snipematerial	Live previews	Pregledi uživo
+snipematerial	Preview materials in 2D and on 3D models.	Pregledajte materijale u 2D i na 3D modelima.
 	Advanced	Napredno
 	Migrate Flatpak bundles to ArtCraft OCI (experimental)	Premjesti Flatpak pakete u ArtCraft OCI (eksperimentalno)
 	On update, switch first party apps when the matching package is available. Otherwise, keep using bundles.	Pri ažuriranju prebaci vlastite aplikacije kada je odgovarajući paket dostupan. U suprotnom nastavi koristiti pakete.
@@ -429,13 +429,13 @@ materialcraft	Preview materials in 2D and on 3D models.	Pregledajte materijale u
 	{name} wasn't opened: a quote in its launch options isn't closed.	{name} nije otvoren: navodnik u opcijama pokretanja nije zatvoren.
 
 # Taglines for apps added on main.
-anicraft	2D vector animation	2D vektorska animacija
-anicraft	Classic tweens with eight easing presets and custom ease curves, plus shape tweens that morph one vector contour into another.	Klasični tweenovi s osam unaprijed zadanih ublažavanja i vlastitim krivuljama, te tweenovi oblika koji jednu vektorsku konturu pretvaraju u drugu.
-anicraft	Familiar by design	Poznato po dizajnu
-anicraft	Open-source 2D vector animation, built in pure Rust.	2D vektorska animacija otvorenog koda, napisana u čistom Rustu.
-anicraft	Stage, tools, timeline, layers, keyframes, Properties and Library sit where animators expect them, with onion skinning for in-betweening.	Scena, alati, vremenska linija, slojevi, ključni kadrovi, Svojstva i Biblioteka su tamo gdje ih animatori očekuju, uz onion skinning za međufaze.
-anicraft	Tweens that ease	Tweenovi s ublažavanjem
-anicraft	Vector animation on a timeline you know.	Vektorska animacija na vremenskoj liniji koju poznajete.
+snipemotion	2D vector animation	2D vektorska animacija
+snipemotion	Classic tweens with eight easing presets and custom ease curves, plus shape tweens that morph one vector contour into another.	Klasični tweenovi s osam unaprijed zadanih ublažavanja i vlastitim krivuljama, te tweenovi oblika koji jednu vektorsku konturu pretvaraju u drugu.
+snipemotion	Familiar by design	Poznato po dizajnu
+snipemotion	Open-source 2D vector animation, built in pure Rust.	2D vektorska animacija otvorenog koda, napisana u čistom Rustu.
+snipemotion	Stage, tools, timeline, layers, keyframes, Properties and Library sit where animators expect them, with onion skinning for in-betweening.	Scena, alati, vremenska linija, slojevi, ključni kadrovi, Svojstva i Biblioteka su tamo gdje ih animatori očekuju, uz onion skinning za međufaze.
+snipemotion	Tweens that ease	Tweenovi s ublažavanjem
+snipemotion	Vector animation on a timeline you know.	Vektorska animacija na vremenskoj liniji koju poznajete.
 mailcraft	Mail, calendar and contacts	Pošta, kalendar i kontakti
 notecraft	Notes, notebooks and canvas pages	Bilješke, bilježnice i stranice platna
 
