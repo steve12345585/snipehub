@@ -150,7 +150,7 @@ impl PreviewBackend {
         let installed = row.installed.then(|| Installed {
             version: row.installed_version.as_deref().and_then(version::parse),
             source: InstallSource::Msi,
-            location: format!(r"C:\Program Files\ArtCraft\{}", app.name),
+            location: format!(r"C:\Program Files\Snipe\{}", app.name),
             package: None,
             externally_managed: false,
             origin: None,
@@ -166,7 +166,7 @@ impl PreviewBackend {
                 ..Default::default()
             };
             self.releases.insert(row.id.clone(), release.clone());
-            self.events.push(Event::Latest { app: row.id.clone(), latest: LatestRelease::Found(release), from: Origin::ArtCraftApi });
+            self.events.push(Event::Latest { app: row.id.clone(), latest: LatestRelease::Found(release), from: Origin::SnipeApi });
         }
         let fraction = |percent: u8| -> Result<u64, String> {
             if percent > 100 {
@@ -222,7 +222,7 @@ impl PreviewBackend {
                     installed: Some(Installed {
                         version: release.version.clone(),
                         source: InstallSource::Msi,
-                        location: format!(r"C:\Program Files\ArtCraft\{app}"),
+                        location: format!(r"C:\Program Files\Snipe\{app}"),
                         package: None,
                         externally_managed: false,
                         origin: None,

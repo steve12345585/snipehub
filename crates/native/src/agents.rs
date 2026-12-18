@@ -3,7 +3,7 @@
 //! With the switch on, the launcher writes the installed apps and their CLIs into
 //! `ArtCraft/mcp/apps.json` (the list the `craft-ai-mcp` gateway reads, see
 //! `docs/CRAFT-AI-MCP.md` in storytold/craft-ai-integrations), and can add one stdio entry,
-//! `ArtCraft` → `craft-ai-mcp --stdio`, to Claude Desktop, Claude Code, Cursor and LM Studio.
+//! `Snipe` → `craft-ai-mcp --stdio`, to Claude Desktop, Claude Code, Cursor and LM Studio.
 //! Through that one entry an agent reaches every installed app, without one entry per app.
 //!
 //! Turning the switch off removes the list and the entries this module added. A client
@@ -26,7 +26,7 @@ pub use snipe_hub_core::mcp_config::SERVER_KEY;
 const MAX_CONFIG_BYTES: u64 = 64 << 20;
 
 /// The app list's folder: [`DIR_ENV`], otherwise `ArtCraft/mcp` in the per-user local
-/// configuration folder (beside the AI layer's `ArtCraft/ai`).
+/// configuration folder (beside the AI layer's `Snipe/ai`).
 pub fn mcp_dir() -> Option<PathBuf> {
     craft_ai_agents::agents_dir()
 }
@@ -322,7 +322,7 @@ fn flatpak_consent_args(config: &Path, dir: &Path, inherited_flags: Option<&str>
     // apps.json while the sandbox is running, so mounting just that file would miss updates.
     std::fs::create_dir_all(config).ok()?;
     let mut registry = config.canonicalize().ok()?;
-    for name in ["ArtCraft", "mcp"] {
+    for name in ["Snipe", "mcp"] {
         registry.push(name);
         match std::fs::create_dir(&registry) {
             Ok(()) => {}
@@ -486,7 +486,7 @@ pub fn state(services: &[AppEntry]) -> McpAgents {
 }
 
 /// AI agents are visible and usable by default in the launcher (`#1654`, `INV-12`), while still
-/// honouring an explicit `AI-MCP = false` in `ArtCraft/flags.toml` or `CRAFT_FLAGS=-AI-MCP`.
+/// honouring an explicit `AI-MCP = false` in `Snipe/flags.toml` or `CRAFT_FLAGS=-AI-MCP`.
 const LAUNCHER_AI_MCP: craft_flags::Flag = craft_flags::Flag { default: true, ..craft_flags::AI_MCP };
 
 /// Evaluate [`flag_on`] against an already-loaded [`craft_flags::Flags`].
@@ -495,12 +495,12 @@ pub(crate) fn flag_on_in(flags: &craft_flags::Flags) -> bool {
 }
 
 /// Whether AI agents are enabled in the launcher (`AI-MCP` defaults on unless explicitly turned off
-/// in `ArtCraft/flags.toml` or `CRAFT_FLAGS`).
+/// in `Snipe/flags.toml` or `CRAFT_FLAGS`).
 pub fn flag_on() -> bool {
     flag_on_in(&craft_flags::load())
 }
 
-const NO_FLAG: &str = "the AI-MCP feature flag is off (ArtCraft/flags.toml or CRAFT_FLAGS)";
+const NO_FLAG: &str = "the AI-MCP feature flag is off (Snipe/flags.toml or CRAFT_FLAGS)";
 
 const NO_GATEWAY: &str = "the AI gateway (craft-ai-mcp) is not installed beside the launcher";
 

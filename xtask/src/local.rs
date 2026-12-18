@@ -4,7 +4,7 @@
 //!   ones whose version isn't in the mirror yet, and files the results under
 //!   `<mirror>/<app>/<version>/` with a `SHA256SUMS.txt`.
 //! - `serve` serves the mirror on 127.0.0.1 and answers `release_info.json` with a feed (the same
-//!   shape as ArtCraft's) written fresh from whatever is in the mirror at that moment.
+//!   shape as Snipe's) written fresh from whatever is in the mirror at that moment.
 //!
 //! Run the launcher with `SNIPE_HUB_DOWNLOAD_BASE=http://127.0.0.1:<port>/` and it installs
 //! and updates from the mirror alone.
@@ -439,7 +439,7 @@ fn sha256(path: &Path) -> Result<String, String> {
 
 // ---- feed ---------------------------------------------------------------------------------------
 
-/// A feed (ArtCraft's `release_info` shape) for the newest complete version of every app.
+/// A feed (Snipe's `release_info` shape) for the newest complete version of every app.
 fn feed(mirror: &Path, base: &str) -> String {
     let now = rfc3339(unix_now());
     let mut apps = String::new();

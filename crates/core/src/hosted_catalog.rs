@@ -336,7 +336,7 @@ fn valid_record(r: &Record) -> bool {
         }
     } else if r.kind != "official"
         || r.repo != format!("storytold/{}", r.id)
-        || r.publisher != "ArtCraft"
+        || r.publisher != "Snipe"
         || r.msi_publisher.is_some()
         || r.bundle.is_some()
         || r.mac_team.as_deref() != Some(ARTCRAFT_TEAM_ID)

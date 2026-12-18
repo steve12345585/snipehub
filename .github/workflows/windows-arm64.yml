@@ -30,7 +30,7 @@ jobs:
     with:
       app-name: craft-launcher
       app-dir: SnipeHub
-      install-relative-path: Programs/ArtCraft/Launcher
+      install-relative-path: Programs/Snipe/Launcher
       install-scope: perUser
       is-per-user: true
       main-binary: snipe-hub.exe

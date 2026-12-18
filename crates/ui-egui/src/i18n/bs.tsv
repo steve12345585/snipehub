@@ -230,7 +230,7 @@ month	Dec	dec
 	Couldn't check for updates: {f}	Nije moguće provjeriti ažuriranja: {f}
 	Website (coming soon)	Web stranica (uskoro)
 	GitHub repository	GitHub repozitorij
-	ArtCraft	ArtCraft
+	Snipe	Snipe
 	Update 1 app	Ažuriraj 1 aplikaciju
 	Update all ({count})	Ažuriraj sve ({count})
 	⊞  Grid	⊞  Mreža
@@ -389,7 +389,7 @@ snipematerial	Combine noises, patterns and filters.	Kombinujte šumove, uzorke i
 snipematerial	Live previews	Pregledi uživo
 snipematerial	Preview materials in 2D and on 3D models.	Pregledajte materijale u 2D i na 3D modelima.
 	Advanced	Napredno
-	Migrate Flatpak bundles to ArtCraft OCI (experimental)	Premjesti Flatpak pakete u ArtCraft OCI (eksperimentalno)
+	Migrate Flatpak bundles to Snipe OCI (experimental)	Premjesti Flatpak pakete u Snipe OCI (eksperimentalno)
 	On update, switch first party apps when the matching package is available. Otherwise, keep using bundles.	Pri ažuriranju prebaci vlastite aplikacije kada je odgovarajući paket dostupan. U suprotnom nastavi koristiti pakete.
 	The OCI repository is a preview with GPG verification disabled.	OCI repozitorij je pretpregled s isključenom GPG provjerom.
 
@@ -735,7 +735,7 @@ stencilcraft	Vinyl, stencil and laser cut studio	Studio za vinil, šablone i las
 	Full release notes	Full release notes
 	Scales text only. Controls and icons stay the same size.	Scales text only. Controls and icons stay the same size.
 	Sets app icon size on cards in Apps and Nightly.	Sets app icon size on cards in Apps and Nightly.
-	ArtCraft apps only · Community apps keep their own icons	ArtCraft apps only · Community apps keep their own icons
+	Snipe apps only · Community apps keep their own icons	Snipe apps only · Community apps keep their own icons
 	Custom icon	Custom icon
 	Default icon	Default icon
 	Change	Change

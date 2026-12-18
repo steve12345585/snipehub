@@ -71,7 +71,7 @@ pub(crate) struct NightlyHttpError {
     pub over_budget: bool,
 }
 
-/// Why ArtCraft's release feed couldn't be read.
+/// Why Snipe's release feed couldn't be read.
 #[derive(Debug)]
 pub struct FeedError {
     pub why: String,
@@ -351,7 +351,7 @@ impl Http {
         }
     }
 
-    /// ArtCraft's release feed, or why it couldn't be read. Never takes more than ~10 seconds.
+    /// Snipe's release feed, or why it couldn't be read. Never takes more than ~10 seconds.
     pub fn get_feed(&self, url: &str) -> Result<String, FeedError> {
         let failed = |why: String| FeedError { why, throttled: false, retry_after: None };
         self.intercept_test_request(url).map_err(failed)?;

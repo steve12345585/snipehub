@@ -138,7 +138,7 @@ fn is_installer_entry(app: &CraftApp, display_name: &str, publisher: &str) -> bo
 }
 
 /// Where a Windows install of `app` may keep its exe, in the order to try: the entry's
-/// `InstallLocation`, then `<App>` under each install root (the `ArtCraft` suite folder first, then the
+/// `InstallLocation`, then `<App>` under each install root (the `Snipe` suite folder first, then the
 /// root itself, for Program Files and the per-user Programs folder) for each name the app has had,
 /// and in each folder `<stem>.exe` for each stem, current first. Doesn't touch the disk.
 #[cfg_attr(not(windows), allow(dead_code))]
@@ -149,7 +149,7 @@ fn exe_candidates(app: &CraftApp, location: Option<&Path>, program_files: &[Path
 }
 
 /// The folder the launcher's own MSI installs to when it is not the display name. Upstream suite
-/// applications historically install under `ArtCraft\<App>` and are found through their own names.
+/// applications historically install under `Snipe\<App>` and are found through their own names.
 #[cfg_attr(not(windows), allow(dead_code))]
 fn suite_folders(app: &CraftApp, roots: &[PathBuf]) -> Vec<PathBuf> {
     if app.id != snipe_hub_core::catalog::LAUNCHER_ID {
@@ -408,7 +408,7 @@ pub mod windows {
 
     /// The app's exe for one uninstall record, found only in the scope of the copy it names
     /// (`registered_root`): the recorded folder first, then `App Paths` in that scope's hive and
-    /// registry view, then the usual folders for that scope (`ArtCraft` suite folder first, then the bare root, for older installs). A
+    /// registry view, then the usual folders for that scope (`Snipe` suite folder first, then the bare root, for older installs). A
     /// per-machine entry therefore never stands in for a per-user record, or the other way round.
     fn exe_path(app: &CraftApp, location: Option<PathBuf>, hive: HKEY, flags: u32) -> Option<PathBuf> {
         if let Some(found) = exe_candidates(app, location.as_deref(), &[]).into_iter().find(|p| p.exists()) {
@@ -443,11 +443,11 @@ pub mod windows {
     }
 
     /// Where the exe may be under the given install roots, best first: the launcher's own folder, then
-    /// the `ArtCraft` suite folder of each root, then the bare roots (older installs). Not checked on
+    /// the `Snipe` suite folder of each root, then the bare roots (older installs). Not checked on
     /// disk.
     fn candidates_in_roots(app: &CraftApp, roots: &[PathBuf]) -> Vec<PathBuf> {
         let mut out: Vec<PathBuf> = suite_folders(app, roots).iter().flat_map(|dir| exe_candidates(app, Some(dir), &[])).collect();
-        let mut dirs: Vec<PathBuf> = roots.iter().map(|root| root.join("ArtCraft")).collect();
+        let mut dirs: Vec<PathBuf> = roots.iter().map(|root| root.join("Snipe")).collect();
         dirs.extend(roots.iter().cloned());
         out.extend(exe_candidates(app, None, &dirs));
         out
@@ -1310,7 +1310,7 @@ mod tests {
         use winreg::enums::{HKEY_CURRENT_USER, HKEY_LOCAL_MACHINE, KEY_WOW64_64KEY};
 
         use crate::install::MsiScope::{PerMachine, PerUser};
-        let stale = || Some(PathBuf::from(r"C:\Program Files\ArtCraft\GridCraft"));
+        let stale = || Some(PathBuf::from(r"C:\Program Files\Snipe\GridCraft"));
         let kept = |confirmed, hive, flags| windows::registered_root(confirmed, hive, flags, stale()).3;
         assert_eq!(kept(Some(PerUser), HKEY_LOCAL_MACHINE, KEY_WOW64_64KEY), None);
         assert_eq!(kept(Some(PerMachine), HKEY_CURRENT_USER, 0), None);
@@ -1326,7 +1326,7 @@ mod tests {
     fn an_exe_in_the_suite_folder_of_any_root_is_found() {
         let dir = tempfile::tempdir().unwrap();
         let deck = CraftApp::by_id("deckcraft").unwrap();
-        let folder = dir.path().join("ArtCraft").join("DeckCraft");
+        let folder = dir.path().join("Snipe").join("DeckCraft");
         std::fs::create_dir_all(&folder).unwrap();
         std::fs::write(folder.join("deckcraft.exe"), "x").unwrap();
         assert_eq!(windows::exe_in_roots(deck, vec![dir.path().to_path_buf()]), Some(folder.join("deckcraft.exe")));
@@ -1354,7 +1354,7 @@ mod tests {
     fn the_copy_with_the_records_version_is_the_one_opened() {
         let v = |s: &str| version::parse(s);
         let old = PathBuf::from(r"D:\Old\deckcraft.exe");
-        let new = PathBuf::from(r"C:\Users\a\AppData\Local\Programs\ArtCraft\DeckCraft\deckcraft.exe");
+        let new = PathBuf::from(r"C:\Users\a\AppData\Local\Programs\Snipe\DeckCraft\deckcraft.exe");
         let version_of = |p: &std::path::Path| if p == old { v("0.11.1") } else { v("0.12.0") };
         let both = vec![old.clone(), new.clone()];
         assert_eq!(windows::pick_candidate(both.clone(), v("0.12.0").as_ref(), version_of), Some(new.clone()));
@@ -1372,7 +1372,7 @@ mod tests {
         let dir = tempfile::tempdir().unwrap();
         let deck = CraftApp::by_id("deckcraft").unwrap();
         let (a, b) = (dir.path().join("a"), dir.path().join("b"));
-        let exes: Vec<PathBuf> = [&a, &b].iter().map(|r| r.join("ArtCraft").join("DeckCraft").join("deckcraft.exe")).collect();
+        let exes: Vec<PathBuf> = [&a, &b].iter().map(|r| r.join("Snipe").join("DeckCraft").join("deckcraft.exe")).collect();
         for exe in &exes {
             std::fs::create_dir_all(exe.parent().unwrap()).unwrap();
             std::fs::write(exe, "x").unwrap();

@@ -6,5 +6,5 @@ Snipe Group Limited brand assets. They are NOT open source and are NOT covered b
 Apache-2.0 licence that applies to the upstream codebase.
 
 They may be used to identify SnipeHub and the SnipeCreate suite. They must not be redrawn,
-recoloured, cropped or presented as ArtCraft assets. This downstream replacement exists so
-that the ArtCraft marks are not distributed as SnipeHub product branding.
+recoloured, cropped or presented as Snipe assets. This downstream replacement exists so
+that the Snipe marks are not distributed as SnipeHub product branding.

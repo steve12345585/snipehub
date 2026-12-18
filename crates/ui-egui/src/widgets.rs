@@ -1677,7 +1677,7 @@ mod tests {
     fn upper_keeps_georgian_unless_the_face_has_capitals() {
         // The capability is passed in: `GEORGIAN_CAPS` is shared with tests that load a face.
         assert_eq!(super::upper_with("Update all (2)", false), "UPDATE ALL (2)");
-        assert_eq!(super::upper_with("ყველას განახლება (2) · ArtCraft", false), "ყველას განახლება (2) · ARTCRAFT");
-        assert_eq!(super::upper_with("ყველას განახლება · ArtCraft", true), "ᲧᲕᲔᲚᲐᲡ ᲒᲐᲜᲐᲮᲚᲔᲑᲐ · ARTCRAFT");
+        assert_eq!(super::upper_with("ყველას განახლება (2) · Snipe", false), "ყველას განახლება (2) · ARTCRAFT");
+        assert_eq!(super::upper_with("ყველას განახლება · Snipe", true), "ᲧᲕᲔᲚᲐᲡ ᲒᲐᲜᲐᲮᲚᲔᲑᲐ · ARTCRAFT");
     }
 }

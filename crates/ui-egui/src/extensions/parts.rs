@@ -197,7 +197,7 @@ impl Extensions {
                 if let (Some(count), Some(size)) = (&item.details.downloads_label, &item.details.size_label) {
                     facts.push(fmt(tl!("{count} downloads · {size}"), &[("count", count), ("size", size)]));
                 }
-                let publisher = if item.details.official { tl!("ArtCraft") } else { tl!("Community") };
+                let publisher = if item.details.official { tl!("Snipe") } else { tl!("Community") };
                 facts.push(format!("{} ({publisher})", fmt(tl!("By {name}"), &[("name", &item.namespace.display_name)])));
                 ui.label(egui::RichText::new(facts.join(" · ").trim_start()).color(t.muted));
             });
@@ -250,7 +250,7 @@ impl Extensions {
                                 star(ui, t);
                             }
                             ui.with_layout(egui::Layout::left_to_right(egui::Align::Center), |ui| {
-                                let publisher = if item.details.official { tl!("ArtCraft") } else { tl!("Community") };
+                                let publisher = if item.details.official { tl!("Snipe") } else { tl!("Community") };
                                 let by = format!("{} · {publisher}", fmt(tl!("By {name}"), &[("name", &item.namespace.display_name)]));
                                 ui.add(egui::Label::new(egui::RichText::new(by).small().color(t.muted)).truncate());
                             });

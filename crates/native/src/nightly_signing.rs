@@ -12,7 +12,7 @@ mod linux {
     use snipe_hub_core::nightly::{Download, MAX_SIGNATURE_BYTES};
 
     const GPG: &str = "/usr/bin/gpg";
-    const NOT_SIGNED_BY_ARTCRAFT: &str = "This Nightly download isn't signed by ArtCraft's release key, so it wasn't installed.";
+    const NOT_SIGNED_BY_ARTCRAFT: &str = "This Nightly download isn't signed by Snipe's release key, so it wasn't installed.";
     const MAX_PUBLIC_KEY: usize = 128 * 1024;
     const MAX_ARCHIVE: u64 = 4 * 1024 * 1024 * 1024;
 
@@ -84,7 +84,7 @@ mod linux {
                 return Err(refused(NOT_SIGNED_BY_ARTCRAFT));
             }
             if reported("BADSIG") {
-                return Err(refused("This Nightly download doesn't match ArtCraft's signature for it, so it wasn't installed."));
+                return Err(refused("This Nightly download doesn't match Snipe's signature for it, so it wasn't installed."));
             }
             // rc 4 is an algorithm this system's gpg doesn't support (an old gpg without EdDSA, say):
             // the system's limit, not a verdict on the archive or its signer.

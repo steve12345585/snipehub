@@ -270,7 +270,7 @@ month	Dec	déc.
 	Downloads the new version, replaces this one and opens it again	Télécharge la nouvelle version, remplace celle-ci et la rouvre
 	Couldn't check for updates: {f}	Impossible de rechercher les mises à jour : {f}
 	GitHub repository	Dépôt GitHub
-	ArtCraft	ArtCraft
+	Snipe	Snipe
 	Update 1 app	Mettre à jour 1 application
 	Update all ({count})	Tout mettre à jour ({count})
 	⊞  Grid	⊞  Grille
@@ -448,8 +448,8 @@ snipematerial	Combine noises, patterns and filters.	Combinez bruits, motifs et f
 snipematerial	Live previews	Aperçus en direct
 snipematerial	Preview materials in 2D and on 3D models.	Visualisez les matériaux en 2D et sur des modèles 3D.
 	Advanced	Avancé
-	Migrate Flatpak bundles to ArtCraft OCI (experimental)	Migrer les paquets Flatpak vers ArtCraft OCI (expérimental)
-	On update, switch first party apps when the matching package is available. Otherwise, keep using bundles.	Lors des mises à jour, migrer les applications ArtCraft si le paquet correspondant est disponible. Sinon, continuer à utiliser les paquets autonomes.
+	Migrate Flatpak bundles to Snipe OCI (experimental)	Migrer les paquets Flatpak vers Snipe OCI (expérimental)
+	On update, switch first party apps when the matching package is available. Otherwise, keep using bundles.	Lors des mises à jour, migrer les applications Snipe si le paquet correspondant est disponible. Sinon, continuer à utiliser les paquets autonomes.
 	The OCI repository is a preview with GPG verification disabled.	Le dépôt OCI est une version préliminaire avec la vérification GPG désactivée.
 snipemotion	2D vector animation	Animation vectorielle 2D
 snipemotion	Vector animation on a timeline you know.	Animation vectorielle sur une chronologie familière.
@@ -759,7 +759,7 @@ stencilcraft	Vinyl, stencil and laser cut studio	Studio de vinyle, pochoirs et d
 	Full release notes	Full release notes
 	Scales text only. Controls and icons stay the same size.	Scales text only. Controls and icons stay the same size.
 	Sets app icon size on cards in Apps and Nightly.	Sets app icon size on cards in Apps and Nightly.
-	ArtCraft apps only · Community apps keep their own icons	ArtCraft apps only · Community apps keep their own icons
+	Snipe apps only · Community apps keep their own icons	Snipe apps only · Community apps keep their own icons
 	Custom icon	Custom icon
 	Default icon	Default icon
 	Change	Change

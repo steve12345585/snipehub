@@ -1,7 +1,7 @@
-//! Launcher feature flags backed by `craft-flags` (`ArtCraft/flags.toml` or `CRAFT_FLAGS`).
+//! Launcher feature flags backed by `craft-flags` (`Snipe/flags.toml` or `CRAFT_FLAGS`).
 //!
 //! Optional surfaces that are not ready for Stable stay off by default until explicitly enabled
-//! through `ArtCraft/flags.toml` or `CRAFT_FLAGS`.
+//! through `Snipe/flags.toml` or `CRAFT_FLAGS`.
 
 use craft_flags::Flag;
 use snipe_hub_core::protocol::FeatureFlags;
@@ -35,7 +35,7 @@ pub fn from_flags(flags: &craft_flags::Flags) -> FeatureFlags {
     }
 }
 
-/// Load the launcher's feature flags from `ArtCraft/flags.toml` and `CRAFT_FLAGS`.
+/// Load the launcher's feature flags from `Snipe/flags.toml` and `CRAFT_FLAGS`.
 pub fn load() -> FeatureFlags {
     from_flags(&craft_flags::load())
 }

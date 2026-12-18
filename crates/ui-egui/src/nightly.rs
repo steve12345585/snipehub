@@ -181,7 +181,7 @@ fn nightly_job_progress(phase: JobPhase) -> (Option<f32>, String) {
     }
 }
 
-/// The line the Developer Builds page shows while a catalog hold (a server backoff or the ArtCraft
+/// The line the Developer Builds page shows while a catalog hold (a server backoff or the Snipe
 /// throttle) is holding the next check back. Developer Builds discovery never asks GitHub, so it
 /// uses the stable page's neutral short wording. `None` when there is no hold in the future.
 fn held_back_line(until: Option<i64>, now: i64) -> Option<String> {
@@ -2054,7 +2054,7 @@ mod status_tests {
                     prerelease: true,
                     ..Default::default()
                 }),
-                from: Origin::ArtCraftApi,
+                from: Origin::SnipeApi,
             },
             Event::NightlyStatus {
                 app: "photocraft".into(),
@@ -2123,7 +2123,7 @@ mod status_tests {
                         prerelease: true,
                         ..Default::default()
                     }),
-                    from: Origin::ArtCraftApi,
+                    from: Origin::SnipeApi,
                 },
                 Event::NightlyStatus {
                     app: "photocraft".into(),
@@ -2338,7 +2338,7 @@ mod status_tests {
         fake.now.set(200);
         fake.events.borrow_mut().extend([
             Event::CheckStarted,
-            Event::Latest { app: "photocraft".into(), latest: LatestRelease::Failed("offline".into()), from: Origin::ArtCraftApi },
+            Event::Latest { app: "photocraft".into(), latest: LatestRelease::Failed("offline".into()), from: Origin::SnipeApi },
             status(200, 100, true, Some(600)),
             finished(201),
         ]);
@@ -2669,7 +2669,7 @@ mod status_tests {
                 )
             };
             fake.events.borrow_mut().extend([
-                Event::Latest { app: entry.app.id.into(), latest, from: Origin::ArtCraftApi },
+                Event::Latest { app: entry.app.id.into(), latest, from: Origin::SnipeApi },
                 Event::NightlyStatus { app: entry.app.id.into(), status },
             ]);
         }
@@ -2691,7 +2691,7 @@ mod status_tests {
         // `published_at`), fall back to `verified_at` rather than trusting a future attempt time.
         let first_id = ui.nightly.entries[0].app.id.to_owned();
         fake.events.borrow_mut().extend([
-            Event::Latest { app: first_id.clone(), latest: LatestRelease::None, from: Origin::ArtCraftApi },
+            Event::Latest { app: first_id.clone(), latest: LatestRelease::None, from: Origin::SnipeApi },
             Event::NightlyStatus {
                 app: first_id,
                 status: NightlyStatus {
@@ -2912,7 +2912,7 @@ mod status_tests {
         // catalog offer, CheckFinished suppresses the toast because the signed catalog loaded.
         fake.events.borrow_mut().extend([
             Event::CheckStarted,
-            Event::Latest { app: "gridcraft".into(), latest: LatestRelease::Failed(NO_CANDIDATE.into()), from: Origin::ArtCraftApi },
+            Event::Latest { app: "gridcraft".into(), latest: LatestRelease::Failed(NO_CANDIDATE.into()), from: Origin::SnipeApi },
             Event::NightlyStatus {
                 app: "gridcraft".into(),
                 status: NightlyStatus { attempted_at: Some(1000), stale: true, message: Some(NO_CANDIDATE.into()), ..Default::default() },
@@ -2941,7 +2941,7 @@ mod status_tests {
         });
         fake.events.borrow_mut().extend([
             Event::CheckStarted,
-            Event::Latest { app: "gridcraft".into(), latest: LatestRelease::Failed(NO_CANDIDATE.into()), from: Origin::ArtCraftApi },
+            Event::Latest { app: "gridcraft".into(), latest: LatestRelease::Failed(NO_CANDIDATE.into()), from: Origin::SnipeApi },
             finished(1000),
         ]);
         let toasts = state.logic(&settings);
@@ -2956,8 +2956,8 @@ mod status_tests {
         let mut offline_state = NightlyState::new(Some(Box::new(offline_fake.clone())), None);
         offline_fake.events.borrow_mut().extend([
             Event::CheckStarted,
-            Event::Latest { app: "photocraft".into(), latest: LatestRelease::Failed(NO_CANDIDATE.into()), from: Origin::ArtCraftApi },
-            Event::Latest { app: "gridcraft".into(), latest: LatestRelease::Failed(NO_CANDIDATE.into()), from: Origin::ArtCraftApi },
+            Event::Latest { app: "photocraft".into(), latest: LatestRelease::Failed(NO_CANDIDATE.into()), from: Origin::SnipeApi },
+            Event::Latest { app: "gridcraft".into(), latest: LatestRelease::Failed(NO_CANDIDATE.into()), from: Origin::SnipeApi },
             finished(1000),
         ]);
         let toasts = offline_state.logic(&settings);
@@ -4516,7 +4516,7 @@ mod native_bridge_tests {
             Scenario { reconciled_at: now - 2 * 60 * 60 - 10, checked_at: now - 120, catalog_held_until: Some(held), ..Default::default() };
         let mut b = bridge("catalog-hold", &scenario);
         assert_eq!(checks(&b.sent), 1, "the expired offer was revalidated before the hourly gate: {:?}", b.sent);
-        assert!(b.requests.lock().unwrap().is_empty(), "the ArtCraft throttle held that request");
+        assert!(b.requests.lock().unwrap().is_empty(), "the Snipe throttle held that request");
         assert_eq!(b.harness.state().as_ref().unwrap().nightly.held_back_until, Some(held), "Native reported the hold's deadline");
         for at in [now + 60, now + 300, held - 1] {
             b.clock.set(at);

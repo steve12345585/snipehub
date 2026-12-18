@@ -1785,7 +1785,7 @@ impl LauncherUi {
         self.entry(id).is_some_and(|e| e.status(self.platform, self.caps.manage_apps).is_installed())
     }
 
-    /// "ArtCraft API", "GitHub" or "ArtCraft API and GitHub": the services behind the releases on
+    /// "Snipe API", "GitHub" or "Snipe API and GitHub": the services behind the releases on
     /// screen right now. `None` until something has loaded.
     pub(crate) fn sources_label(&self) -> Option<String> {
         use snipe_hub_core::protocol::Origin;
@@ -1794,15 +1794,15 @@ impl LauncherUi {
         for e in &self.entries {
             if matches!(e.latest, Some(LatestRelease::Found(_) | LatestRelease::None)) {
                 match e.origin {
-                    Some(Origin::ArtCraftApi) => api = true,
+                    Some(Origin::SnipeApi) => api = true,
                     Some(Origin::GitHub) => github = true,
                     None => {}
                 }
             }
         }
         match (api, github) {
-            (true, true) => Some(crate::i18n::fmt(tl!("{a} and {b}"), &[("a", Origin::ArtCraftApi.label()), ("b", Origin::GitHub.label())])),
-            (true, false) => Some(Origin::ArtCraftApi.label().to_string()),
+            (true, true) => Some(crate::i18n::fmt(tl!("{a} and {b}"), &[("a", Origin::SnipeApi.label()), ("b", Origin::GitHub.label())])),
+            (true, false) => Some(Origin::SnipeApi.label().to_string()),
             (false, true) => Some(Origin::GitHub.label().to_string()),
             (false, false) => None,
         }
@@ -2420,7 +2420,7 @@ mod tests {
     /// both while Developer Builds are off and after Developer Builds are enabled.
     fn nightly_only_app_is_hidden_from_stable_even_when_developer_builds_are_enabled() {
         let (mut ui, sent, _ctx) = launcher();
-        ui.handle(Event::Latest { app: "soundcraft".into(), latest: LatestRelease::None, from: snipe_hub_core::protocol::Origin::ArtCraftApi });
+        ui.handle(Event::Latest { app: "soundcraft".into(), latest: LatestRelease::None, from: snipe_hub_core::protocol::Origin::SnipeApi });
         assert!(!ui.settings.nightly_enabled);
         assert!(!ui.visible_ids().contains(&"soundcraft"), "nightly-only app should be hidden while Developer Builds are off");
         ui.configure();
@@ -2465,7 +2465,7 @@ mod tests {
                 installation: None,
             }),
         });
-        ui.handle(Event::Latest { app: "soundcraft".into(), latest: LatestRelease::None, from: snipe_hub_core::protocol::Origin::ArtCraftApi });
+        ui.handle(Event::Latest { app: "soundcraft".into(), latest: LatestRelease::None, from: snipe_hub_core::protocol::Origin::SnipeApi });
         assert!(ui.visible_ids().contains(&"soundcraft"));
 
         let local = ui.entry("soundcraft").expect("installed app");
@@ -2473,7 +2473,7 @@ mod tests {
         assert_eq!(local.installed_label().as_deref(), Some("0.1.0"));
 
         // Community app without a separate Nightly channel stays visible as "Coming soon".
-        ui.handle(Event::Latest { app: "solidcraft".into(), latest: LatestRelease::None, from: snipe_hub_core::protocol::Origin::ArtCraftApi });
+        ui.handle(Event::Latest { app: "solidcraft".into(), latest: LatestRelease::None, from: snipe_hub_core::protocol::Origin::SnipeApi });
         assert!(ui.visible_ids().contains(&"solidcraft"));
     }
 

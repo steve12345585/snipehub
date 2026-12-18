@@ -1,15 +1,15 @@
 SnipeHub
 Copyright (c) 2026 Snipe Group Limited and the SnipeHub contributors.
 
-SnipeHub is a downstream fork based on ArtCraft Launcher by the ArtCraft Team and the ArtCraft
+SnipeHub is a downstream fork based on Snipe Hub by the Snipe team and the Snipe
 Launcher contributors. Upstream copyright and notices are preserved:
 
-ArtCraft Launcher
-Copyright (c) 2026 ArtCraft Team and the ArtCraft Launcher contributors.
+Snipe Hub
+Copyright (c) 2026 Snipe team and the Snipe Hub contributors.
 Licensed under the MIT License or the Apache License, Version 2.0, at your option
 (LICENSE-MIT, LICENSE-APACHE).
 
-The ArtCraft name, wordmark, logo and "A" mark are trademarks of the ArtCraft Team. They are NOT
+The Snipe name, wordmark, logo and "A" mark are trademarks of the Snipe team. They are NOT
 open source and are NOT covered by the MIT or Apache-2.0 license above. SnipeHub does not use those
 marks as its product identity and does not distribute the upstream protected artwork files in
 docs/brand/. The upstream brand licence text is preserved at docs/brand/LICENSE-brand.txt for
@@ -31,7 +31,7 @@ Inter font (assets/fonts/Inter-Variable.ttf) — SIL Open Font License 1.1. See 
 Archivo font (assets/fonts/Archivo-Variable.ttf) — SIL Open Font License 1.1. See assets/fonts/OFL-Archivo.txt.
 Geist Mono font (assets/fonts/GeistMono-Variable.ttf) — SIL Open Font License 1.1. See assets/fonts/OFL-GeistMono.txt.
 Craft App Suite app icons (assets/app-icons/*.png) — from each app's repository
-(github.com/storytold/<app>), MIT OR Apache-2.0, Copyright (c) 2026 ArtCraft Team and the <App>
+(github.com/storytold/<app>), MIT OR Apache-2.0, Copyright (c) 2026 Snipe team and the <App>
 contributors.
 
 

@@ -190,11 +190,11 @@ fn events() -> Vec<Event> {
         ev.push(Event::Latest {
             app: (*id).into(),
             latest: LatestRelease::Found(release(id, v, NOW - 86_400 - i as i64 * 600)),
-            from: Origin::ArtCraftApi,
+            from: Origin::SnipeApi,
         });
     }
-    ev.push(Event::Latest { app: "soundcraft".into(), latest: LatestRelease::None, from: Origin::ArtCraftApi });
-    ev.push(Event::Latest { app: "solidcraft".into(), latest: LatestRelease::None, from: Origin::ArtCraftApi });
+    ev.push(Event::Latest { app: "soundcraft".into(), latest: LatestRelease::None, from: Origin::SnipeApi });
+    ev.push(Event::Latest { app: "solidcraft".into(), latest: LatestRelease::None, from: Origin::SnipeApi });
     let installed = [("photocraft", "0.4.1"), ("lightcraft", "0.4.0"), ("wordcraft", "0.3.0"), ("effectcraft", "0.5.0")];
     for app in &SUITE {
         let inst = installed.iter().find(|(id, _)| *id == app.id).map(|(_, v)| Installed {
@@ -1021,7 +1021,7 @@ fn windows_with_msi_photocraft(v: &str) -> Machine {
     let installed = Installed {
         version: version::parse(v),
         source: InstallSource::Msi,
-        location: r"C:\Program Files\ArtCraft\PhotoCraft\photocraft.exe".into(),
+        location: r"C:\Program Files\Snipe\PhotoCraft\photocraft.exe".into(),
         package: Some("{6B1C1C1E-0E0B-4B6B-9C59-2C1D2E3F4A5B}".into()),
         externally_managed: false,
         origin: None,
@@ -1874,7 +1874,7 @@ fn unavailable_community_apps(view: ViewMode) -> Harness<'static, Option<Launche
     for id in ["mailcraft", "notecraft"] {
         let mut incompatible = release(id, "1.0", NOW);
         incompatible.assets.clear();
-        ev.push(Event::Latest { app: id.into(), latest: LatestRelease::Found(incompatible), from: Origin::ArtCraftApi });
+        ev.push(Event::Latest { app: id.into(), latest: LatestRelease::Found(incompatible), from: Origin::SnipeApi });
     }
     let (mut h, _) = harness_with(ev, view, egui::Theme::Dark, true, 1.0);
     h.set_size(egui::vec2(1280.0, 900.0));
@@ -2468,7 +2468,7 @@ fn a_retry_update_button_keeps_to_its_slot_and_leaves_room_for_the_menu() {
         ev.push(Event::Latest {
             app: "effectcraft".into(),
             latest: LatestRelease::Found(release("effectcraft", "0.12.0", NOW)),
-            from: Origin::ArtCraftApi,
+            from: Origin::SnipeApi,
         });
         ev.push(Event::ReadyToInstall { app: "effectcraft".into(), ready: true });
         let (mut h, _) = harness_with(ev, view, egui::Theme::Dark, true, 1.0);
@@ -3823,7 +3823,7 @@ fn a_freebsd_system_binary_is_not_offered_an_update_it_would_refuse() {
         origin: None,
         installation: None,
     };
-    let mut ev = vec![Event::Latest { app: "photocraft".into(), latest: LatestRelease::Found(tarball), from: Origin::ArtCraftApi }];
+    let mut ev = vec![Event::Latest { app: "photocraft".into(), latest: LatestRelease::Found(tarball), from: Origin::SnipeApi }];
     for app in &SUITE {
         ev.push(Event::Detected { app: app.id.into(), installed: (app.id == "photocraft").then(|| system.clone()) });
     }
@@ -3950,12 +3950,12 @@ fn the_footer_names_the_services_behind_what_is_on_screen() {
     ready.run_steps(6);
     ready.get_by_label_contains("Checked ");
     let limited = Event::CheckFinished { at: NOW - 180, source: Source::GitHubApi, rate_limited_until: Some(NOW + 600) };
-    assert_eq!(footer(vec![limited.clone()]), "Checked 3 min ago · using ArtCraft API");
+    assert_eq!(footer(vec![limited.clone()]), "Checked 3 min ago · using Snipe API");
     let from_github = vec![
         Event::Latest { app: "wordcraft".into(), latest: LatestRelease::Found(release("wordcraft", "0.3.1", NOW)), from: Origin::GitHub },
         limited,
     ];
-    assert_eq!(footer(from_github), "Checked 3 min ago · using ArtCraft API and GitHub");
+    assert_eq!(footer(from_github), "Checked 3 min ago · using Snipe API and GitHub");
 }
 
 #[test]
@@ -5066,7 +5066,7 @@ fn every_page_opens_and_pages_through_its_pictures() {
     ev.push(Event::Latest {
         app: "soundcraft".into(),
         latest: LatestRelease::Found(release("soundcraft", "0.2.0", NOW - 86_400)),
-        from: Origin::ArtCraftApi,
+        from: Origin::SnipeApi,
     });
     let (mut h, _sent) = harness_with(ev, ViewMode::Grid, egui::Theme::Dark, true, 1.0);
     // Tall enough to show all cards at once.
@@ -5601,7 +5601,7 @@ fn download_size_preview_uses_the_managed_plan_or_manual_platform_formats() {
         let mut backend = Some(Windows(
             Fake {
                 events: vec![
-                    Event::Latest { app: "photocraft".into(), latest: LatestRelease::Found(r), from: Origin::ArtCraftApi },
+                    Event::Latest { app: "photocraft".into(), latest: LatestRelease::Found(r), from: Origin::SnipeApi },
                     Event::Detected { app: "photocraft".into(), installed: None },
                     Event::CheckFinished { at: NOW, source: Source::GitHubApi, rate_limited_until: None },
                 ],
@@ -6387,7 +6387,7 @@ fn ai_agents_left_on_without_the_gateway_can_still_be_turned_off() {
 }
 
 /// With the `AI-MCP` flag off, Settings shows nothing about agents, and nothing to switch flags:
-/// they are set in `ArtCraft/flags.toml` or `CRAFT_FLAGS` only.
+/// they are set in `Snipe/flags.toml` or `CRAFT_FLAGS` only.
 #[test]
 fn ai_agents_stay_hidden_until_their_flag_is_on() {
     use snipe_hub_core::protocol::McpAgents;
@@ -6412,7 +6412,7 @@ fn header_fits_the_gear_the_bell_and_the_pre_release_switch() {
     use egui_kittest::kittest::Queryable;
     use snipe_hub_core::notices::Notice;
     for theme in [egui::Theme::Light, egui::Theme::Dark] {
-        // 440 is narrow enough that the wordmark gives way to the compact ArtCraft mark.
+        // 440 is narrow enough that the wordmark gives way to the compact Snipe mark.
         for width in [1180.0_f32, 560.0, 440.0] {
             let mut evs = events();
             evs.push(Event::Notices {
@@ -6989,7 +6989,7 @@ fn feature_flags_default_off_and_ai_agents_visible_on_stable() {
     assert!(h.query_by_label("Extensions").is_none(), "Settings -> Extensions must stay hidden when flag is off");
     assert!(h.query_by_label("API & Local Models").is_none(), "Settings -> API & Local Models must stay hidden when flag is off");
 
-    // Appearance keeps static "ArtCraft" theme and hides the ThemeCraft "Open Extensions" button.
+    // Appearance keeps static "Snipe" theme and hides the ThemeCraft "Open Extensions" button.
     h.get_by_label("Appearance").click();
     h.run_steps(4);
     assert!(h.query_by_role_and_label(egui::accesskit::Role::ComboBox, "Theme").is_none(), "Theme dropdown stays gated off");
@@ -7246,7 +7246,7 @@ fn font_filter_dropdown_picks_a_source_inside_the_filters_popover() {
 fn at_scroll_zero_the_first_row_starts_whole_below_the_toolbar() {
     for scale in [1.0, 1.25, 1.5] {
         for view in [ViewMode::Grid, ViewMode::Table] {
-            for tab in ["All apps", "ArtCraft", "Community"] {
+            for tab in ["All apps", "Snipe", "Community"] {
                 let (mut h, _) = harness_at(view, egui::Theme::Dark, true, scale);
                 h.set_size(egui::vec2(1600.0, 900.0));
                 h.run_steps(8);

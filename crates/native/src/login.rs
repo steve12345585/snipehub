@@ -666,7 +666,7 @@ mod tests {
 
     #[test]
     fn program_from_ignores_appimage_on_windows_only() {
-        let app = OsString::from("/tmp/ArtCraft.AppImage");
+        let app = OsString::from("/tmp/Snipe.AppImage");
         let exe = PathBuf::from("C:/ArtCraft/launcher.exe");
         let got = program_from(Some(app.clone()), || Ok(exe.clone())).unwrap();
         if cfg!(windows) {

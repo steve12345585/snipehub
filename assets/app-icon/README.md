@@ -2,7 +2,7 @@
 
 The SnipeHub icon and wordmark are derived from the supplied SnipeHub artwork in the owner's
 brand export: `Craft/SNIPEHUB-icon.png` and `Craft/SNIPEhUB-WORD.png` (with matching PSD source
-files beside them). These are Snipe Group Limited brand assets, not upstream ArtCraft marks.
+files beside them). These are Snipe Group Limited brand assets, not upstream Snipe marks.
 
 The scalable SVG files currently embed the PNG artwork as a raster image. That is deliberate for
 this proof: it preserves the supplied downstream artwork exactly instead of tracing or redrawing it.

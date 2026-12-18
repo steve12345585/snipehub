@@ -5,7 +5,7 @@ How SnipeHub installs, updates and launches the SnipeCreate family on each platf
 ## Announcements
 
 **Notice**:
-A message from ArtCraft to every launcher user, signed by ArtCraft: either an announcement or an alert.
+A message from Snipe to every launcher user, signed by Snipe: either an announcement or an alert.
 _Avoid_: notification, message
 
 **Announcement**:
@@ -24,7 +24,7 @@ _Avoid_: notification centre, inbox
 An announcement the user has not yet seen in the bell.
 
 **Expired**:
-A notice past the end date ArtCraft gave it; it is no longer shown.
+A notice past the end date Snipe gave it; it is no longer shown.
 
 **Dismissed**:
 A notice the user has removed for good; it is not shown again.
@@ -36,8 +36,8 @@ A message shown by the operating system, outside the launcher's window. Never us
 ## Checking for releases
 
 **Release feed**:
-ArtCraft's own list of each app's latest stable release, asked before GitHub.
-_Avoid_: release info, ArtCraft API
+Snipe's own list of each app's latest stable release, asked before GitHub.
+_Avoid_: release info, Snipe API
 
 **Update check**:
 One pass that finds the release each app should be on.

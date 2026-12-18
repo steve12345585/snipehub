@@ -61,7 +61,7 @@ not a silent part of this milestone.
 The signed file updates app copy, colours, details, desktop categories, window class, icons and
 display order. Invalid rows are skipped, unknown fields ignored, and a document with no valid rows
 is rejected. New official upstream apps can be added within the existing migration source policy:
-a lowercase safe ID, matching `storytold/<id>` repository, ArtCraft publisher/team, default bundle
+a lowercase safe ID, matching `storytold/<id>` repository, Snipe publisher/team, default bundle
 ID and no legacy aliases. Existing app names, aliases, bundle IDs, repositories, publishers and
 macOS signing teams stay pinned to the bundled entry. A signature cannot add an unapproved
 community app or change an existing install identity.

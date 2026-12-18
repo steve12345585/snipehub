@@ -283,8 +283,8 @@ pub fn is_paused(error: &str) -> bool {
 /// Which service an app's release information came from (the footer names them).
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash, Serialize, Deserialize)]
 pub enum Origin {
-    /// ArtCraft's release feed (storyteller-web), which polls GitHub for everyone.
-    ArtCraftApi,
+    /// Snipe's release feed (storyteller-web), which polls GitHub for everyone.
+    SnipeApi,
     /// GitHub directly: the fallback.
     GitHub,
 }
@@ -292,7 +292,7 @@ pub enum Origin {
 impl Origin {
     pub fn label(self) -> &'static str {
         match self {
-            Self::ArtCraftApi => "ArtCraft API",
+            Self::SnipeApi => "Snipe API",
             Self::GitHub => "GitHub",
         }
     }
@@ -301,7 +301,7 @@ impl Origin {
 /// Where release information came from.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
 pub enum Source {
-    /// ArtCraft's release feed (storyteller-web), which polls GitHub for everyone.
+    /// Snipe's release feed (storyteller-web), which polls GitHub for everyone.
     Feed,
     /// The GitHub REST API.
     GitHubApi,
@@ -315,7 +315,7 @@ pub enum Source {
 impl Source {
     pub fn label(self) -> &'static str {
         match self {
-            Self::Feed => "ArtCraft",
+            Self::Feed => "Snipe",
             Self::GitHubApi => "GitHub",
             Self::GitHubPages => "GitHub (release pages)",
             Self::Cache => "saved results",
@@ -348,7 +348,7 @@ pub enum Event {
     LauncherUpdate(Release),
     /// The new launcher is in place (or will be, once this one exits): quit now so it can start.
     LauncherRestarting,
-    /// News and alerts from ArtCraft's release feed (replaces any earlier set).
+    /// News and alerts from Snipe's release feed (replaces any earlier set).
     Notices {
         announcements: Vec<crate::notices::Notice>,
         alerts: Vec<crate::notices::Notice>,
@@ -514,7 +514,7 @@ pub struct McpAccess {
 #[derive(Clone, Debug, PartialEq)]
 pub struct McpAgents {
     /// Whether AI agents are enabled for this build (`AI-MCP` defaults on in the launcher unless
-    /// explicitly disabled in `ArtCraft/flags.toml` or `CRAFT_FLAGS`).
+    /// explicitly disabled in `Snipe/flags.toml` or `CRAFT_FLAGS`).
     pub flag_on: bool,
     pub gateway_found: bool,
     pub enabled: bool,
@@ -533,7 +533,7 @@ impl Default for McpAgents {
     }
 }
 
-/// Optional launcher surfaces gated by `craft-flags` (`ArtCraft/flags.toml` or `CRAFT_FLAGS`).
+/// Optional launcher surfaces gated by `craft-flags` (`Snipe/flags.toml` or `CRAFT_FLAGS`).
 /// Every flag defaults to `false` on Stable until explicitly enabled.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
 pub struct FeatureFlags {

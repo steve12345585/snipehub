@@ -265,7 +265,7 @@ month	Dec	груд.
 	Downloads the new version, replaces this one and opens it again	Завантажує нову версію, замінює цю і відкриває її знову
 	Couldn't check for updates: {f}	Не вдалося перевірити оновлення: {f}
 	GitHub repository	Репозиторій GitHub
-	ArtCraft	ArtCraft
+	Snipe	Snipe
 	Update 1 app	Оновити 1 застосунок
 	Update all ({count})	Оновити всі ({count})
 	⊞  Grid	⊞  Сітка
@@ -747,7 +747,7 @@ stencilcraft	Vinyl, stencil and laser cut studio	Студія вінілу, тр
 	Full release notes	Full release notes
 	Scales text only. Controls and icons stay the same size.	Scales text only. Controls and icons stay the same size.
 	Sets app icon size on cards in Apps and Nightly.	Sets app icon size on cards in Apps and Nightly.
-	ArtCraft apps only · Community apps keep their own icons	ArtCraft apps only · Community apps keep their own icons
+	Snipe apps only · Community apps keep their own icons	Snipe apps only · Community apps keep their own icons
 	Custom icon	Custom icon
 	Default icon	Default icon
 	Change	Change

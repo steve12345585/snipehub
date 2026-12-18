@@ -440,7 +440,7 @@ mod tests {
     fn only_a_windows_drive_has_a_short_name() {
         assert_eq!(drive_name(Path::new("/home/ana/Applications")), None);
         if cfg!(windows) {
-            assert_eq!(drive_name(Path::new(r"D:\Apps\ArtCraft")).as_deref(), Some("D:"));
+            assert_eq!(drive_name(Path::new(r"D:\Apps\Snipe")).as_deref(), Some("D:"));
             assert_eq!(drive_name(Path::new(r"\\server\share\Apps")), None);
         }
     }

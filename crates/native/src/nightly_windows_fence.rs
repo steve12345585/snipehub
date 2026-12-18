@@ -14,7 +14,7 @@ use crate::nightly_profile::Adapter;
 use crate::paths::Paths;
 
 /// The per-user programs folder a stable portable install defaults to, under `%LOCALAPPDATA%`.
-const PORTABLE_FOLDER: [&str; 2] = ["Programs", "ArtCraft"];
+const PORTABLE_FOLDER: [&str; 2] = ["Programs", "Snipe"];
 
 /// The folders the stable app's copy and data use on Windows, by every name it is stored under:
 /// its display name (`PhotoCraft`) and its catalog id (`photocraft`). The local app data folder
@@ -173,7 +173,7 @@ mod tests {
             appdata.join("photocraft"),
             local.join("PhotoCraft"),
             local.join("photocraft"),
-            local.join("Programs").join("ArtCraft").join("PhotoCraft"),
+            local.join("Programs").join("Snipe").join("PhotoCraft"),
         ] {
             assert!(photo.contains(&expected), "{}", expected.display());
         }
@@ -181,7 +181,7 @@ mod tests {
         // Another app is fenced by its own names, never PhotoCraft's.
         let cad = windows_stable_paths(adapter("cadcraft"), appdata, local);
         for expected in
-            [appdata.join("CADCraft"), appdata.join("cadcraft"), local.join("CADCraft"), local.join("Programs").join("ArtCraft").join("CADCraft")]
+            [appdata.join("CADCraft"), appdata.join("cadcraft"), local.join("CADCraft"), local.join("Programs").join("Snipe").join("CADCraft")]
         {
             assert!(cad.contains(&expected), "{}", expected.display());
         }
@@ -202,13 +202,13 @@ mod tests {
             appdata.join("cadcraft").join("pre-release"),
             appdata.join("cadcraft"),
             appdata.join("CADCraft").join("pre-release"),
-            local.join("Programs").join("ArtCraft").join("CADCraft").join("program"),
+            local.join("Programs").join("Snipe").join("CADCraft").join("program"),
             appdata.clone(),
         ] {
             assert!(disjoint(std::slice::from_ref(&nightly), &protected, true).is_err(), "{}", nightly.display());
         }
         for nightly in
-            [appdata.join("CADCraft Nightly"), local.join("ArtCraft").join("cadcraft-nightly"), local.join("Programs").join("ArtCraft Nightly")]
+            [appdata.join("CADCraft Nightly"), local.join("Snipe").join("cadcraft-nightly"), local.join("Programs").join("Snipe Nightly")]
         {
             assert!(disjoint(std::slice::from_ref(&nightly), &protected, true).is_ok(), "{}", nightly.display());
         }

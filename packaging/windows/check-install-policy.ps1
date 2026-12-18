@@ -90,7 +90,7 @@ try {
   }
   if ($directories['INSTALLFOLDER'][0] -ne 'CraftSuiteFolder' -or
       # Generic upstream-suite application contract (separate from SnipeHub's own launcher folder).
-      $directories['CraftSuiteFolder'][1] -ne 'ArtCraft') { throw 'Expected the app under the ArtCraft suite folder.' }
+      $directories['CraftSuiteFolder'][1] -ne 'Snipe') { throw 'Expected the app under the Snipe suite folder.' }
   $programs = $directories['CraftSuiteFolder'][0]
   if ($programs -eq 'ProgramFiles6432Folder') { $programs = $directories[$programs][0] }
   if ($programs -notin 'ProgramFilesFolder', 'ProgramFiles64Folder') {

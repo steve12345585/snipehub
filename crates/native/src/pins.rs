@@ -67,7 +67,7 @@ mod tests {
     #[test]
     fn the_folder_exists_before_any_choice_is_saved() {
         let dir = tempfile::tempdir().unwrap();
-        let path = dir.path().join("ArtCraft").join("versions").join("versions.json");
+        let path = dir.path().join("Snipe").join("versions").join("versions.json");
         prepare_folder(&path);
         assert!(path.parent().unwrap().is_dir());
         assert!(!path.exists(), "no file until there is a choice");

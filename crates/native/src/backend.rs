@@ -191,7 +191,7 @@ struct Shared {
     feed_failures: Mutex<u32>,
     /// When the feed last answered (Unix seconds).
     feed_ok_at: Mutex<Option<i64>>,
-    /// How often ArtCraft's API may be called.
+    /// How often Snipe's API may be called.
     feed_throttle: Mutex<FeedThrottle>,
     /// Apps whose details pictures are on their way (a second request meanwhile does nothing).
     pictures_busy: Mutex<std::collections::HashSet<&'static str>>,
@@ -733,8 +733,8 @@ impl NativeBackend {
         let now = crate::now();
         for app in snipe_hub_core::hosted_catalog::apps().iter().filter(|a| self.platform.is_none_or(|p| a.runs_on(p.os))) {
             let answer = match feed.as_ref().map(|f| if pre { f.answer_prerelease(app, now) } else { f.answer(app, now) }) {
-                Some(FeedAnswer::Fresh(Some(r))) => Some((LatestRelease::Found(r), Origin::ArtCraftApi)),
-                Some(FeedAnswer::Fresh(None)) => Some((LatestRelease::None, Origin::ArtCraftApi)),
+                Some(FeedAnswer::Fresh(Some(r))) => Some((LatestRelease::Found(r), Origin::SnipeApi)),
+                Some(FeedAnswer::Fresh(None)) => Some((LatestRelease::None, Origin::SnipeApi)),
                 _ => self.source.as_ref().and_then(|s| s.cached(&release_query(feed.as_ref(), app), pre)).map(|l| (l, Origin::GitHub)),
             };
             if let Some((latest, from)) = answer {
@@ -779,7 +779,7 @@ impl NativeBackend {
             );
             self.shared.emit_all([
                 Event::Installable { app: app.id.into(), installable },
-                Event::Latest { app: app.id.into(), latest, from: Origin::ArtCraftApi },
+                Event::Latest { app: app.id.into(), latest, from: Origin::SnipeApi },
                 Event::NightlyStatus {
                     app: app.id.into(),
                     status: nightly_status_with_state(&app, &self.shared, platform, &state, options.nightly_enabled, now),
@@ -855,7 +855,7 @@ impl NativeBackend {
         });
     }
 
-    /// Looks up the latest releases: ArtCraft's release feed first (one request for every app),
+    /// Looks up the latest releases: Snipe's release feed first (one request for every app),
     /// GitHub for anything the feed can't vouch for (apps it doesn't list, entries more than a
     /// day old, or no answer at all), at most once an hour per app unless `force`.
     fn nightly_apps(&self) -> Vec<CraftApp> {
@@ -880,7 +880,7 @@ impl NativeBackend {
                 .then(|| {
                     [
                         Event::Installable { app: app.id.into(), installable: false },
-                        Event::Latest { app: app.id.into(), latest: LatestRelease::None, from: Origin::ArtCraftApi },
+                        Event::Latest { app: app.id.into(), latest: LatestRelease::None, from: Origin::SnipeApi },
                     ]
                 })
                 .into_iter()
@@ -893,7 +893,7 @@ impl NativeBackend {
         self.check_nightly_at(manual, crate::now());
     }
 
-    // Background discovery only lists signed ArtCraft metadata. GitHub is used on install, never as a fallback.
+    // Background discovery only lists signed Snipe metadata. GitHub is used on install, never as a fallback.
     fn check_nightly_at(&self, manual: bool, now: i64) {
         let Some(platform) = self.platform else { return };
         let apps = self.nightly_apps();
@@ -1010,7 +1010,7 @@ impl NativeBackend {
             };
             {
                 let mut state = shared.nightly_state.lock().unwrap_or_else(PoisonError::into_inner);
-                // A request the ArtCraft throttle held was never sent: its cached answer is shown,
+                // A request the Snipe throttle held was never sent: its cached answer is shown,
                 // but it is not this process's catalog revalidation.
                 if let Some(until) = retry {
                     state.hold_catalog(until);
@@ -1055,7 +1055,7 @@ impl NativeBackend {
                 match start_nightly_lookup(&shared, &key, generation, now, held, &outcome) {
                     None => break,
                     Some(false) => deferred = true,
-                    Some(true) => finish_nightly_result(app, platform, generation, outcome, Origin::ArtCraftApi, &shared, &paths),
+                    Some(true) => finish_nightly_result(app, platform, generation, outcome, Origin::SnipeApi, &shared, &paths),
                 }
             }
             if (http.is_none() || deferred) && enabled() {
@@ -1096,7 +1096,7 @@ impl NativeBackend {
                 }
             }
             drop(lease);
-            // A catalog server backoff or the ArtCraft throttle's hold: both mean "ask again at this
+            // A catalog server backoff or the Snipe throttle's hold: both mean "ask again at this
             // time". A build's descriptor wait is not a catalog hold and stays in its status.
             let retry = {
                 let state = shared.nightly_state.lock().unwrap_or_else(PoisonError::into_inner);
@@ -2033,7 +2033,7 @@ fn run_nightly_install(
                 && !publish_nightly_result(
                     app,
                     platform,
-                    (candidate.generation, crate::nightly_lookup::Outcome::Indeterminate(error), Origin::ArtCraftApi),
+                    (candidate.generation, crate::nightly_lookup::Outcome::Indeterminate(error), Origin::SnipeApi),
                     Some((&candidate, job.stop)),
                     shared,
                     paths,
@@ -3094,7 +3094,7 @@ fn latest_for(
             Some(FeedAnswer::Fresh(found))
                 if !((force || shared.reusing_forced.load(Ordering::SeqCst)) && feed_is_behind(source, &repo, found.as_ref())) =>
             {
-                return (Some(found.map_or(LatestRelease::None, LatestRelease::Found)), Origin::ArtCraftApi, Some(Source::Feed));
+                return (Some(found.map_or(LatestRelease::None, LatestRelease::Found)), Origin::SnipeApi, Some(Source::Feed));
             }
             Some(FeedAnswer::Fresh(_) | FeedAnswer::AskGitHub) | None => {}
         }
@@ -3115,7 +3115,7 @@ fn latest_for(
         // to a saved release older than the feed's: the feed's stable release stands.
         let live = answer.source == Source::GitHubApi && !matches!(answer.latest, LatestRelease::Failed(_));
         if !live && let Some(stable) = feed_if_newer(feed, app, pre, now, Some(&answer.latest)) {
-            return (Some(LatestRelease::Found(stable)), Origin::ArtCraftApi, Some(Source::Feed));
+            return (Some(LatestRelease::Found(stable)), Origin::SnipeApi, Some(Source::Feed));
         }
         (Some(answer.latest), Origin::GitHub, Some(answer.source))
     } else {
@@ -3125,7 +3125,7 @@ fn latest_for(
         // saved from GitHub for this track yet (pre-releases just turned on). A check reusing a
         // forced one's answers keeps whichever of the two is newer.
         match feed_if_newer(feed, app, pre, now, cached.as_ref()) {
-            Some(stable) => (Some(LatestRelease::Found(stable)), Origin::ArtCraftApi, Some(Source::Feed)),
+            Some(stable) => (Some(LatestRelease::Found(stable)), Origin::SnipeApi, Some(Source::Feed)),
             None => (cached, Origin::GitHub, None),
         }
     }
@@ -3180,7 +3180,7 @@ fn track_answer(
     let query = release_query(feed, app).with_priority(github_priority(app, track, shared, force));
     if *track == VersionTrack::Nightly {
         if !force && let Some(FeedAnswer::Fresh(Some(nightly))) = feed.map(|f| f.answer_nightly(app, now)) {
-            return (Some(LatestRelease::Found(nightly)), Origin::ArtCraftApi, Some(Source::Feed));
+            return (Some(LatestRelease::Found(nightly)), Origin::SnipeApi, Some(Source::Feed));
         }
         // Its own record, apart from the stable track's: asking about one doesn't stand in for
         // the other when the app switches tracks.
@@ -3282,7 +3282,7 @@ fn signed_feed(url: &str, get: impl Fn(&str, usize) -> Result<Option<Vec<u8>>, F
     Ok((feed, saved))
 }
 
-/// Asks ArtCraft's signed catalog (or a local-mirror JSON feed) up to `attempts` times, as often
+/// Asks Snipe's signed catalog (or a local-mirror JSON feed) up to `attempts` times, as often
 /// as `throttle` allows (waiting at most [`MAX_THROTTLE_WAIT`] for it), saving a good answer.
 fn fetch_feed(http: &Http, paths: &Paths, url: &str, throttle: &Mutex<FeedThrottle>, attempts: usize) -> FeedFetch {
     fetch_feed_with_catalog(http, paths, url, throttle, attempts, |url, max| http.get_catalog_feed_bytes(url, max))
@@ -3374,7 +3374,7 @@ fn fetch_feed_with_catalog(
 
 /// Nightly uses the pinned signed endpoint only. A failed/bad/stale catalog never proves absence.
 /// Cached bytes are reverified; legacy JSON is not a Nightly source. The second value is set when
-/// the ArtCraft throttle held the request: nothing was asked; the third is its retry deadline.
+/// the Snipe throttle held the request: nothing was asked; the third is its retry deadline.
 fn nightly_catalog(http: &Http, paths: &Paths, shared: &Shared, enabled: &impl Fn() -> bool) -> (Option<Feed>, bool, Option<i64>) {
     // Existing backend fixtures and the opt-in local mirror must stay deterministic.
     if !enabled() || local_mirror().is_some() {
@@ -3460,7 +3460,7 @@ use crate::http::is_loopback;
 
 /// `SNIPE_HUB_DOWNLOAD_BASE`: a mirror on this machine (`cargo xtask local serve`) that
 /// serves `release_info.json` and the builds it lists. While it's set, releases come only from
-/// there (never GitHub or ArtCraft's API), and its download links are trusted. Loopback only, so
+/// there (never GitHub or Snipe's API), and its download links are trusted. Loopback only, so
 /// nothing but the developer's own builds can be installed this way, and only in builds with the
 /// `local-mirror` feature: release builds ignore the variable.
 fn local_mirror() -> Option<String> {
@@ -3477,7 +3477,7 @@ fn local_mirror() -> Option<String> {
 }
 
 /// The local mirror's feed: `SNIPE_HUB_FEED_URL` if set, else `release_info.json` beside
-/// the builds. Asked every check (it's on this machine), and never saved over ArtCraft's.
+/// the builds. Asked every check (it's on this machine), and never saved over Snipe's.
 fn local_feed(http: &Http, base: &str) -> Option<Feed> {
     let url = std::env::var("SNIPE_HUB_FEED_URL").ok().filter(|u| is_loopback(u)).unwrap_or_else(|| format!("{base}release_info.json"));
     match http.get_feed(&url) {
@@ -3502,7 +3502,7 @@ fn mirror_latest(app: &CraftApp, feed: Option<&Feed>, now: i64) -> (Option<Lates
         Some(FeedAnswer::Fresh(None) | FeedAnswer::AskGitHub) => LatestRelease::None,
         None => LatestRelease::Failed("the local mirror didn't answer".into()),
     };
-    (Some(latest), Origin::ArtCraftApi, Some(Source::Feed))
+    (Some(latest), Origin::SnipeApi, Some(Source::Feed))
 }
 
 /// A selected track never silently falls back to the mirror's stable release.
@@ -4364,7 +4364,7 @@ mod tests {
         backend.http = Some(Http::new().unwrap());
         {
             let mut options = backend.shared.options.lock().unwrap();
-            options.prereleases = true; // asks the source directly, never ArtCraft's API
+            options.prereleases = true; // asks the source directly, never Snipe's API
             options.versions.insert(APP.to_string(), VersionTrack::Pinned("v0.5.0".into()));
         }
         backend.send(Command::CheckForUpdates { force: true });
@@ -4545,7 +4545,7 @@ mod tests {
         });
         let (latest, origin, used) = track_answer(photo, &VersionTrack::Nightly, Some(&feed), &github, &shared, false, NOW);
         assert!(matches!(latest, Some(LatestRelease::Found(r)) if r.tag == tag));
-        assert_eq!(origin, Origin::ArtCraftApi);
+        assert_eq!(origin, Origin::SnipeApi);
         assert_eq!(used, Some(Source::Feed));
         assert_eq!(github.0.load(Ordering::SeqCst), 0);
     }
@@ -6316,7 +6316,7 @@ prerelease = true
         };
         let dir = tempfile::tempdir().unwrap();
         let mut backend = backend(dir.path(), platform, Some(Arc::new(Newer)));
-        // A check needs a client; with pre-releases on it asks only `Newer`, never ArtCraft's API.
+        // A check needs a client; with pre-releases on it asks only `Newer`, never Snipe's API.
         backend.http = Some(Http::new().unwrap());
         backend.shared.options.lock().unwrap().prereleases = true;
         keep_file(&backend);

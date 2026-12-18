@@ -90,7 +90,7 @@ real release.
 
 Cover:
 
-- residual protected ArtCraft/Storyteller branding in user-visible text;
+- residual protected Snipe/Storyteller branding in user-visible text;
 - inherited agent/tool configuration such as `.coderabbit.yaml` and `CLAUDE.md` where they are not
   wanted downstream;
 - `AGENTS.md` downstream ownership and rules;

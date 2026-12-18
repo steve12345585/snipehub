@@ -42,7 +42,7 @@ fn snippet_plate(ui: &mut Ui, text: &str) {
 
 impl LauncherUi {
     pub(crate) fn settings_agents(&mut self, ui: &mut Ui) {
-        // Behind the `AI-MCP` feature flag, set in `ArtCraft/flags.toml` or `CRAFT_FLAGS` only.
+        // Behind the `AI-MCP` feature flag, set in `Snipe/flags.toml` or `CRAFT_FLAGS` only.
         if !self.caps.manage_apps || !self.mcp_agents.flag_on {
             return;
         }

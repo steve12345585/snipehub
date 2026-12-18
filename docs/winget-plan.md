@@ -32,9 +32,9 @@ _Implements [winget-spec.md](winget-spec.md). Steps run in order; each lists its
 
 ## 4. Manifests and housekeeping (winget-pkgs, SpecterShell) [1, 2, 3]
 
-- Agree with SpecterShell the bot fields in spec req. 6–8; remove ArtCraft's `.exe`; fix DesignCraft's product codes.
+- Agree with SpecterShell the bot fields in spec req. 6–8; remove Snipe's `.exe`; fix DesignCraft's product codes.
 - Comment on the obsolete/duplicate PRs and ask moderators to close them (req. 10).
-- Check: `winget show --id ArtCraft.<App> --exact` shows both scopes; `winget install --scope machine` lands in `Program Files\ArtCraft`.
+- Check: `winget show --id Snipe.<App> --exact` shows both scopes; `winget install --scope machine` lands in `Program Files\Snipe`.
 - Done when every published package carries the fields for two consecutive bot releases.
 
 ## 5. Launcher drives WinGet (craft-launcher) [4–9; 6 ships with or after 9]

@@ -561,10 +561,10 @@ pub(crate) mod tests {
     #[cfg(windows)]
     #[test]
     fn verbatim_paths_match_their_plain_form() {
-        assert!(same_windows_path(Path::new(r"C:\Apps\ArtCraft"), Path::new(r"\\?\C:\apps\artcraft\")));
-        assert!(same_windows_path(Path::new(r"\\server\share\Apps\ArtCraft"), Path::new(r"\\?\UNC\server\share\Apps\ArtCraft")));
-        assert!(same_windows_path(Path::new(r"\\?\unc\server\share\Apps\ArtCraft"), Path::new(r"\\Server\Share\Apps\ArtCraft")));
-        assert!(!same_windows_path(Path::new(r"C:\Apps\ArtCraft"), Path::new(r"\\?\D:\Apps\ArtCraft")));
+        assert!(same_windows_path(Path::new(r"C:\Apps\Snipe"), Path::new(r"\\?\C:\apps\artcraft\")));
+        assert!(same_windows_path(Path::new(r"\\server\share\Apps\Snipe"), Path::new(r"\\?\UNC\server\share\Apps\Snipe")));
+        assert!(same_windows_path(Path::new(r"\\?\unc\server\share\Apps\Snipe"), Path::new(r"\\Server\Share\Apps\Snipe")));
+        assert!(!same_windows_path(Path::new(r"C:\Apps\Snipe"), Path::new(r"\\?\D:\Apps\Snipe")));
     }
 
     /// Previous files left in the staging folder by a failed update are never cleared by the next one.

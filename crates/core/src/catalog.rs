@@ -6,7 +6,7 @@
 //! keyed by the app id (`tr_ctx(app.id, app.tagline)` in `ui-egui`).
 
 /// Who makes an app. Official apps live under [`GITHUB_OWNER`]; a community app is maintained
-/// outside ArtCraft and is labelled as such wherever it is shown.
+/// outside Snipe and is labelled as such wherever it is shown.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum AppKind {
     Official,
@@ -41,9 +41,9 @@ pub struct CraftApp {
     /// The `.app` bundle stem on macOS when it differs from `name` (`ArtCraft` for `ArtCraft Studio`).
     pub mac_bundle_name: Option<&'static str>,
     pub kind: AppKind,
-    /// Who publishes it, as the card's byline shows it (`ArtCraft`, `Tangency Labs`).
+    /// Who publishes it, as the card's byline shows it (`Snipe`, `Tangency Labs`).
     pub publisher: &'static str,
-    /// The publisher its Windows installer names, when it isn't ArtCraft's (`Learning Machines LLC`).
+    /// The publisher its Windows installer names, when it isn't Snipe's (`Learning Machines LLC`).
     pub msi_publisher: Option<&'static str>,
     /// The bundle id when it isn't `ai.storyteller.<id>` (a community app brings its own).
     pub bundle: Option<&'static str>,
@@ -83,6 +83,28 @@ impl CraftApp {
         self.site.map_or_else(|| "https://snipebrowser.com".to_string(), str::to_string)
     }
 
+    /// The app's board on the Snipe support forums (apps without a dedicated board get
+    /// General Discussion).
+    pub fn forum_url(&self) -> &'static str {
+        match self.id {
+            "photocraft" => "https://snipesearch.proboards.com/board/10/snipephoto",
+            "vectorcraft" => "https://snipesearch.proboards.com/board/11/snipevector",
+            "cadcraft" => "https://snipesearch.proboards.com/board/12/snipecad",
+            "designcraft" => "https://snipesearch.proboards.com/board/13/snipedesign",
+            "deckcraft" => "https://snipesearch.proboards.com/board/14/snipedeck",
+            "filmcraft" => "https://snipesearch.proboards.com/board/15/snipefilm",
+            "gridcraft" => "https://snipesearch.proboards.com/board/16/snipegrid",
+            "lightcraft" => "https://snipesearch.proboards.com/board/17/snipelight",
+            "materialcraft" => "https://snipesearch.proboards.com/board/18/snipematerial",
+            "anicraft" => "https://snipesearch.proboards.com/board/19/snipemotion",
+            "pdfcraft" => "https://snipesearch.proboards.com/board/20/snipepdf",
+            "wordcraft" => "https://snipesearch.proboards.com/board/21/snipepad",
+            "soundcraft" => "https://snipesearch.proboards.com/board/22/snipesound",
+            "texturecraft" => "https://snipesearch.proboards.com/board/23/snipetexture",
+            _ => "https://snipesearch.proboards.com/board/1/general-discussion",
+        }
+    }
+
     /// Whether the launcher installs this app from a `kind` package.
     pub fn installs(&self, kind: crate::PackageKind) -> bool {
         kind != crate::PackageKind::Dmg || self.mac_team.is_some()
@@ -111,7 +133,7 @@ impl CraftApp {
         std::iter::once(self.name).chain(self.former_names.iter().copied())
     }
 
-    /// The primary `.app` bundle stem on macOS (`ArtCraft` or `PhotoCraft`).
+    /// The primary `.app` bundle stem on macOS (`Snipe` or `PhotoCraft`).
     pub fn mac_bundle_name(&self) -> &'static str {
         self.mac_bundle_name.unwrap_or(self.name)
     }
@@ -149,7 +171,7 @@ const fn app(
         former_names: &[],
         mac_bundle_name: None,
         kind: AppKind::Official,
-        publisher: "ArtCraft",
+        publisher: "Snipe",
         msi_publisher: None,
         bundle: None,
         former_bundles: &[],
@@ -390,8 +412,8 @@ mod tests {
         assert!(photo.runs_on(crate::Os::Windows));
 
         let custom = CraftApp {
-            former_names: &["ArtCraft"],
-            mac_bundle_name: Some("ArtCraft"),
+            former_names: &["Snipe"],
+            mac_bundle_name: Some("Snipe"),
             ..app(
                 "artcraft",
                 "ArtCraft Studio",
@@ -400,7 +422,7 @@ mod tests {
                 "storytold/artcraft",
             )
         };
-        assert_eq!(custom.mac_bundle_name(), "ArtCraft");
+        assert_eq!(custom.mac_bundle_name(), "Snipe");
         assert_eq!(custom.mac_bundle_names().collect::<Vec<_>>(), ["ArtCraft", "ArtCraft Studio"]);
         assert!(!custom.runs_on(crate::Os::FreeBsd));
         assert!(custom.runs_on(crate::Os::Linux));

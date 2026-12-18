@@ -223,9 +223,9 @@ mod tests {
 
     #[test]
     fn an_argument_that_could_be_an_option_is_refused() {
-        for bad in ["--force", "", "ArtCraft.X --force", "ArtCraft.X\"", "-v"] {
+        for bad in ["--force", "", "Snipe.X --force", "Snipe.X\"", "-v"] {
             assert!(commands(bad, &Operation::Install, Scope::Machine).is_err(), "{bad:?}");
-            assert!(commands("ArtCraft.X", &Operation::Downgrade(bad.into()), Scope::Machine).is_err(), "{bad:?}");
+            assert!(commands("Snipe.X", &Operation::Downgrade(bad.into()), Scope::Machine).is_err(), "{bad:?}");
         }
     }
 

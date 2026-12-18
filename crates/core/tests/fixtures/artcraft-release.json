@@ -1,6 +1,6 @@
 {
   "tag_name": "artcraft-v0.41.1",
-  "name": "ArtCraft v0.41.1",
+  "name": "Snipe v0.41.1",
   "html_url": "https://github.com/storytold/artcraft/releases/tag/artcraft-v0.41.1",
   "published_at": "2026-11-07T02:49:42Z",
   "prerelease": false,
@@ -61,7 +61,7 @@
       "digest": "sha256:450b15e53d8ccc9afde2d3644a547ab5f900167b837b861571ea4c833166417d"
     },
     {
-      "name": "ArtCraft_universal.app.tar.gz",
+      "name": "Snipe_universal.app.tar.gz",
       "size": 94791060,
       "browser_download_url": "https://github.com/storytold/artcraft/releases/download/artcraft-v0.41.1/ArtCraft_universal.app.tar.gz",
       "digest": "sha256:d1e4e9623ebf506fbc8d7476b69b2db957125761e7908624b3eb031ce044413e"

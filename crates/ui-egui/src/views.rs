@@ -344,7 +344,7 @@ impl LauncherUi {
 
     fn origin_tabs(&mut self, ui: &mut Ui) {
         if !self.settings.hide_community_apps {
-            let options = [(None, tl!("All apps")), (Some(AppKind::Official), tl!("ArtCraft")), (Some(AppKind::Community), tl!("Community"))];
+            let options = [(None, tl!("All apps")), (Some(AppKind::Official), tl!("Snipe")), (Some(AppKind::Community), tl!("Community"))];
             let cells = options.map(|(kind, label)| (kind, widgets::Cell { label, tip: label, count: None }));
             let sizes = if ui.available_width() >= 680.0 {
                 [vec2(96.0, 36.0), vec2(80.0, 36.0), vec2(136.0, 36.0)]

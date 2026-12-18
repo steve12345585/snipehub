@@ -395,22 +395,22 @@ mod tests {
     use super::testing::{Parts, build, extra_kinds, kept};
     use super::*;
 
-    const EXE: &str = r"C:\Program Files\ArtCraft\PhotoCraft\photocraft.exe";
+    const EXE: &str = r"C:\Program Files\Snipe\PhotoCraft\photocraft.exe";
 
     #[test]
     fn the_target_is_what_the_link_opens_not_text_found_in_it() {
         let exe = Path::new(EXE);
-        let ours = Parts { target: Some(r"C:\PROGRAM FILES\ArtCraft\PhotoCraft\PhotoCraft.exe"), ..Parts::default() };
+        let ours = Parts { target: Some(r"C:\PROGRAM FILES\Snipe\PhotoCraft\PhotoCraft.exe"), ..Parts::default() };
         assert!(rewritable(&build(&ours), exe), "the same file in another case");
         assert!(rewritable(&build(&Parts { ansi: true, ..ours.clone() }), exe), "strings in the code page");
 
         // Another copy of the program, started in our folder: the folder and the name are both
         // in the link, and it still opens something else.
-        let folder = Some(r"C:\Program Files\ArtCraft\PhotoCraft");
+        let folder = Some(r"C:\Program Files\Snipe\PhotoCraft");
         let other = Parts { target: Some(r"D:\Portable\photocraft.exe"), strings: [None, None, folder, None, None], ..Parts::default() };
         assert!(!rewritable(&build(&other), exe));
         // A folder whose name starts with ours.
-        let old = Parts { target: Some(r"C:\Program Files\ArtCraft\PhotoCraft-old\photocraft.exe"), ..Parts::default() };
+        let old = Parts { target: Some(r"C:\Program Files\Snipe\PhotoCraft-old\photocraft.exe"), ..Parts::default() };
         assert!(!rewritable(&build(&old), exe));
 
         // The shape the launcher writes: no LinkInfo, the program beside its working folder.

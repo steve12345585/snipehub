@@ -81,12 +81,12 @@ impl LauncherUi {
             });
             setting_row(ui, tl!("Theme"), tl!("Launcher color palette."), |ui, label| {
                 if self.flags.themecraft_sync {
-                    let mut selected = "ArtCraft";
+                    let mut selected = "Snipe";
                     crate::settings_dialog::picker(ui, "appearance-theme", selected, PICKER_W, label, |ui| {
-                        ui.selectable_value(&mut selected, "ArtCraft", "ArtCraft");
+                        ui.selectable_value(&mut selected, "Snipe", "Snipe");
                     });
                 } else {
-                    ui.label("ArtCraft");
+                    ui.label("Snipe");
                 }
             });
             setting_row(ui, tl!("Density"), tl!("Comfortable gives controls more room."), |ui, _| {
@@ -171,7 +171,7 @@ impl LauncherUi {
         done
     }
 
-    /// One row per ArtCraft app: its icon, whether that icon is the person's own, and the buttons
+    /// One row per Snipe app: its icon, whether that icon is the person's own, and the buttons
     /// that set, change or reset it. Community apps keep the icons they ship.
     pub(crate) fn settings_app_icons(&mut self, ui: &mut Ui, host: &mut dyn Host) {
         let t = Tokens::get(ui.ctx());
@@ -179,7 +179,7 @@ impl LauncherUi {
         ui.horizontal(|ui| {
             ui.label(widgets::heading(tl!("Custom app icons"), crate::settings_dialog::scaled(ui, 15.0), t.ink));
             ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
-                let note = tl!("ArtCraft apps only · Community apps keep their own icons");
+                let note = tl!("Snipe apps only · Community apps keep their own icons");
                 ui.add(egui::Label::new(RichText::new(note).size(crate::settings_dialog::scaled(ui, 12.0)).color(t.muted)).truncate());
             });
         });
@@ -340,7 +340,7 @@ impl LauncherUi {
         });
         context_card(ui, "ThemeCraft", 0.0, |ui| {
             let t = Tokens::get(ui.ctx());
-            ui.label("ArtCraft");
+            ui.label("Snipe");
             ui.horizontal(|ui| {
                 for fill in [t.bg, t.surface, t.control, t.line, t.accent, t.ink] {
                     let (rect, _) = ui.allocate_exact_size(vec2(24.0, 24.0), egui::Sense::hover());

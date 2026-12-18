@@ -59,7 +59,7 @@ finish-args:
   # $XDG_DATA_HOME may sit elsewhere; :create also makes the folder, so an app's grant mounts it.
   # Migration compatibility: upstream Craft applications store shared versions here.
   # This is not SnipeHub product identity; revisit when the downstream suite catalog replaces them.
-  - --filesystem=xdg-data/ArtCraft/versions:create
+  - --filesystem=xdg-data/Snipe/versions:create
 build-options:
   append-path: /usr/lib/sdk/rust-stable/bin
 modules:

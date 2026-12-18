@@ -113,7 +113,7 @@ mod tests {
 
     #[test]
     fn a_path_inside_a_known_root_starts_with_that_roots_name() {
-        let inside = Path::new("base").join("local").join("ArtCraft").join("logs");
+        let inside = Path::new("base").join("local").join("Snipe").join("logs");
         let shown = shorten(&inside, &roots());
         assert!(shown.starts_with("%LOCALAPPDATA%"), "{shown}");
         assert!(shown.ends_with("logs"), "{shown}");

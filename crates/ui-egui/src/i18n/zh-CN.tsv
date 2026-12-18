@@ -169,7 +169,7 @@ month	Dec	12月
 	Downloads the new version, replaces this one and opens it again	下载新版本，替换当前版本并重新打开
 	Couldn't check for updates: {f}	无法检查更新：{f}
 	GitHub repository	GitHub 仓库
-	ArtCraft	ArtCraft
+	Snipe	Snipe
 	Update 1 app	更新 1 个应用
 	Update all ({count})	全部更新（{count}）
 	⊞  Grid	⊞  网格
@@ -418,8 +418,8 @@ snipematerial	Combine noises, patterns and filters.	组合噪声、图案和滤�
 snipematerial	Live previews	实时预览
 snipematerial	Preview materials in 2D and on 3D models.	在二维视图和三维模型上预览材质。
 	Advanced	高级
-	Migrate Flatpak bundles to ArtCraft OCI (experimental)	将 Flatpak 软件包迁移到 ArtCraft OCI（实验性）
-	On update, switch first party apps when the matching package is available. Otherwise, keep using bundles.	更新时，如果有对应的软件包，则迁移 ArtCraft 官方应用；否则继续使用独立软件包。
+	Migrate Flatpak bundles to Snipe OCI (experimental)	将 Flatpak 软件包迁移到 Snipe OCI（实验性）
+	On update, switch first party apps when the matching package is available. Otherwise, keep using bundles.	更新时，如果有对应的软件包，则迁移 Snipe 官方应用；否则继续使用独立软件包。
 	The OCI repository is a preview with GPG verification disabled.	OCI 仓库目前处于预览阶段，GPG 验证已禁用。
 snipemotion	2D vector animation	二维矢量动画
 snipemotion	Vector animation on a timeline you know.	在你熟悉的时间线上制作矢量动画。
@@ -729,7 +729,7 @@ stencilcraft	Vinyl, stencil and laser cut studio	贴纸、镂空模板与激光�
 	Full release notes	Full release notes
 	Scales text only. Controls and icons stay the same size.	Scales text only. Controls and icons stay the same size.
 	Sets app icon size on cards in Apps and Nightly.	Sets app icon size on cards in Apps and Nightly.
-	ArtCraft apps only · Community apps keep their own icons	ArtCraft apps only · Community apps keep their own icons
+	Snipe apps only · Community apps keep their own icons	Snipe apps only · Community apps keep their own icons
 	Custom icon	Custom icon
 	Default icon	Default icon
 	Change	Change

@@ -325,7 +325,7 @@ fn unregister_leaves_a_file_without_our_entry_untouched() {
     assert_eq!(std::fs::read_to_string(&p).unwrap(), text);
 }
 
-/// A person's own `ArtCraft` entry (another command, other arguments, its own environment) is
+/// A person's own `Snipe` entry (another command, other arguments, its own environment) is
 /// never replaced by Add, and neither Remove nor turning agents off deletes it.
 #[test]
 fn an_artcraft_entry_the_launcher_did_not_write_is_kept() {

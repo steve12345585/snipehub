@@ -333,7 +333,7 @@ pub fn is_artcraft_remote(origin: &str, remotes: &str) -> bool {
 /// `SignatureLookaside`), redirected to each release's `.oci.sig` asset.
 pub const ARTCRAFT_SIGNATURE_LOOKASIDE: &str = "https://snipebrowser.com/signatures";
 
-/// Did an update fail only because `origin`, an ArtCraft OCI remote, has no signature lookaside
+/// Did an update fail only because `origin`, an Snipe OCI remote, has no signature lookaside
 /// (a signed bundle's origin, which `flatpak build-bundle` can't give one)?
 pub fn needs_signature_lookaside(stderr: &str, origin: &str, remotes: &str) -> bool {
     stderr.contains(&format!("{origin}: no valid signatures for ")) && is_artcraft_remote(origin, remotes)
@@ -373,7 +373,7 @@ mod remote_url_tests {
     }
 }
 
-/// A bundle origin permits replacement when its URL is empty or points at ArtCraft OCI.
+/// A bundle origin permits replacement when its URL is empty or points at Snipe OCI.
 /// Missing rows are unknown, so preserve remote ownership conservatively.
 pub fn remote_manages_flatpak(origin: &str, remotes: &str) -> bool {
     if origin.ends_with("-origin") && is_artcraft_remote(origin, remotes) {

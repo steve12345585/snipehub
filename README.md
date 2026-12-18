@@ -4,9 +4,9 @@ SnipeHub is an independent downstream launcher maintained by **Snipe Group Limit
 **SnipeCreate** application family. It installs, updates and opens suite applications, with an
 initial engineering focus on Linux i686 systems that upstream does not ship.
 
-SnipeHub is based on the upstream ArtCraft Launcher source. It is **not** an ArtCraft product,
+SnipeHub is based on the upstream Snipe Hub source. It is **not** an Snipe product,
 is not endorsed by upstream, and must not be presented as one. Plain-text provenance is preserved
-here and in `ATTRIBUTION.md`/`NOTICE`: SnipeHub is based on ArtCraft Launcher by the ArtCraft team.
+here and in `ATTRIBUTION.md`/`NOTICE`: SnipeHub is based on Snipe Hub by the Snipe team.
 
 Canonical repository: <https://github.com/steve12345585/snipehub>
 
@@ -57,7 +57,7 @@ notice that points users at the OS package channel.
 
 The upstream code remains under MIT OR Apache-2.0, with upstream copyright and attribution notices
 preserved. SnipeHub uses replacement Snipe Group brand assets in `assets/app-icon/`; those brand
-assets are not open-source under the MIT/Apache terms. Upstream ArtCraft logos, marks and product
+assets are not open-source under the MIT/Apache terms. Upstream Snipe logos, marks and product
 presentation are not used for the distributed SnipeHub identity.
 
 See:

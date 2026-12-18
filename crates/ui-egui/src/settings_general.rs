@@ -387,7 +387,7 @@ mod tests {
     /// one); before, it ran left over the key.
     #[test]
     fn a_long_fact_stays_clear_of_its_key() {
-        let value = "2 (OpenAI, ArtCraft Omni API key)";
+        let value = "2 (OpenAI, Snipe Omni API key)";
         let mut harness = Harness::new_ui(|ui| {
             ui.set_width(200.0);
             fact(ui, "Saved keys", value);

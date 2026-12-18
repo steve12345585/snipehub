@@ -21,9 +21,9 @@ fn desktop_icon_is_set_replaced_and_removed_in_its_group_only() {
 #[test]
 fn finds_named_files_to_the_given_depth() {
     let root = tempfile::tempdir().unwrap();
-    let deep = root.path().join("ArtCraft").join("More");
+    let deep = root.path().join("Snipe").join("More");
     std::fs::create_dir_all(&deep).unwrap();
-    for file in [root.path().join("photocraft.LNK"), root.path().join("ArtCraft").join("PhotoCraft.lnk"), deep.join("PhotoCraft.lnk")] {
+    for file in [root.path().join("photocraft.LNK"), root.path().join("Snipe").join("PhotoCraft.lnk"), deep.join("PhotoCraft.lnk")] {
         std::fs::write(file, b"x").unwrap();
     }
     std::fs::create_dir(root.path().join("Other.lnk")).unwrap();
