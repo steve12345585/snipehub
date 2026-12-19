@@ -53,6 +53,8 @@ done
 ARCH="${CROSS_ARCH:-$(uname -m)}"
 case "$ARCH" in
   i686 | i386) ARCH=i686; DEB_ARCH=i386 ;;
+  ppc64le | ppc64el) ARCH=ppc64le; DEB_ARCH=ppc64el ;;
+  ppc64 | powerpc64) DEB_ARCH=ppc64 ;;
   riscv64) DEB_ARCH=riscv64 ;;
   x86_64) DEB_ARCH=amd64 ;;
   aarch64 | arm64) ARCH=aarch64; DEB_ARCH=arm64 ;;
