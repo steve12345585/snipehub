@@ -247,6 +247,19 @@ foreach ($f in 'README.md', 'LICENSE-MIT', 'LICENSE-APACHE', 'NOTICE', 'ATTRIBUT
 Copy-Item (Join-Path $PSScriptRoot 'portable.txt') $Portable
 $Zip = Join-Path $Dist "$Pkg-$Version-windows-$Arch-portable.zip"
 Remove-Item -Force $Zip -ErrorAction SilentlyContinue
-Compress-Archive -Path $Portable -DestinationPath $Zip
+Add-Type -AssemblyName System.IO.Compression -ErrorAction Stop
+Add-Type -AssemblyName System.IO.Compression.FileSystem -ErrorAction Stop
+$zipStream = [IO.File]::Open($Zip, 'Create')
+$zipArchive = New-Object IO.Compression.ZipArchive($zipStream, 'Create')
+try {
+  $zipBase = (Get-Item $Portable).Parent.FullName + [IO.Path]::DirectorySeparatorChar
+  Get-ChildItem -Recurse -File $Portable | ForEach-Object {
+    $zipEntryName = $_.FullName.Substring($zipBase.Length).Replace([IO.Path]::DirectorySeparatorChar, '/')
+    [IO.Compression.ZipFileExtensions]::CreateEntryFromFile($zipArchive, $_.FullName, $zipEntryName) | Out-Null
+  }
+} finally {
+  $zipArchive.Dispose()
+  $zipStream.Dispose()
+}
 
 Get-Item $Msi, $Zip | Format-Table Name, Length

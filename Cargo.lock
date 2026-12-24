@@ -6293,7 +6293,7 @@ dependencies = [
 
 [[package]]
 name = "snipe-hub"
-version = "0.20.14"
+version = "0.20.18"
 dependencies = [
  "eframe",
  "egui",
@@ -6321,7 +6321,7 @@ dependencies = [
 
 [[package]]
 name = "snipe-hub-core"
-version = "0.20.14"
+version = "0.20.18"
 dependencies = [
  "base64 0.22.1",
  "ed25519-dalek 2.2.0",
@@ -6336,14 +6336,14 @@ dependencies = [
 
 [[package]]
 name = "snipe-hub-mcp"
-version = "0.20.14"
+version = "0.20.18"
 dependencies = [
  "craft-ai-mcp",
 ]
 
 [[package]]
 name = "snipe-hub-native"
-version = "0.20.14"
+version = "0.20.18"
 dependencies = [
  "craft-ai-agents",
  "craft-ai-core",
@@ -6373,7 +6373,7 @@ dependencies = [
 
 [[package]]
 name = "snipe-hub-ui-egui"
-version = "0.20.14"
+version = "0.20.18"
 dependencies = [
  "craft-font-manager",
  "craft-font-store",
@@ -6401,7 +6401,7 @@ dependencies = [
 
 [[package]]
 name = "snipe-hub-web"
-version = "0.20.14"
+version = "0.20.18"
 dependencies = [
  "eframe",
  "egui",
@@ -8202,7 +8202,7 @@ checksum = "ec7a2a501ed189703dba8b08142f057e887dfc4b2cc4db2d343ac6376ba3e0b9"
 
 [[package]]
 name = "xtask"
-version = "0.20.14"
+version = "0.20.18"
 dependencies = [
  "image",
  "jiff",
@@ -8552,4 +8552,3 @@ source = "git+https://github.com/steve12345585/snipe-egui?rev=c4550042e06a4bb43b
 name = "egui_system_font_provider"
 version = "0.37.0"
 source = "git+https://github.com/steve12345585/snipe-egui?rev=c4550042e06a4bb43b2c453464b21e247e295dff#c4550042e06a4bb43b2c453464b21e247e295dff"
-

@@ -167,10 +167,10 @@ fn id_list_target(bytes: &[u8], layout: &Layout) -> Option<String> {
         match (index, *item.get(2)?) {
             (0, 0x1F) => {}
             (1, 0x2F) => parts.push(text(item, 3)?.trim_end_matches('\\').to_string()),
-            // A folder or a file: the name follows the size, date and attributes.
-            (2.., 0x31 | 0x32) => parts.push(text(item, 14)?),
+            // A folder or a file: the name follows the type, size, date and attributes.
+            (2.., 0x31 | 0x32) => parts.push(text(item, 13)?),
             // The same two, with the name in UTF-16.
-            (2.., 0x35 | 0x36) => parts.push(wide(item, 14)?),
+            (2.., 0x35 | 0x36) => parts.push(wide(item, 13)?),
             _ => return None,
         }
         at += size;
@@ -261,8 +261,21 @@ pub fn with_icon(bytes: &[u8], icon: &str) -> Option<Vec<u8>> {
     Some(out)
 }
 
-/// Builds links for tests, with the properties a person or an installer can set.
-#[cfg(test)]
+/// Builds a new link that opens `target` from `working_dir`, with the target's own first icon.
+/// The bytes are written here rather than through the shell, for the same reason [`with_icon`]
+/// works on bytes (craft-launcher#974). Every link the launcher writes is one it fully owns.
+pub fn create(target: &str, working_dir: &str) -> Vec<u8> {
+    testing::build(&testing::Parts {
+        target: Some(target),
+        listed: Some(target),
+        wide_target: true,
+        strings: [None, None, Some(working_dir), None, Some(target)],
+        show: SHOW_NORMAL,
+        ..testing::Parts::default()
+    })
+}
+
+/// Builds links, with the properties a person or an installer can set.
 pub(crate) mod testing {
     use super::*;
 
@@ -317,7 +330,9 @@ pub(crate) mod testing {
         let mut items: Vec<Vec<u8>> = Vec::new();
         if let Some(path) = path {
             let mut names = path.split('\\');
-            items.push([&[0x1F, 0x50][..], &[0; 16]].concat());
+            // This PC ({20D04FE0-3AEA-1069-A2D8-08002B30309D}): a CLSID item. A zero GUID leaves
+            // the whole list unresolvable — the shell reports no target and Start drops the link.
+            items.push([&[0x1F, 0x50][..], &[0xE0, 0x4F, 0xD0, 0x20, 0xEA, 0x3A, 0x69, 0x10, 0xA2, 0xD8, 0x08, 0x00, 0x2B, 0x30, 0x30, 0x9D]].concat());
             let drive = format!("{}\\", names.next().unwrap_or_default());
             let mut item = vec![0x2F];
             item.extend(drive.bytes().chain(std::iter::repeat(0)).take(22));
@@ -325,7 +340,8 @@ pub(crate) mod testing {
             let names: Vec<&str> = names.collect();
             for (index, name) in names.iter().enumerate() {
                 let mut item = vec![if index + 1 == names.len() { 0x32 } else { 0x31 }];
-                item.extend([0; 11]);
+                // File size, write time and attributes: ten bytes, then the name.
+                item.extend([0; 10]);
                 item.extend(name.bytes().chain([0]));
                 items.push(item);
             }
@@ -373,12 +389,14 @@ pub(crate) mod testing {
 
     /// The link's name, relative path, working folder and arguments, then how its window opens
     /// and its hotkey: what a change of icon must leave as it was.
+    #[cfg(test)]
     pub(crate) fn kept(bytes: &[u8]) -> (Vec<Option<String>>, Vec<u8>) {
         let layout = layout(bytes).expect("a shell link");
         ((0..ICON).map(|index| string(bytes, &layout, index)).collect(), bytes[0x3C..0x44].to_vec())
     }
 
     /// The kinds of the link's extra blocks, in order.
+    #[cfg(test)]
     pub(crate) fn extra_kinds(bytes: &[u8]) -> Vec<u32> {
         let mut at = layout(bytes).expect("a shell link").extra_at;
         let mut kinds = Vec::new();

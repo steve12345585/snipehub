@@ -62,6 +62,12 @@ pub(crate) fn from_manifest(app: &CraftApp, manifest: &Manifest) -> Option<Insta
     if rec.kind == snipe_hub_core::PackageKind::Dmg {
         return macos::read_bundle(app, &rec.path);
     }
+    // A portable install put down before Start Menu entries existed gets its entry now;
+    // the writer is idempotent and also repairs an entry whose bytes are not its own.
+    #[cfg(windows)]
+    if rec.kind == snipe_hub_core::PackageKind::PortableZip {
+        crate::install::windows::start_menu_link(app, rec);
+    }
     Some(Installed {
         version: version::parse(&rec.version),
         source: InstallSource::Launcher,
@@ -264,7 +270,7 @@ fn newest_first(a: Option<&version::Version>, b: Option<&version::Version>) -> s
 
 #[cfg(windows)]
 pub mod windows {
-    use std::path::PathBuf;
+    use std::path::{Path, PathBuf};
 
     use winreg::enums::{HKEY_CURRENT_USER, HKEY_LOCAL_MACHINE, KEY_READ, KEY_WOW64_32KEY, KEY_WOW64_64KEY};
     use winreg::{HKEY, RegKey};
@@ -503,15 +509,123 @@ pub mod windows {
         matching.or_else(|| candidates.first()).cloned()
     }
 
+    /// Whether an uninstall record's key name is an Inno Setup AppId (`<AppId>_is1`) rather
+    /// than an MSI product code. Snipe Group's website installers (SnipeOffice, Snipe Browser)
+    /// are Inno packages: their records carry `InstallLocation`, the office suite shares
+    /// `program\soffice.exe`, and `DisplayName` is the suite name, not a component's.
+    fn is_inno_key(code: &str) -> bool {
+        code.len() > 4 && code.to_ascii_lowercase().ends_with("_is1")
+    }
+
+    /// Whether an Inno uninstall row is `app`'s. MSI rules do not apply: the publisher is the
+    /// community app's own (`app.publisher`), and the office suite's components share one
+    /// install whose `DisplayName` is the suite's (`SnipeOffice version 25.8`), never a
+    /// component's (`SnipeOffice Writer`).
+    fn is_inno_entry(app: &CraftApp, display_name: &str, publisher: &str) -> bool {
+        if publisher != app.publisher {
+            return false;
+        }
+        if snipe_hub_core::catalog::snipeoffice_executable(app.id).is_some() {
+            return display_name.starts_with("SnipeOffice");
+        }
+        app.names().any(|n| display_name == n || display_name.starts_with(&format!("{n} ")))
+    }
+
+    /// The suite's shared program under an Inno `InstallLocation`: SnipeOffice keeps the
+    /// LibreOffice layout (`program\soffice.exe`), including under a nested `instdir`.
+    fn inno_exes(app: &CraftApp, location: &Path) -> Vec<PathBuf> {
+        let mut out: Vec<PathBuf> = Vec::new();
+        if snipe_hub_core::catalog::snipeoffice_executable(app.id).is_some() {
+            for dir in [location.join("program"), location.join("instdir").join("program"), location.to_path_buf()] {
+                out.push(dir.join("soffice.exe"));
+                out.push(dir.join("snipeoffice.exe"));
+            }
+            // One level of nesting covers layouts like `C:\SnipeOffice\<suite>\program`.
+            if let Ok(entries) = std::fs::read_dir(location) {
+                for e in entries.flatten() {
+                    let p = e.path().join("program").join("soffice.exe");
+                    if p.exists() {
+                        out.push(p);
+                    }
+                }
+            }
+            return out;
+        }
+        out.extend(exe_candidates(app, Some(location), &[]));
+        out
+    }
+
+    /// An Inno Setup install of `app` found in the registry, newest record first. These copies
+    /// were put down by the website's own installer: the launcher opens them but does not
+    /// update or remove them (`externally_managed`).
+    pub fn inno_installs(app: &CraftApp) -> Vec<Installed> {
+        let mut out = Vec::new();
+        for (hive, flags) in UNINSTALL_ROOTS {
+            let Ok(root) = RegKey::predef(hive).open_subkey_with_flags(UNINSTALL, KEY_READ | flags) else { continue };
+            for code in root.enum_keys().flatten() {
+                if !is_inno_key(&code) {
+                    continue;
+                }
+                let Ok(key) = root.open_subkey_with_flags(&code, KEY_READ | flags) else { continue };
+                let name: String = key.get_value("DisplayName").unwrap_or_default();
+                let publisher: String = key.get_value("Publisher").unwrap_or_default();
+                if !is_inno_entry(app, &name, &publisher) {
+                    continue;
+                }
+                let version = key
+                    .get_value::<String, _>("DisplayVersion")
+                    .ok()
+                    .and_then(|v| version::parse(v.split_whitespace().next().unwrap_or(&v)));
+                let location: String = key.get_value("InstallLocation").unwrap_or_default();
+                let dir = (!location.is_empty()).then(|| PathBuf::from(location.trim_end_matches(['\\', '/'])));
+                let exe = dir.as_deref().and_then(|d| inno_exes(app, d).into_iter().find(|p| p.exists()));
+                let version = version.or_else(|| exe.as_deref().and_then(executable_version));
+                out.push(Installed {
+                    version,
+                    source: InstallSource::Binary,
+                    location: exe.as_deref().or(dir.as_deref()).map_or_else(|| app.name.to_string(), location_text),
+                    package: Some(code),
+                    externally_managed: true,
+                    origin: None,
+                    installation: None,
+                });
+            }
+        }
+        out.sort_by(|a, b| super::newest_first(a.version.as_ref(), b.version.as_ref()));
+        out
+    }
+
     pub fn detect(app: &CraftApp) -> Option<Installed> {
-        let m = msi_installs(app).into_iter().next()?;
-        let location = m.exe.or_else(|| exe_in_any_scope(app, m.version.as_ref())).map_or_else(|| app.name.to_string(), |p| location_text(&p));
+        if let Some(m) = msi_installs(app).into_iter().next() {
+            let location = m.exe.or_else(|| exe_in_any_scope(app, m.version.as_ref())).map_or_else(|| app.name.to_string(), |p| location_text(&p));
+            return Some(Installed {
+                version: m.version,
+                source: InstallSource::Msi,
+                location,
+                package: Some(m.product_code),
+                externally_managed: false,
+                origin: None,
+                installation: None,
+            });
+        }
+        inno_installs(app).into_iter().next().or_else(|| snipeoffice_dir_probe(app))
+    }
+
+    /// The website installer's fixed root (`<SystemDrive>\SnipeOffice`): the answer when the
+    /// uninstall record is missing or names a publisher `is_inno_entry` does not accept. Only
+    /// the office suite has such a root, so only its entries are probed here.
+    fn snipeoffice_dir_probe(app: &CraftApp) -> Option<Installed> {
+        if snipe_hub_core::catalog::snipeoffice_executable(app.id).is_none() {
+            return None;
+        }
+        let root = std::env::var_os("SystemDrive").map_or_else(|| PathBuf::from(r"C:\"), PathBuf::from).join("SnipeOffice");
+        let exe = inno_exes(app, &root).into_iter().find(|p| p.exists())?;
         Some(Installed {
-            version: m.version,
-            source: InstallSource::Msi,
-            location,
-            package: Some(m.product_code),
-            externally_managed: false,
+            version: executable_version(&exe),
+            source: InstallSource::Binary,
+            location: location_text(&exe),
+            package: None,
+            externally_managed: true,
             origin: None,
             installation: None,
         })

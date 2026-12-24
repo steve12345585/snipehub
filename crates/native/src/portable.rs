@@ -428,6 +428,12 @@ pub fn remove(app: &CraftApp, record: &Record) -> Result<(), String> {
             directory = path.parent().map(Path::to_path_buf);
         }
     }
+    // The Start Menu entry sits outside the install root: it cannot join the recorded files, so
+    // it is taken back by name.
+    #[cfg(windows)]
+    if let Some(link) = crate::install::windows::start_menu_link_path(app) {
+        let _ = std::fs::remove_file(link);
+    }
     Ok(())
 }
 
