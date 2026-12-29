@@ -4,8 +4,8 @@
 //! a key, or contact a connection from here. It reports what the store says, so it never claims a
 //! connection is reachable.
 
-use craft_ai_core::endpoint::Endpoint;
-use craft_ai_core::{Locality, StoreFile};
+use snipe_ai_core::endpoint::Endpoint;
+use snipe_ai_core::{Locality, StoreFile};
 use snipe_hub_core::ai_connections::{AiAppUse, AiConnection, AiConnections};
 
 /// `host[:port]` of an endpoint, without its path or query. `None` when it does not parse.
@@ -58,8 +58,8 @@ pub fn read() -> AiConnections {
 
 #[cfg(test)]
 mod tests {
-    use craft_ai_core::store::AppSettings;
-    use craft_ai_core::{AppId, Auth, Billing, Binding, Connection, ConnectionId, ModelId, RoleId, SecretRef};
+    use snipe_ai_core::store::AppSettings;
+    use snipe_ai_core::{AppId, Auth, Billing, Binding, Connection, ConnectionId, ModelId, RoleId, SecretRef};
 
     use super::*;
 

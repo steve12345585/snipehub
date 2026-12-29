@@ -9,13 +9,13 @@
 
 use std::path::PathBuf;
 
-use craft_ai_core::{FolderOrigin, ModelFolder, StoreFile};
+use snipe_ai_core::{FolderOrigin, ModelFolder, StoreFile};
 
 /// Replaces the default AI folder, as in craft-ai (headless runs, portable installs).
 const DIR_ENV: &str = "CRAFT_AI_DIR";
 
 /// The shared store's file. `over` is [`DIR_ENV`], `base` the system's local settings folder.
-// shortcut: the same place as `craft_ai_native::paths::store_path`, written again here because
+// shortcut: the same place as `snipe_ai_native::paths::store_path`, written again here because
 // that crate brings the keychain and encryption crates (36 packages) for this one path. Use
 // craft-ai's own function once it is offered from a crate without them.
 fn store_file(over: Option<PathBuf>, base: Option<PathBuf>) -> Option<PathBuf> {
@@ -37,7 +37,7 @@ fn chosen(store: &StoreFile) -> Option<&ModelFolder> {
 pub(crate) fn read_store() -> Option<StoreFile> {
     let file = store_file(std::env::var_os(DIR_ENV).map(PathBuf::from), dirs::config_local_dir())?;
     // The store is small by its own rule; a larger file is not one, so it is not read.
-    if std::fs::metadata(&file).ok()?.len() > craft_ai_core::store::MAX_STORE_BYTES as u64 {
+    if std::fs::metadata(&file).ok()?.len() > snipe_ai_core::store::MAX_STORE_BYTES as u64 {
         return None;
     }
     StoreFile::parse(&std::fs::read_to_string(&file).ok()?).ok()

@@ -26,7 +26,7 @@ fn the_app_list_has_every_app_with_a_cli_started_as_plain_mcp() {
     // Written in the gateway's format, which the gateway reads back the same.
     let list = dir.path().join("list");
     write_apps(&list, &apps).unwrap();
-    let (back, skipped) = craft_ai_agents::load(&list).unwrap().unwrap();
+    let (back, skipped) = snipe_ai_agents::load(&list).unwrap().unwrap();
     assert!(skipped.is_empty(), "{skipped:?}");
     assert_eq!(back, apps);
     let v = read(&list.join(APPS_FILE));
@@ -45,7 +45,7 @@ fn an_app_left_out_of_the_list_is_still_remembered_as_found() {
     let list = dir.path().join("list");
     let only_vectorcraft = crate::agents_access::Access::new(false, vec!["vectorcraft".into()]);
     write_allowed(&list, &only_vectorcraft, &services).unwrap();
-    let (listed, _) = craft_ai_agents::load(&list).unwrap().unwrap();
+    let (listed, _) = snipe_ai_agents::load(&list).unwrap().unwrap();
     assert!(listed.iter().all(|entry| entry.id != "photocraft"), "an app left out is not in the list agents read: {listed:?}");
     let ids = |apps: Vec<AppEntry>| apps.into_iter().map(|entry| entry.id).collect::<std::collections::BTreeSet<_>>();
     assert_eq!(ids(found_before(&list)), ids(services.clone()), "every app found is remembered");
@@ -100,7 +100,7 @@ fi
     let entry = flatpak_entry(app, &installed, flatpak.clone(), Vec::new(), &[], probe).unwrap();
     let list = dir.path().join("list");
     write_apps(&list, &[entry]).unwrap();
-    let (apps, skipped) = craft_ai_agents::load(&list).unwrap().unwrap();
+    let (apps, skipped) = snipe_ai_agents::load(&list).unwrap().unwrap();
     assert!(skipped.is_empty());
     let entry = &apps[0];
     assert_eq!(entry.id, "photocraft");

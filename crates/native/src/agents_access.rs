@@ -9,7 +9,7 @@
 
 use std::path::Path;
 
-use craft_ai_agents::AppEntry;
+use snipe_ai_agents::AppEntry;
 use serde::{Deserialize, Serialize};
 
 const FILE: &str = "access.json";
@@ -37,7 +37,7 @@ impl Access {
     pub fn new(all: bool, apps: Vec<String>) -> Self {
         let mut kept: Vec<String> = Vec::new();
         for id in apps {
-            if craft_ai_agents::valid_id(&id) && !kept.contains(&id) && kept.len() < craft_ai_agents::MAX_APPS {
+            if snipe_ai_agents::valid_id(&id) && !kept.contains(&id) && kept.len() < snipe_ai_agents::MAX_APPS {
                 kept.push(id);
             }
         }

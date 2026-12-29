@@ -19,7 +19,7 @@ use snipe_hub_core::CraftApp;
 
 /// The app list and its folder override, from `craft-ai-agents` (the one place that reads and
 /// writes them, for the launcher, the gateway and every app).
-pub use craft_ai_agents::{APPS_FILE, AppEntry, DIR_ENV};
+pub use snipe_ai_agents::{APPS_FILE, AppEntry, DIR_ENV};
 /// The key our entry has in a client's `mcpServers`.
 pub use snipe_hub_core::mcp_config::SERVER_KEY;
 /// Largest client configuration read; anything bigger is not a configuration file.
@@ -28,17 +28,17 @@ const MAX_CONFIG_BYTES: u64 = 64 << 20;
 /// The app list's folder: [`DIR_ENV`], otherwise `ArtCraft/mcp` in the per-user local
 /// configuration folder (beside the AI layer's `Snipe/ai`).
 pub fn mcp_dir() -> Option<PathBuf> {
-    craft_ai_agents::agents_dir()
+    snipe_ai_agents::agents_dir()
 }
 
 /// Whether agents are on: the app list exists in `dir`.
 pub fn enabled(dir: &Path) -> bool {
-    craft_ai_agents::switched_on_in(dir)
+    snipe_ai_agents::switched_on_in(dir)
 }
 
 /// Write (or refresh) the app list in `dir`.
 pub fn write_apps(dir: &Path, services: &[AppEntry]) -> Result<(), String> {
-    craft_ai_agents::write(dir, services)
+    snipe_ai_agents::write(dir, services)
 }
 
 /// The folder, inside the one that holds the app list, where the launcher keeps every app it
@@ -51,7 +51,7 @@ const FOUND_DIR: &str = "found";
 fn write_allowed(dir: &Path, access: &crate::agents_access::Access, services: &[AppEntry]) -> Result<(), String> {
     // Only Linux reads it back. A failed write costs that fallback and nothing else.
     if cfg!(any(test, target_os = "linux")) {
-        let _ = craft_ai_agents::write(&dir.join(FOUND_DIR), services);
+        let _ = snipe_ai_agents::write(&dir.join(FOUND_DIR), services);
     }
     write_apps(dir, &access.filter(services))
 }
@@ -62,7 +62,7 @@ fn write_allowed(dir: &Path, access: &crate::agents_access::Access, services: &[
 /// it detects today.
 #[cfg(any(test, target_os = "linux"))]
 fn found_before(dir: &Path) -> Vec<AppEntry> {
-    let read = |from: &Path| craft_ai_agents::load(from).ok().flatten().map(|(apps, _)| apps).unwrap_or_default();
+    let read = |from: &Path| snipe_ai_agents::load(from).ok().flatten().map(|(apps, _)| apps).unwrap_or_default();
     let mut apps = read(dir);
     apps.extend(read(&dir.join(FOUND_DIR)));
     apps
@@ -70,7 +70,7 @@ fn found_before(dir: &Path) -> Vec<AppEntry> {
 
 /// Remove the app list in `dir`. A missing list is fine.
 pub fn remove_apps(dir: &Path) -> Result<(), String> {
-    craft_ai_agents::remove(dir)
+    snipe_ai_agents::remove(dir)
 }
 
 /// Every client the launcher can add the entry to.
@@ -295,7 +295,7 @@ const FLATPAK_REGISTRY_SETUP_FAILED: &str = "MCP connections are unavailable for
 /// uses a private XDG config directory, so expose only the registry directory, read-only.
 #[cfg(target_os = "linux")]
 pub(crate) fn flatpak_agent_args(app: &CraftApp) -> Result<Vec<String>, &'static str> {
-    if crate::process::in_sandbox() || craft_ai_agents::known_name(app.id).is_none() || !flag_on() {
+    if crate::process::in_sandbox() || snipe_ai_agents::known_name(app.id).is_none() || !flag_on() {
         return Ok(Vec::new());
     }
     let dir = mcp_dir().ok_or(FLATPAK_REGISTRY_SETUP_FAILED)?;
