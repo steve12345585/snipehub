@@ -79,18 +79,18 @@ strip = "debuginfo"
 
 # Keep the complete egui family and native event bridge on reviewed fork commits.
 [patch.crates-io]
-ecolor = { git = "https://github.com/steve12345585/snipe-egui", rev = "c4550042e06a4bb43b2c453464b21e247e295dff" }
-emath = { git = "https://github.com/steve12345585/snipe-egui", rev = "c4550042e06a4bb43b2c453464b21e247e295dff" }
-epaint = { git = "https://github.com/steve12345585/snipe-egui", rev = "c4550042e06a4bb43b2c453464b21e247e295dff" }
-epaint_default_fonts = { git = "https://github.com/steve12345585/snipe-egui", rev = "c4550042e06a4bb43b2c453464b21e247e295dff" }
-egui = { git = "https://github.com/steve12345585/snipe-egui", rev = "c4550042e06a4bb43b2c453464b21e247e295dff" }
-egui-winit = { git = "https://github.com/steve12345585/snipe-egui", rev = "c4550042e06a4bb43b2c453464b21e247e295dff" }
-egui-wgpu = { git = "https://github.com/steve12345585/snipe-egui", rev = "c4550042e06a4bb43b2c453464b21e247e295dff" }
-egui_glow = { git = "https://github.com/steve12345585/snipe-egui", rev = "c4550042e06a4bb43b2c453464b21e247e295dff" }
-egui_extras = { git = "https://github.com/steve12345585/snipe-egui", rev = "c4550042e06a4bb43b2c453464b21e247e295dff" }
-egui_kittest = { git = "https://github.com/steve12345585/snipe-egui", rev = "c4550042e06a4bb43b2c453464b21e247e295dff" }
-egui_system_font_provider = { git = "https://github.com/steve12345585/snipe-egui", rev = "c4550042e06a4bb43b2c453464b21e247e295dff" }
-eframe = { git = "https://github.com/steve12345585/snipe-egui", rev = "c4550042e06a4bb43b2c453464b21e247e295dff" }
-egui_demo_lib = { git = "https://github.com/steve12345585/snipe-egui", rev = "c4550042e06a4bb43b2c453464b21e247e295dff" }
-egui_inspection = { git = "https://github.com/steve12345585/snipe-egui", rev = "c4550042e06a4bb43b2c453464b21e247e295dff" }
+ecolor = { git = "https://github.com/steve12345585/snipe-egui", rev = "20a035b69aad72a17f28a457c86b6e25730f8802", package = "snipe-ecolor"  }
+emath = { git = "https://github.com/steve12345585/snipe-egui", rev = "20a035b69aad72a17f28a457c86b6e25730f8802", package = "snipe-emath"  }
+epaint = { git = "https://github.com/steve12345585/snipe-egui", rev = "20a035b69aad72a17f28a457c86b6e25730f8802", package = "snipe-epaint"  }
+epaint_default_fonts = { git = "https://github.com/steve12345585/snipe-egui", rev = "20a035b69aad72a17f28a457c86b6e25730f8802", package = "snipe-epaint-default-fonts"  }
+egui = { git = "https://github.com/steve12345585/snipe-egui", rev = "20a035b69aad72a17f28a457c86b6e25730f8802", package = "snipe-egui"  }
+egui-winit = { git = "https://github.com/steve12345585/snipe-egui", rev = "20a035b69aad72a17f28a457c86b6e25730f8802", package = "snipe-egui-winit"  }
+egui-wgpu = { git = "https://github.com/steve12345585/snipe-egui", rev = "20a035b69aad72a17f28a457c86b6e25730f8802", package = "snipe-egui-wgpu"  }
+egui_glow = { git = "https://github.com/steve12345585/snipe-egui", rev = "20a035b69aad72a17f28a457c86b6e25730f8802", package = "snipe-egui-glow"  }
+egui_extras = { git = "https://github.com/steve12345585/snipe-egui", rev = "20a035b69aad72a17f28a457c86b6e25730f8802", package = "snipe-egui-extras"  }
+egui_kittest = { git = "https://github.com/steve12345585/snipe-egui", rev = "20a035b69aad72a17f28a457c86b6e25730f8802", package = "snipe-egui-kittest"  }
+egui_system_font_provider = { git = "https://github.com/steve12345585/snipe-egui", rev = "20a035b69aad72a17f28a457c86b6e25730f8802", package = "snipe-egui-system-font-provider"  }
+eframe = { git = "https://github.com/steve12345585/snipe-egui", rev = "20a035b69aad72a17f28a457c86b6e25730f8802", package = "snipe-eframe"  }
+egui_demo_lib = { git = "https://github.com/steve12345585/snipe-egui", rev = "20a035b69aad72a17f28a457c86b6e25730f8802", package = "snipe-egui-demo-lib"  }
+egui_inspection = { git = "https://github.com/steve12345585/snipe-egui", rev = "20a035b69aad72a17f28a457c86b6e25730f8802", package = "snipe-egui-inspection"  }
 winit = { git = "https://github.com/steve12345585/snipe-winit", rev = "3fd7ae64762f82a73b78bd24f453f82c4291067d" }
