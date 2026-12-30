@@ -34,27 +34,27 @@ log = "0.4"
 # All date/time conversion goes through jiff (no hand-rolled calendar code beyond the 400-year range extension; AGENTS.md).
 jiff = "0.2"
 # Feature flags (craft-libs#1118, merged in craft-libs#1119).
-craft-flags = { version = "=0.1.0", git = "https://github.com/steve12345585/snipe-libs", rev = "fc41d85e34" }
+craft-flags = { version = "=0.1.0", git = "https://github.com/steve12345585/snipe-libs", rev = "741a3f9e9e2cd585502ed4b3e78dafea5980ebc4" }
 # Shared nightly profile isolation protocol (`LAUNCH_PROFILE_FLAG`, `PROFILE_ROOT_FLAG`,
 # `NIGHTLY_V1_CONTRACT`, `nightly_package_id`, `nightly_flatpak_id`, `launch_arguments`).
-craft-nightly = { version = "=0.1.0", git = "https://github.com/steve12345585/snipe-libs", rev = "fc41d85e34" }
+craft-nightly = { version = "=0.1.0", git = "https://github.com/steve12345585/snipe-libs", rev = "741a3f9e9e2cd585502ed4b3e78dafea5980ebc4" }
 # The agents switch and app list (Settings › AI agents), shared with the snipe-ai-mcp gateway and
 # every Craft app. Pinned to the merge of storytold/snipe-ai-integrations#197.
 snipe-ai-agents = { git = "https://github.com/steve12345585/snipe-ai-integrations", rev = "2d68514c2d97bb765634bf8025ac7858876ddd3e" }
 # The format of the shared store the Craft apps keep their model folders in: read only, for
 # Settings > Storage. Not snipe-ai-native: it brings the keychain and encryption crates.
 snipe-ai-core = { git = "https://github.com/steve12345585/snipe-ai-integrations", rev = "2d68514c2d97bb765634bf8025ac7858876ddd3e" }
-craft-update = { version = "=0.1.0", git = "https://github.com/steve12345585/snipe-libs", rev = "fc41d85e34" }
-craft-ui = { version = "=0.1.0", git = "https://github.com/steve12345585/snipe-libs", rev = "fc41d85e34" }
+craft-update = { version = "=0.1.0", git = "https://github.com/steve12345585/snipe-libs", rev = "741a3f9e9e2cd585502ed4b3e78dafea5980ebc4" }
+craft-ui = { version = "=0.1.0", git = "https://github.com/steve12345585/snipe-libs", rev = "741a3f9e9e2cd585502ed4b3e78dafea5980ebc4" }
 # The Fonts page: Craft Font Manager's panel, the font store and the installed fonts.
-craft-font-store = { version = "=0.1.0", git = "https://github.com/steve12345585/snipe-libs", rev = "fc41d85e34" }
-craft-font-manager = { version = "=0.1.0", git = "https://github.com/steve12345585/snipe-libs", rev = "fc41d85e34", features = ["ui"] }
+craft-font-store = { version = "=0.1.0", git = "https://github.com/steve12345585/snipe-libs", rev = "741a3f9e9e2cd585502ed4b3e78dafea5980ebc4" }
+craft-font-manager = { version = "=0.1.0", git = "https://github.com/steve12345585/snipe-libs", rev = "741a3f9e9e2cd585502ed4b3e78dafea5980ebc4", features = ["ui"] }
 # The craft-ui runtime the Fonts page runs on (crates/ui-egui/src/framework.rs): the app's shared services, its theme and
 # the window system.
-craft-i18n = { version = "=0.1.0", git = "https://github.com/steve12345585/snipe-libs", rev = "fc41d85e34" }
-craft-host = { version = "=0.1.0", git = "https://github.com/steve12345585/snipe-libs", rev = "fc41d85e34" }
-craft-theme = { version = "=0.1.0", git = "https://github.com/steve12345585/snipe-libs", rev = "fc41d85e34" }
-craft-window = { version = "=0.1.0", git = "https://github.com/steve12345585/snipe-libs", rev = "fc41d85e34" }
+craft-i18n = { version = "=0.1.0", git = "https://github.com/steve12345585/snipe-libs", rev = "741a3f9e9e2cd585502ed4b3e78dafea5980ebc4" }
+craft-host = { version = "=0.1.0", git = "https://github.com/steve12345585/snipe-libs", rev = "741a3f9e9e2cd585502ed4b3e78dafea5980ebc4" }
+craft-theme = { version = "=0.1.0", git = "https://github.com/steve12345585/snipe-libs", rev = "741a3f9e9e2cd585502ed4b3e78dafea5980ebc4" }
+craft-window = { version = "=0.1.0", git = "https://github.com/steve12345585/snipe-libs", rev = "741a3f9e9e2cd585502ed4b3e78dafea5980ebc4" }
 
 [profile.dev.package."*"]
 opt-level = 2
