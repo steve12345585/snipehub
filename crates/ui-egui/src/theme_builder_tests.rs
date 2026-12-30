@@ -1,7 +1,7 @@
 //! Tests for the builder across the suite's answer to a save or a delete, which arrives with a
 //! later frame: what the person changes in between is never saved or dropped unasked.
 
-use artcraft_launcher_core::protocol::{Backend, Capabilities, Command, Event, FeatureFlags};
+use snipe_hub_core::protocol::{Backend, Capabilities, Command, Event, FeatureFlags};
 
 use super::*;
 use crate::brand::LogoStyle;
@@ -16,7 +16,7 @@ impl Backend for NoBackend {
     fn capabilities(&self) -> Capabilities {
         Capabilities { manage_apps: false, reveal_label: "Show", self_update: false, desktop_shortcuts: false }
     }
-    fn platform(&self) -> Option<artcraft_launcher_core::Platform> {
+    fn platform(&self) -> Option<snipe_hub_core::Platform> {
         None
     }
     fn now(&self) -> i64 {
@@ -31,12 +31,12 @@ fn frame(ui: &mut LauncherUi) {
     ui.settings.sync_theme_layout(ui.flags.themecraft_sync);
 }
 
-/// A launcher on the ArtCraft theme, and that theme as the editor has it.
+/// A launcher on the SnipeHub theme, and that theme as the editor has it.
 fn launcher() -> (LauncherUi, ThemeDef) {
-    let settings = Settings { language: "en".into(), theme_source: ThemeSource::ArtCraft, ..Settings::default() };
+    let settings = Settings { language: "en".into(), theme_source: ThemeSource::SnipeHub, ..Settings::default() };
     let mut ui = LauncherUi::new(&egui::Context::default(), Box::new(NoBackend), settings);
     frame(&mut ui);
-    let shown = (*ui.theme_to_edit(true).expect("the ArtCraft theme")).clone();
+    let shown = (*ui.theme_to_edit(true).expect("the SnipeHub theme")).clone();
     (ui, shown)
 }
 
@@ -111,8 +111,8 @@ fn match_suite_shows_as_modern_until_the_themecraft_sync_flag_is_on() {
     let mut ui = LauncherUi::new(&egui::Context::default(), Box::new(NoBackend), settings);
     frame(&mut ui);
     assert_eq!(ui.settings.theme_source, ThemeSource::Suite, "Match suite is the default setting");
-    assert_eq!(ui.theme_pick(), ThemePick::built_in(ThemeSource::ArtCraft));
-    assert_eq!(ui.wanted_theme().source, ThemeSource::ArtCraft);
+    assert_eq!(ui.theme_pick(), ThemePick::built_in(ThemeSource::SnipeHub));
+    assert_eq!(ui.wanted_theme().source, ThemeSource::SnipeHub);
     assert_eq!(ui.settings.theme_source, ThemeSource::Suite, "showing Modern changed no setting");
 
     ui.set_feature_flags(FeatureFlags { themecraft_sync: true, ..FeatureFlags::default() });
@@ -120,14 +120,14 @@ fn match_suite_shows_as_modern_until_the_themecraft_sync_flag_is_on() {
     assert_eq!(ui.wanted_theme().source, ThemeSource::Suite);
 
     ui.set_feature_flags(FeatureFlags::default());
-    ui.pick_theme(ThemePick::built_in(ThemeSource::ArtCraft));
+    ui.pick_theme(ThemePick::built_in(ThemeSource::SnipeHub));
     settle(&mut ui);
-    assert_eq!(ui.settings.theme_source, ThemeSource::ArtCraft, "Modern, chosen, is the setting");
+    assert_eq!(ui.settings.theme_source, ThemeSource::SnipeHub, "Modern, chosen, is the setting");
     // My theme with no theme chosen is Match suite: Modern's colours without the flag.
     ui.settings.theme_source = ThemeSource::Mine;
-    assert_eq!((ui.theme_pick(), ui.wanted_theme().source), (ThemePick::built_in(ThemeSource::ArtCraft), ThemeSource::ArtCraft));
+    assert_eq!((ui.theme_pick(), ui.wanted_theme().source), (ThemePick::built_in(ThemeSource::SnipeHub), ThemeSource::SnipeHub));
     // The launcher's own themes show as themselves with or without the flag.
-    for source in [ThemeSource::ArtCraft, ThemeSource::Legacy, ThemeSource::Mine] {
+    for source in [ThemeSource::SnipeHub, ThemeSource::Legacy, ThemeSource::Mine] {
         assert_eq!((source.shown(false), source.shown(true)), (source, source));
     }
 }
@@ -141,7 +141,7 @@ fn the_tile_already_marked_asks_nothing_about_unsaved_changes() {
     frame(&mut ui);
     let shown = ui.theme_to_edit(true).expect("the theme shown");
     let cards = draft(&mut ui, &shown);
-    let modern = ThemePick::built_in(ThemeSource::ArtCraft);
+    let modern = ThemePick::built_in(ThemeSource::SnipeHub);
     assert_eq!((ui.settings.theme_source, ui.theme_pick()), (ThemeSource::Suite, modern.clone()));
 
     ui.pick_theme(modern);
@@ -218,7 +218,7 @@ fn a_copys_draft_outlives_the_theme_it_was_copied_from() {
         let (mut ui, id) = showing_own_theme();
         ui.suite.keep_themes_for_test();
         let modern = ThemeLayout { card_gap_pct: 60, ..ThemeLayout::MODERN };
-        ui.settings.theme_layouts.insert("artcraft".to_owned(), modern);
+        ui.settings.theme_layouts.insert("snipe".to_owned(), modern);
         let original = ui.suite.theme(&id).expect("the saved theme");
         let copy = crate::theme_draft::copy_named(&original, "Fern").expect("an id for the copy");
         ui.suite.set_draft(Some(copy.clone()));
@@ -240,7 +240,7 @@ fn a_copys_draft_outlives_the_theme_it_was_copied_from() {
         settle(&mut ui);
         let new = ui.settings.own_theme.clone().expect("the new theme");
         assert_eq!(ui.settings.theme_layouts.get(&new), Some(&cards), "deleted here: {deleted_here}");
-        assert_eq!(ui.settings.theme_layouts.get("artcraft"), Some(&modern), "deleted here: {deleted_here}");
+        assert_eq!(ui.settings.theme_layouts.get("snipe"), Some(&modern), "deleted here: {deleted_here}");
     }
 }
 
@@ -273,7 +273,7 @@ fn unsaved_changes_outlive_a_theme_another_app_deletes() {
         let (mut ui, id) = showing_own_theme();
         ui.suite.keep_themes_for_test();
         let modern = ThemeLayout { card_gap_pct: 60, ..ThemeLayout::MODERN };
-        ui.settings.theme_layouts.insert("artcraft".to_owned(), modern);
+        ui.settings.theme_layouts.insert("snipe".to_owned(), modern);
         let saved = ui.suite.theme(&id).expect("the saved theme");
         if with_colours {
             let red = craft_theme::Rgba([0xc0, 0x39, 0x2b, 0xff]);
@@ -299,7 +299,7 @@ fn unsaved_changes_outlive_a_theme_another_app_deletes() {
         let new = ui.settings.own_theme.clone().expect("the new theme");
         assert_eq!(ui.suite.own_themes().len(), 1, "colours: {with_colours}");
         assert_eq!(ui.settings.theme_layouts.get(&new), Some(&cards), "colours: {with_colours}");
-        assert_eq!(ui.settings.theme_layouts.get("artcraft"), Some(&modern), "colours: {with_colours}");
+        assert_eq!(ui.settings.theme_layouts.get("snipe"), Some(&modern), "colours: {with_colours}");
         assert!(!ui.theme_has_unsaved_changes() && !ui.theme_was_deleted_elsewhere(), "colours: {with_colours}");
     }
 }
@@ -316,12 +316,12 @@ fn a_refused_save_from_the_ask_keeps_the_question() {
     assert!(ui.answer_theme_ask(Answer::Save, Some(&shown)).is_err());
     assert!(matches!(&ui.theme_build.asking, Some(Next::Theme(pick)) if *pick == legacy));
     assert!(ui.theme_has_unsaved_changes());
-    assert_eq!(ui.settings.theme_source, ThemeSource::ArtCraft);
+    assert_eq!(ui.settings.theme_source, ThemeSource::SnipeHub);
 }
 
-/// A launcher on the ArtCraft theme with a layout an older launcher saved for it, and that layout.
+/// A launcher on the SnipeHub theme with a layout an older launcher saved for it, and that layout.
 fn with_an_older_layout() -> (LauncherUi, ThemeLayout) {
-    let settings: Settings = serde_json::from_str(r#"{"language":"en","theme_source":"ArtCraft","card_gap_pct":60}"#).expect("settings");
+    let settings: Settings = serde_json::from_str(r#"{"language":"en","theme_source":"SnipeHub","card_gap_pct":60}"#).expect("settings");
     let mut ui = LauncherUi::new(&egui::Context::default(), Box::new(NoBackend), settings);
     frame(&mut ui);
     assert!(ui.theme_can_restore(), "the built-in theme has a saved layout");
@@ -334,7 +334,7 @@ fn with_an_older_layout() -> (LauncherUi, ThemeLayout) {
 #[test]
 fn a_built_in_themes_saved_layout_outlives_a_copy_that_is_not_kept() {
     let (mut ui, older) = with_an_older_layout();
-    let shown = ui.theme_to_edit(true).expect("the ArtCraft theme");
+    let shown = ui.theme_to_edit(true).expect("the SnipeHub theme");
     draft(&mut ui, &shown);
     assert_eq!(ui.save_theme(&shown, true), Ok(()));
     settle(&mut ui);
@@ -344,7 +344,7 @@ fn a_built_in_themes_saved_layout_outlives_a_copy_that_is_not_kept() {
     let mut ui = LauncherUi::new(&egui::Context::default(), Box::new(NoBackend), stored);
     settle(&mut ui);
     assert_eq!(ui.settings.theme_source, ThemeSource::Suite, "the copy is gone");
-    ui.pick_theme(ThemePick::built_in(ThemeSource::ArtCraft));
+    ui.pick_theme(ThemePick::built_in(ThemeSource::SnipeHub));
     settle(&mut ui);
     assert_eq!(ui.theme_layout_shown(), older);
 }
@@ -357,7 +357,7 @@ fn a_built_in_themes_saved_layout_goes_only_with_a_copy_still_in_the_library() {
     for deleted in [false, true] {
         let (mut ui, older) = with_an_older_layout();
         ui.suite.keep_themes_for_test();
-        let shown = ui.theme_to_edit(true).expect("the ArtCraft theme");
+        let shown = ui.theme_to_edit(true).expect("the SnipeHub theme");
         draft(&mut ui, &shown);
         assert_eq!(ui.save_theme(&shown, true), Ok(()));
         if deleted {
@@ -366,7 +366,7 @@ fn a_built_in_themes_saved_layout_goes_only_with_a_copy_still_in_the_library() {
             ui.suite.watch().request(craft_theme_store::Op::Delete(saved.id));
         }
         settle(&mut ui);
-        ui.pick_theme(ThemePick::built_in(ThemeSource::ArtCraft));
+        ui.pick_theme(ThemePick::built_in(ThemeSource::SnipeHub));
         settle(&mut ui);
         assert_eq!(ui.theme_can_restore(), deleted, "deleted: {deleted}");
         assert_eq!(ui.theme_layout_shown() == older, deleted, "deleted: {deleted}");
@@ -412,12 +412,12 @@ fn appearance_with_draft() -> (LauncherUi, ThemeDef) {
 fn a_header_choice_waits_for_confirmation_before_changing_the_page() {
     use crate::app::Page;
     let (mut ui, shown) = appearance_with_draft();
-    ui.detail = Some("photocraft".into());
+    ui.detail = Some("snipephoto".into());
     ui.open_header_page(Some(Page::Fonts));
     assert_eq!(ui.answer_theme_ask(Answer::Cancel, Some(&shown)), Ok(()));
     assert!(matches!(ui.dialog, Some(Dialog::Settings)));
     assert_eq!(ui.page, Page::Apps);
-    assert_eq!(ui.detail.as_deref(), Some("photocraft"));
+    assert_eq!(ui.detail.as_deref(), Some("snipephoto"));
     ui.open_header_page(None);
     assert!(!ui.nightly.active);
     assert_eq!(ui.answer_theme_ask(Answer::Discard, Some(&shown)), Ok(()));

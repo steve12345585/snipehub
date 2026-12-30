@@ -41,7 +41,7 @@ while [[ $# -gt 0 ]]; do
     *) echo "unknown argument: $1" >&2; exit 2 ;;
   esac
 done
-# Accept "deb,rpm,tar" as well as "deb rpm tar" (craft-common-actions passes commas).
+# Accept "deb,rpm,tar" as well as "deb rpm tar" (snipe-common-actions passes commas).
 FORMATS="$(printf %s "$FORMATS" | tr ',' ' ')"
 for fmt in $FORMATS; do
   case "$fmt" in
@@ -130,7 +130,7 @@ if has deb || has rpm; then
     package_id="snipe-hub-$VERSION-1.$ARCH"
     [[ "$package_id" =~ ^[a-zA-Z0-9._-]+$ ]] || exit 1
   fi
-  sed "s|@ARTCRAFT_PACKAGE@|$package_id|" "$HERE/postinst.sh" >"$WORK/postinstall.sh"
+  sed "s|@SNIPEHUB_PACKAGE@|$package_id|" "$HERE/postinst.sh" >"$WORK/postinstall.sh"
   sed -i "s|^  postinstall: packaging/linux/postinst.sh$|  postinstall: $WORK/postinstall.sh|" "$WORK/nfpm.yaml"
   # i686 RPMs use the 32-bit soname marker, not ()(64bit).
   if [ "$ARCH" = i686 ]; then sed -i 's|()(64bit)|()(32bit)|g' "$WORK/nfpm.yaml"; fi

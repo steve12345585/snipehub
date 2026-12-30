@@ -1,4 +1,4 @@
-//! [`Command::SwitchFormat`](artcraft_launcher_core::protocol::Command::SwitchFormat): moving an
+//! [`Command::SwitchFormat`](snipe_hub_core::protocol::Command::SwitchFormat): moving an
 //! installed Linux app from an AppImage to a Flatpak, or back, as one job.
 //!
 //! The order is what keeps the app usable: the new format is downloaded, checked against its
@@ -8,8 +8,8 @@
 //! leaves the old copy as it was. Settings are not moved: a Flatpak keeps its own under
 //! `~/.var/app/<id>`, and the text says so instead of claiming they came along.
 
-use artcraft_launcher_core::PackageKind;
-use artcraft_launcher_core::protocol::{CANCELLED, INSTALL_CANCELLED, is_paused};
+use snipe_hub_core::PackageKind;
+use snipe_hub_core::protocol::{CANCELLED, INSTALL_CANCELLED, is_paused};
 
 /// The three steps of a switch, in the order [`carry_out`] takes them.
 pub(crate) trait Steps {
@@ -124,7 +124,7 @@ mod tests {
 
     #[test]
     fn a_pause_or_a_dismissed_prompt_keeps_its_marker() {
-        for marker in [artcraft_launcher_core::protocol::PAUSED, CANCELLED, INSTALL_CANCELLED] {
+        for marker in [snipe_hub_core::protocol::PAUSED, CANCELLED, INSTALL_CANCELLED] {
             let mut fake = Fake { install: Some(marker.into()), ..Fake::default() };
             assert_eq!(carry_out(&NAMES, &mut fake), Err(Stopped::Kept(marker.into())));
         }

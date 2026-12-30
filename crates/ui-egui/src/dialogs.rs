@@ -298,14 +298,14 @@ impl LauncherUi {
     /// should close. It says what happens in which order, that a failed install keeps the old
     /// copy, and where the app's settings are afterwards: they are not moved. `SwitchFormat` is
     /// queued only on confirmation, and only while the switch is still on offer.
-    fn switch_format_dialog(&mut self, ui: &mut egui::Ui, id: &str, to: artcraft_launcher_core::PackageKind) -> bool {
-        use artcraft_launcher_core::PackageKind;
+    fn switch_format_dialog(&mut self, ui: &mut egui::Ui, id: &str, to: snipe_hub_core::PackageKind) -> bool {
+        use snipe_hub_core::PackageKind;
         let Some(entry) = self.entry_arc(id) else { return true };
         // A check or a settings change since the menu was opened can take the offer away.
         let Some(switch) = self.format_switch(&entry).filter(|switch| switch.to == to) else { return true };
         let t = Tokens::get(ui.ctx());
         ui.set_width(440.0f32.min(ui.ctx().content_rect().width() - 80.0));
-        let version = entry.release().map(artcraft_launcher_core::Release::version_label).unwrap_or_default();
+        let version = entry.release().map(snipe_hub_core::Release::version_label).unwrap_or_default();
         let flatpak = match switch.from {
             PackageKind::Flatpak => entry.installed.as_ref().and_then(|installed| installed.package.clone()).unwrap_or_else(|| entry.app.bundle_id()),
             _ => entry.app.bundle_id(),

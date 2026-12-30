@@ -37,7 +37,7 @@ impl Default for Scenario {
 fn synthetic_release(app: &CraftApp, tag: &str) -> Result<Release, String> {
     use sha2::Digest as _;
     let version = version::parse(tag).ok_or("The fixture tag is not a version.")?;
-    let name = format!("photocraft-{version}-linux-x86_64-nightly.tar.gz");
+    let name = format!("snipephoto-{version}-linux-x86_64-nightly.tar.gz");
     let prefix = format!("https://github.com/{}/releases/download/{tag}/", app.repo);
     let descriptor = format!("{{\"schema\":\"craft-nightly/v2\",\"tag\":\"{tag}\"}}");
     let item = serde_json::json!({"draft":false,"prerelease":true,"tag_name":tag,"published_at":"2026-11-20T16:00:00Z","assets":[
@@ -87,7 +87,7 @@ pub fn developer_builds_backend(
             .map(|app| (app.id.into(), VersionTrack::Nightly))
             .collect();
     }
-    let app = CraftApp::by_id("photocraft").ok_or("PhotoCraft is not in the catalog.")?;
+    let app = CraftApp::by_id("snipephoto").ok_or("PhotoCraft is not in the catalog.")?;
     let release = synthetic_release(app, "v1.0.0-nightly.20261120.20.1.gabcdefabcdef")?;
     let key = crate::nightly_lookup::key(app, platform);
     let generation = {
@@ -104,7 +104,7 @@ pub fn developer_builds_backend(
     };
     let listing = crate::nightly_lookup::Listing { release: release.clone(), reconciled_at: scenario.reconciled_at };
     let outcome = crate::nightly_lookup::Outcome::Listed(Box::new(listing));
-    finish_nightly_result(app, platform, generation, outcome, Origin::SnipeApi, &backend.shared, &backend.paths);
+    finish_nightly_result(app, platform, generation, outcome, Origin::SnipeHubApi, &backend.shared, &backend.paths);
     backend.shared.nightly_state.lock().unwrap_or_else(PoisonError::into_inner).finish();
     if !backend.shared.nightly_listings.lock().unwrap_or_else(PoisonError::into_inner).contains_key(app.id) {
         return Err("Fixture could not publish catalog offer.".into());

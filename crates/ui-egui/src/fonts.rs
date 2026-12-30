@@ -28,7 +28,7 @@ const WARM_UP_AFTER_SECS: f64 = 2.0;
 
 /// The suite's font preview server, used while neither `CRAFT_FONT_PREVIEW_URL` nor the user sets
 /// one. The store keeps it as the host's default and never saves it as the user's choice.
-const DEFAULT_PREVIEW_SERVICE: &str = "https://fonts.artcraft.build";
+const DEFAULT_PREVIEW_SERVICE: &str = "https://fonts.snipe.build";
 
 /// The preview settings in Settings, as shown and typed.
 struct PreviewField {
@@ -57,17 +57,17 @@ pub fn font_store_folder() -> Option<std::path::PathBuf> {
 }
 
 /// Whether this process runs inside the Flatpak sandbox: `/.flatpak-info`, as
-/// `artcraft_launcher_native::process::in_sandbox` checks, never `$FLATPAK_ID`, which a Flatpak
+/// `snipe_hub_native::process::in_sandbox` checks, never `$FLATPAK_ID`, which a Flatpak
 /// IDE leaks into host processes. This crate can't call native outside its tests.
 fn in_flatpak() -> bool {
     std::path::Path::new("/.flatpak-info").exists()
 }
 
-/// The folder the Flatpak manifest mounts from the host (`xdg-data/craft-fonts`).
-const SHARED_STORE: &str = "craft-fonts";
+/// The folder the Flatpak manifest mounts from the host (`xdg-data/snipe-fonts`).
+const SHARED_STORE: &str = "snipe-fonts";
 
 /// `dir` as the host names it. Inside the Flatpak sandbox the shared store is the host's
-/// `$XDG_DATA_HOME/craft-fonts`, mounted over the app's private data folder; on the host that
+/// `$XDG_DATA_HOME/snipe-fonts`, mounted over the app's private data folder; on the host that
 /// private path is the launcher's older store, so showing or opening it there would be wrong.
 /// Only that mount is renamed: another folder (`CRAFT_FONT_STORE`) is the sandbox's own.
 fn on_host(dir: std::path::PathBuf, sandboxed: bool, env: impl Fn(&str) -> Option<std::ffi::OsString>) -> std::path::PathBuf {
@@ -578,12 +578,12 @@ mod tests {
     #[cfg(target_os = "linux")]
     #[test]
     fn inside_flatpak_the_store_folder_is_named_as_the_host_sees_it() {
-        let sandbox = std::path::PathBuf::from("/home/u/.var/app/id/data/craft-fonts");
+        let sandbox = std::path::PathBuf::from("/home/u/.var/app/id/data/snipe-fonts");
         let env = |vars: &'static [(&'static str, &'static str)]| move |name: &str| vars.iter().find(|(k, _)| *k == name).map(|(_, v)| v.into());
         const FLATPAK: &[(&str, &str)] = &[("XDG_DATA_HOME", "/home/u/.var/app/id/data"), ("HOME", "/home/u")];
-        assert_eq!(on_host(sandbox.clone(), true, env(FLATPAK)), std::path::Path::new("/home/u/.local/share/craft-fonts"));
+        assert_eq!(on_host(sandbox.clone(), true, env(FLATPAK)), std::path::Path::new("/home/u/.local/share/snipe-fonts"));
         const CUSTOM: &[(&str, &str)] = &[("XDG_DATA_HOME", "/home/u/.var/app/id/data"), ("HOST_XDG_DATA_HOME", "/data/u")];
-        assert_eq!(on_host(sandbox.clone(), true, env(CUSTOM)), std::path::Path::new("/data/u/craft-fonts"));
+        assert_eq!(on_host(sandbox.clone(), true, env(CUSTOM)), std::path::Path::new("/data/u/snipe-fonts"));
         assert_eq!(on_host(sandbox.clone(), false, env(FLATPAK)), sandbox, "outside Flatpak");
         // A store folder of its own (`CRAFT_FONT_STORE`) isn't the mounted one, so it keeps its name.
         let own = std::path::PathBuf::from("/home/u/.var/app/id/data/custom-fonts");

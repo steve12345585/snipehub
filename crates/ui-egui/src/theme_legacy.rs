@@ -1,5 +1,5 @@
 //! The Legacy palette: the launcher's colours before the design-system tokens (to 01/12/2026),
-//! matching getartcraft.com. Warm off-white and near-black pages, hairlines drawn as ink at a low
+//! matching snipebrowser.com. Warm off-white and near-black pages, hairlines drawn as ink at a low
 //! alpha, and the site's #2d81ff blue. Every token of today's palette gets a value here, so each
 //! widget draws in Legacy without knowing it exists.
 //!

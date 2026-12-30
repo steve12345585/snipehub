@@ -99,6 +99,12 @@ pub(crate) fn from_manifest(app: &CraftApp, manifest: &Manifest) -> Option<Insta
     if rec.kind == snipe_hub_core::PackageKind::Dmg {
         return macos::read_bundle(app, &rec.path);
     }
+    // A portable install put down before Start Menu entries existed gets its entry now;
+    // the writer is idempotent and also repairs an entry whose bytes are not its own.
+    #[cfg(windows)]
+    if rec.kind == snipe_hub_core::PackageKind::PortableZip {
+        crate::install::windows::start_menu_link(app, rec);
+    }
     Some(Installed {
         version: version::parse(&rec.version),
         source: InstallSource::Launcher,
@@ -394,7 +400,7 @@ impl UninstallFilters {
 
 #[cfg(windows)]
 pub mod windows {
-    use std::path::PathBuf;
+    use std::path::{Path, PathBuf};
 
     use winreg::enums::{HKEY_CURRENT_USER, HKEY_LOCAL_MACHINE, KEY_READ, KEY_WOW64_32KEY, KEY_WOW64_64KEY};
     use winreg::{HKEY, RegKey};
@@ -787,7 +793,7 @@ pub mod windows {
     /// update or remove them (`externally_managed`).
     pub fn inno_installs(app: &CraftApp) -> Vec<Installed> {
         let mut out = Vec::new();
-        for (hive, flags) in UNINSTALL_ROOTS {
+        for (_, hive, flags) in UNINSTALL_ROOTS {
             let Ok(root) = RegKey::predef(hive).open_subkey_with_flags(UNINSTALL, KEY_READ | flags) else { continue };
             for code in root.enum_keys().flatten() {
                 if !is_inno_key(&code) {
@@ -842,7 +848,6 @@ pub mod windows {
             installation: None,
         })
     }
-}
 
     fn detect_from_installs(app: &CraftApp, installs: Vec<MsiInstall>) -> Option<Installed> {
         let m = installs.into_iter().next()?;

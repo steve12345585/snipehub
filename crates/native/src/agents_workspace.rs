@@ -1,8 +1,8 @@
 //! The folder agents work in (Settings > MCP connections > Agent workspace).
 //!
 //! The launcher passes it to every app's `mcp` command as both automation roots, so the app opens
-//! and saves files for agents only inside it. By default it is `Documents/ArtCraft/Agents`, with a
-//! folder of its own in it for each app (the apps' own default, `Documents/ArtCraft/Agents/<App>`).
+//! and saves files for agents only inside it. By default it is `Documents/SnipeHub/Agents`, with a
+//! folder of its own in it for each app (the apps' own default, `Documents/SnipeHub/Agents/<App>`).
 //!
 //! Invariants: the choice is kept in `workspace.json` beside the app list. A missing file, one that
 //! cannot be read and a folder that is not absolute all mean the default, which is the narrowest
@@ -11,7 +11,7 @@
 
 use std::path::{Path, PathBuf};
 
-use craft_ai_agents::AppEntry;
+use snipe_ai_agents::AppEntry;
 use serde::{Deserialize, Serialize};
 
 const FILE: &str = "workspace.json";
@@ -34,10 +34,10 @@ impl Default for Workspace {
     }
 }
 
-/// `Documents/ArtCraft/Agents`, with the home folder's `Documents` where the system names none.
+/// `Documents/SnipeHub/Agents`, with the home folder's `Documents` where the system names none.
 fn default_folder() -> Option<PathBuf> {
     let documents = dirs::document_dir().or_else(|| dirs::home_dir().map(|home| home.join("Documents")))?;
-    Some(documents.join("ArtCraft").join("Agents"))
+    Some(documents.join("SnipeHub").join("Agents"))
 }
 
 impl Workspace {
@@ -170,10 +170,10 @@ mod tests {
     fn a_flatpak_app_is_shown_the_folder_before_its_package_name() {
         let dir = tempfile::tempdir().unwrap();
         let workspace = Workspace { folder: Some(dir.path().to_owned()), per_app: true };
-        let app = entry("PhotoCraft", &["run", "--user", "--command=photocraft-cli", "ai.storyteller.photocraft", "mcp"]);
+        let app = entry("PhotoCraft", &["run", "--user", "--command=snipephoto-cli", "com.snipebrowser.snipephoto", "mcp"]);
         let args = workspace.apply(&[app]).0.remove(0).args;
         let at = |wanted: &str| args.iter().position(|arg| arg.starts_with(wanted)).unwrap();
-        assert!(at("run") < at("--filesystem=") && at("--filesystem=") < at("ai.storyteller"), "{args:?}");
+        assert!(at("run") < at("--filesystem=") && at("--filesystem=") < at("com.snipebrowser"), "{args:?}");
         assert!(args.contains(&workspace.flatpak_arg("PhotoCraft").unwrap()), "the window is shown the same folder: {args:?}");
         assert!(at("mcp") < at("--automation-read-root"), "{args:?}");
     }

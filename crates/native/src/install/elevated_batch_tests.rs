@@ -14,7 +14,7 @@ fn copy(folder: Option<&str>) -> Copy {
 #[test]
 fn a_batch_round_trips_on_the_command_line() {
     let run = new_run().unwrap();
-    let members = vec![member("filmcraft", SHA_A), member("photocraft", SHA_B)];
+    let members = vec![member("snipefilm", SHA_A), member("snipephoto", SHA_B)];
     let args = split(&parameters(&run, &members).unwrap());
     assert_eq!(parse_args(&args), Some(Ok((run, members))));
     assert_eq!(super::super::parse_args(&args), None, "a batch is never read as a downgrade");
@@ -23,9 +23,9 @@ fn a_batch_round_trips_on_the_command_line() {
 #[test]
 fn the_helper_checks_every_part_of_a_batch_again() {
     let run = new_run().unwrap();
-    let args = split(&parameters(&run, &[member("filmcraft", SHA_A), member("photocraft", SHA_B)]).unwrap());
+    let args = split(&parameters(&run, &[member("snipefilm", SHA_A), member("snipephoto", SHA_B)]).unwrap());
     let refused = |args: &[OsString]| matches!(parse_args(args), Some(Err(_)));
-    for (at, bad) in [(1, r"..\x"), (2, "Film Craft"), (3, "0.13.0;"), (4, "ab"), (5, ""), (6, r"..\photocraft"), (6, "filmcraft")] {
+    for (at, bad) in [(1, r"..\x"), (2, "Film Craft"), (3, "0.13.0;"), (4, "ab"), (5, ""), (6, r"..\snipephoto"), (6, "snipefilm")] {
         let mut changed = args.clone();
         changed[at] = bad.into();
         assert!(refused(&changed), "{at}: {bad}");
@@ -37,9 +37,9 @@ fn the_helper_checks_every_part_of_a_batch_again() {
 
 #[test]
 fn a_member_that_could_break_out_of_its_quotes_or_overflow_the_line_installs_alone() {
-    let mut quoted = member("photocraft", SHA_A);
+    let mut quoted = member("snipephoto", SHA_A);
     quoted.package.file = PathBuf::from("C:\\a\"b.msi");
-    let members = vec![(0, member("filmcraft", SHA_A)), (1, quoted), (2, member("wordcraft", SHA_B))];
+    let members = vec![(0, member("snipefilm", SHA_A)), (1, quoted), (2, member("snipepad", SHA_B))];
     let (fit, alone) = fitting(members.clone(), MAX_LINE);
     assert_eq!(fit.iter().map(|(at, _)| *at).collect::<Vec<_>>(), [0, 2]);
     assert_eq!(alone, [1]);
@@ -53,7 +53,7 @@ fn a_member_that_could_break_out_of_its_quotes_or_overflow_the_line_installs_alo
 /// #2079: the folder comes from the machine's registrations or not at all.
 #[test]
 fn the_folder_is_the_one_every_all_users_copy_is_in() {
-    let film = r"C:\Program Files\ArtCraft\FilmCraft";
+    let film = r"C:\Program Files\SnipeHub\FilmCraft";
     assert_eq!(folder_of(&[]), None, "no all-users copy, so no folder");
     assert_eq!(folder_of(&[copy(Some(film)), copy(Some(&film.to_uppercase()))]), Some(Path::new(film)));
     let unconfirmed = Copy { confirmed: false, ..copy(Some(film)) };
@@ -64,7 +64,7 @@ fn the_folder_is_the_one_every_all_users_copy_is_in() {
 
 #[test]
 fn an_app_joins_only_when_the_helper_would_use_the_same_folder() {
-    let film = r"C:\Program Files\ArtCraft\FilmCraft";
+    let film = r"C:\Program Files\SnipeHub\FilmCraft";
     let here = Some(Path::new(film));
     assert!(!agrees(&[], None) && !agrees(&[], here), "a new install goes by itself");
     assert!(agrees(&[copy(Some(film))], here));
@@ -76,28 +76,28 @@ fn an_app_joins_only_when_the_helper_would_use_the_same_folder() {
 #[test]
 fn one_failure_does_not_stop_the_rest_and_each_outcome_is_kept() {
     let dir = tempfile::tempdir().unwrap();
-    let members = [member("filmcraft", SHA_A), member("photocraft", SHA_A), member("wordcraft", SHA_A)];
+    let members = [member("snipefilm", SHA_A), member("snipephoto", SHA_A), member("snipepad", SHA_A)];
     let mut ran = Vec::new();
     install_all(dir.path(), &members, &mut |m| {
         ran.push(m.app.clone());
         match m.app.as_str() {
-            "filmcraft" => Err("stopped with error 1603".into()),
-            "photocraft" => Ok(Outcome::Alone),
+            "snipefilm" => Err("stopped with error 1603".into()),
+            "snipephoto" => Ok(Outcome::Alone),
             _ => Ok(Outcome::Installed),
         }
     });
-    assert_eq!(ran, ["filmcraft", "photocraft", "wordcraft"]);
+    assert_eq!(ran, ["snipefilm", "snipephoto", "snipepad"]);
     let read = |id: &str| read_outcome(dir.path(), CraftApp::by_id(id).unwrap());
-    assert_eq!(read("filmcraft"), Outcome::Failed("stopped with error 1603".into()));
-    assert_eq!(read("photocraft"), Outcome::Alone);
-    assert_eq!(read("wordcraft"), Outcome::Installed);
+    assert_eq!(read("snipefilm"), Outcome::Failed("stopped with error 1603".into()));
+    assert_eq!(read("snipephoto"), Outcome::Alone);
+    assert_eq!(read("snipepad"), Outcome::Installed);
 }
 
 /// A helper stopped part way: what it hadn't recorded is an error, never a success or a retry.
 #[test]
 fn a_missing_or_incomplete_outcome_is_an_error() {
     let dir = tempfile::tempdir().unwrap();
-    let film = CraftApp::by_id("filmcraft").unwrap();
+    let film = CraftApp::by_id("snipefilm").unwrap();
     for data in [None, Some(""), Some("\"Install")] {
         if let Some(data) = data {
             std::fs::write(dir.path().join(result_name(film.id)), data).unwrap();
@@ -108,10 +108,10 @@ fn a_missing_or_incomplete_outcome_is_an_error() {
 
 #[test]
 fn an_old_batch_run_is_cleared_and_other_files_are_not() {
-    for name in ["filmcraft.msi", "filmcraft.log", "filmcraft.result"] {
+    for name in ["snipefilm.msi", "snipefilm.log", "snipefilm.result"] {
         assert!(is_run_file(name), "{name}");
     }
-    for name in ["not ours.txt", "Film Craft.msi", ".msi", "filmcraft", "filmcraft.exe"] {
+    for name in ["not ours.txt", "Film Craft.msi", ".msi", "snipefilm", "snipefilm.exe"] {
         assert!(!is_run_file(name), "{name}");
     }
 }
@@ -121,10 +121,10 @@ fn an_old_batch_run_is_cleared_and_other_files_are_not() {
 #[test]
 fn an_unsigned_launcher_never_starts_a_batch() {
     let dir = tempfile::tempdir().unwrap();
-    let file = dir.path().join("filmcraft.msi");
+    let file = dir.path().join("snipefilm.msi");
     std::fs::write(&file, b"not a signed package").unwrap();
     let sha256 = crate::http::sha256_file(&file).unwrap();
-    let member = Member { app: "filmcraft".into(), package: Package { file, sha256, version: "0.13.0".into() } };
+    let member = Member { app: "snipefilm".into(), package: Package { file, sha256, version: "0.13.0".into() } };
     let outcomes = call(&command(), &[target(&member).unwrap(), "not a member".into()]);
     assert!(outcomes.iter().all(Result::is_err), "{outcomes:?}");
     assert_eq!(outcomes.get(1), Some(&Err(ALONE.to_string())));

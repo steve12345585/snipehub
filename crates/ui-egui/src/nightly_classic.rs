@@ -13,7 +13,7 @@
 //! (`CardStyle::minimal`) keeps the strip, the icon, the name and the actions, and drops the
 //! other texts. A card with a job running shows its progress in the action row, with no menu.
 
-use artcraft_launcher_core::details::AppDetails;
+use snipe_hub_core::details::AppDetails;
 use egui::{Rect, RichText, Ui, pos2, vec2};
 
 use super::{Footer, build_line, build_line_width, nightly_job_progress};

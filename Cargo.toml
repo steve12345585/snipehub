@@ -9,7 +9,7 @@ license = "MIT OR Apache-2.0"
 rust-version = "1.95"
 repository = "https://github.com/steve12345585/snipehub"
 
-# apps/artcraft-launcher-helper copies these (it needs `unsafe_code = "deny"`), and a test there
+# apps/snipe-hub-helper copies these (it needs `unsafe_code = "deny"`), and a test there
 # fails when the two drift apart: change both.
 [workspace.lints.rust]
 unsafe_code = "forbid"
@@ -35,13 +35,13 @@ semver = { version = "1", features = ["serde"] }
 log = "0.4"
 # All date/time conversion goes through jiff (no hand-rolled calendar code beyond the 400-year range extension; AGENTS.md).
 jiff = "0.2"
-# Feature flags (craft-libs#1118, merged in craft-libs#1119).
+# Feature flags (snipe-libs#1118, merged in snipe-libs#1119).
 craft-flags = { version = "=0.1.0", git = "https://github.com/steve12345585/snipe-libs", rev = "741a3f9e9e2cd585502ed4b3e78dafea5980ebc4" }
 # Shared nightly profile isolation protocol (`LAUNCH_PROFILE_FLAG`, `PROFILE_ROOT_FLAG`,
 # `NIGHTLY_V1_CONTRACT`, `nightly_package_id`, `nightly_flatpak_id`, `launch_arguments`).
 craft-nightly = { version = "=0.1.0", git = "https://github.com/steve12345585/snipe-libs", rev = "741a3f9e9e2cd585502ed4b3e78dafea5980ebc4" }
 # The agents switch and app list (Settings › AI agents), shared with the snipe-ai-mcp gateway and
-# every Craft app. Pinned to the merge of storytold/snipe-ai-integrations#197.
+# every Craft app. Pinned to the merge of steve12345585/snipe-ai-integrations#197.
 snipe-ai-agents = { git = "https://github.com/steve12345585/snipe-ai-integrations", rev = "c5a8ea2e5c71e72012c2e003512a33470f1bbd1f" }
 # The format of the shared store the Craft apps keep their model folders in: read only, for
 # Settings > Storage. Not snipe-ai-native: it brings the keychain and encryption crates.

@@ -564,7 +564,7 @@ pub enum McpWorkspaceChange {
     PerApp(bool),
 }
 
-/// AI agents and the Craft apps: the `craft-ai-mcp` gateway (found beside the launcher?), the
+/// AI agents and the Craft apps: the `snipe-ai-mcp` gateway (found beside the launcher?), the
 /// switch, and the MCP clients.
 #[derive(Clone, Debug, Default, PartialEq)]
 pub struct McpAgents {
@@ -724,13 +724,13 @@ mod tests {
     #[test]
     fn install_folders_inherit_the_default_unless_the_app_has_an_override() {
         let mut locations = InstallLocations::default();
-        assert_eq!(locations.folder("photocraft"), None);
+        assert_eq!(locations.folder("snipephoto"), None);
         locations.root = Some("/Volumes/Craft".into());
-        locations.per_app.insert("photocraft".into(), "/Volumes/Photo".into());
-        assert_eq!(locations.folder("photocraft"), Some("/Volumes/Photo"));
-        assert_eq!(locations.folder("filmcraft"), Some("/Volumes/Craft"));
-        locations.per_app.remove("photocraft");
-        assert_eq!(locations.folder("photocraft"), Some("/Volumes/Craft"));
+        locations.per_app.insert("snipephoto".into(), "/Volumes/Photo".into());
+        assert_eq!(locations.folder("snipephoto"), Some("/Volumes/Photo"));
+        assert_eq!(locations.folder("snipefilm"), Some("/Volumes/Craft"));
+        locations.per_app.remove("snipephoto");
+        assert_eq!(locations.folder("snipephoto"), Some("/Volumes/Craft"));
     }
 
     #[test]

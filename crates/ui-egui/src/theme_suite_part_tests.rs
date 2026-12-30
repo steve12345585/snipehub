@@ -9,7 +9,7 @@ use super::*;
 #[test]
 fn a_picked_part_changes_no_other_part() {
     use crate::theme_draft::{Part, Swatch, set_part, set_seed};
-    let own = own_theme(Palette::ArtCraft).expect("the Modern theme");
+    let own = own_theme(Palette::SnipeHub).expect("the Modern theme");
     let based = set_seed(own, craft_theme::edit::Seed::Neutral, craft_theme::Rgba::rgb(0x1d, 0x3b, 0x2a)).expect("valid");
     let white = craft_theme::Rgba::rgb(255, 255, 255);
     for theme in [own.clone(), based] {
@@ -37,7 +37,7 @@ fn a_picked_part_changes_no_other_part() {
 #[test]
 fn a_switch_and_a_slider_follow_the_controls_and_not_the_borders() {
     use crate::theme_draft::{Part, set_part};
-    let theme = own_theme(Palette::ArtCraft).expect("the Modern theme");
+    let theme = own_theme(Palette::SnipeHub).expect("the Modern theme");
     let copy = crate::theme_draft::copy_named(theme, "Copy").expect("a copy");
     let (red, blue) = (craft_theme::Rgba::rgb(255, 0, 0), craft_theme::Rgba::rgb(0, 0x50, 0xff));
     let on = egui::Color32::from_rgb(0, 0x50, 0xff);
@@ -63,7 +63,7 @@ fn hover_belongs_to_the_surface_it_is_on() {
         }
     }
     // A copy, as the editor makes one: a theme of the launcher's own keeps its tuned states.
-    let theme = crate::theme_draft::copy_named(own_theme(Palette::ArtCraft).expect("the Modern theme"), "Copy").expect("a copy");
+    let theme = crate::theme_draft::copy_named(own_theme(Palette::SnipeHub).expect("the Modern theme"), "Copy").expect("a copy");
     let white = craft_theme::Rgba::rgb(255, 255, 255);
     let picked = [Part::Menus, Part::Fields].into_iter().try_fold(theme.clone(), |theme, part| set_part(&theme, part, white)).expect("valid");
     let [dark, _] = drafted(&picked);

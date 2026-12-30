@@ -31,7 +31,7 @@ $Root = (Resolve-Path (Join-Path $PSScriptRoot '..\..')).Path
 
 # ---- app-specific values ----------------------------------------------------------------------
 $Pkg = 'snipe-hub'          # cargo package and binary
-$Helper = 'artcraft-launcher-helper' # the installer helper, the only program that runs elevated
+$Helper = 'snipe-hub-helper' # the installer helper, the only program that runs elevated
 $GatewayPkg = 'snipe-hub-mcp' # cargo package of the shipped snipe-ai-mcp gateway
 $GatewayExe = 'snipe-ai-mcp.exe'
 $AppName = 'SnipeHub'      # display name
@@ -126,7 +126,7 @@ Write-Output "ok ${GatewayExe}: $Arch, PE subsystem $($g.Subsystem)"
 $Stage = Join-Path $TargetDir "windows-package\$Arch"
 Remove-Item -Recurse -Force $Stage -ErrorAction SilentlyContinue
 New-Item -ItemType Directory -Force -Path $Stage | Out-Null
-# Dependency font notices are required even without optional craft-fonts.
+# Dependency font notices are required even without optional snipe-fonts.
 Copy-Item -LiteralPath (Join-Path $Root 'NOTICE') -Destination $Stage
 Copy-Item (Join-Path $Bin $Exe) $Stage
 Copy-Item (Join-Path $Bin $HelperExe) $Stage

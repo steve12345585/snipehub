@@ -605,7 +605,7 @@ pub(crate) mod tests {
     #[cfg(windows)]
     #[test]
     fn verbatim_paths_match_their_plain_form() {
-        assert!(same_windows_path(Path::new(r"C:\Apps\Snipe"), Path::new(r"\\?\C:\apps\artcraft\")));
+        assert!(same_windows_path(Path::new(r"C:\Apps\Snipe"), Path::new(r"\\?\C:\apps\snipe\")));
         assert!(same_windows_path(Path::new(r"\\server\share\Apps\Snipe"), Path::new(r"\\?\UNC\server\share\Apps\Snipe")));
         assert!(same_windows_path(Path::new(r"\\?\unc\server\share\Apps\Snipe"), Path::new(r"\\Server\Share\Apps\Snipe")));
         assert!(!same_windows_path(Path::new(r"C:\Apps\Snipe"), Path::new(r"\\?\D:\Apps\Snipe")));
@@ -660,9 +660,9 @@ pub(crate) mod tests {
     fn refused_nightly_authentication_never_moves_old_files_or_commits_records() {
         let dir = tempfile::tempdir().unwrap();
         let paths = Paths::under(&dir.path().canonicalize().unwrap()).for_channel(snipe_hub_core::nightly::InstallChannel::Nightly);
-        let app = CraftApp::by_id("photocraft").unwrap();
+        let app = CraftApp::by_id("snipephoto").unwrap();
         let adapter = crate::nightly_profile::Adapter::PhotoCraftWindowsV1;
-        let file = archive(dir.path(), "signed-successor.zip", &[("photocraft.exe", b"old program"), ("LICENSE-MIT", b"notice")]);
+        let file = archive(dir.path(), "signed-successor.zip", &[("snipephoto.exe", b"old program"), ("LICENSE-MIT", b"notice")]);
         let old = install_checked(
             Package {
                 app,
@@ -682,7 +682,7 @@ pub(crate) mod tests {
         let personal = profile.join("preferences.json");
         std::fs::write(&personal, b"personal state").unwrap();
         std::fs::write(paths.manifest(), b"old ownership record").unwrap();
-        let new = archive(dir.path(), "new-signed-successor.zip", &[("photocraft.exe", b"new program"), ("NOTICE", b"new notice")]);
+        let new = archive(dir.path(), "new-signed-successor.zip", &[("snipephoto.exe", b"new program"), ("NOTICE", b"new notice")]);
         let before = std::fs::metadata(&old.path).unwrap().modified().unwrap();
         let mut committed = false;
         let result = install_with_authentication(
@@ -697,8 +697,8 @@ pub(crate) mod tests {
             },
             &|files, entries| adapter.validate_layout(files, entries),
             Some(&|root, files| {
-                assert!(root.join("photocraft.exe").is_file());
-                assert!(files.contains(&PathBuf::from("photocraft.exe")));
+                assert!(root.join("snipephoto.exe").is_file());
+                assert!(files.contains(&PathBuf::from("snipephoto.exe")));
                 Err("wrong publisher or invalid timestamp".into())
             }),
             &mut |_| {
@@ -720,7 +720,7 @@ pub(crate) mod tests {
         let dir = tempfile::tempdir().unwrap();
         let stable = Paths::under(&dir.path().canonicalize().unwrap());
         let paths = stable.clone().for_channel(snipe_hub_core::nightly::InstallChannel::Nightly);
-        let app = CraftApp::by_id("photocraft").unwrap();
+        let app = CraftApp::by_id("snipephoto").unwrap();
         let adapter = crate::nightly_profile::Adapter::PhotoCraftWindowsV1;
         let profile = adapter.profile_root(&paths).unwrap();
         std::fs::create_dir_all(&profile).unwrap();
@@ -729,7 +729,7 @@ pub(crate) mod tests {
         let sentinel = stable.data.join("stable-sentinel");
         std::fs::write(&sentinel, b"stable bytes").unwrap();
         let modified = std::fs::metadata(&sentinel).unwrap().modified().unwrap();
-        let zip = archive(dir.path(), "nightly.zip", &[("photocraft.exe", b"new program"), ("LICENSE-MIT", b"notice")]);
+        let zip = archive(dir.path(), "nightly.zip", &[("snipephoto.exe", b"new program"), ("LICENSE-MIT", b"notice")]);
         let package = || Package {
             app,
             file: &zip,
@@ -762,18 +762,18 @@ pub(crate) mod tests {
         for keep_personal_file in [false, true] {
             let dir = tempfile::tempdir().unwrap();
             let paths = Paths::under(&dir.path().canonicalize().unwrap());
-            let app = CraftApp::by_id("photocraft").unwrap();
+            let app = CraftApp::by_id("snipephoto").unwrap();
             let destination = paths.apps().join(app.id);
             std::fs::create_dir_all(&destination).unwrap();
             let personal = destination.join("personal.txt");
             if keep_personal_file {
                 std::fs::write(&personal, b"unrecorded user file").unwrap();
             }
-            let zip = archive(dir.path(), "app.zip", &[("photocraft.exe", b"new program")]);
+            let zip = archive(dir.path(), "app.zip", &[("snipephoto.exe", b"new program")]);
             let error = install(app, &zip, "1.0.0", None, &paths, None, false, &mut |_| Err("manifest save failed".into())).unwrap_err();
             assert_eq!(error, "manifest save failed");
             assert!(destination.is_dir(), "even a preexisting empty folder must not be deleted");
-            assert!(!destination.join("photocraft.exe").exists());
+            assert!(!destination.join("snipephoto.exe").exists());
             if keep_personal_file {
                 assert_eq!(std::fs::read(&personal).unwrap(), b"unrecorded user file");
             }
@@ -784,9 +784,9 @@ pub(crate) mod tests {
     fn failed_fresh_commit_retains_a_new_program_folder_if_an_unrecorded_file_arrives() {
         let dir = tempfile::tempdir().unwrap();
         let paths = Paths::under(&dir.path().canonicalize().unwrap());
-        let app = CraftApp::by_id("photocraft").unwrap();
+        let app = CraftApp::by_id("snipephoto").unwrap();
         let personal = paths.apps().join(app.id).join("personal.txt");
-        let zip = archive(dir.path(), "app.zip", &[("photocraft.exe", b"new program")]);
+        let zip = archive(dir.path(), "app.zip", &[("snipephoto.exe", b"new program")]);
         let error = install(app, &zip, "1.0.0", None, &paths, None, false, &mut |_| {
             std::fs::write(&personal, b"new unrecorded user file").unwrap();
             Err("commit refused".into())
@@ -795,7 +795,7 @@ pub(crate) mod tests {
         assert!(error.contains("commit refused"));
         assert!(error.contains("folder was retained"));
         assert_eq!(std::fs::read(&personal).unwrap(), b"new unrecorded user file");
-        assert!(!personal.parent().unwrap().join("photocraft.exe").exists());
+        assert!(!personal.parent().unwrap().join("snipephoto.exe").exists());
     }
 
     pub(crate) fn archive(root: &Path, name: &str, files: &[(&str, &[u8])]) -> PathBuf {
@@ -816,14 +816,14 @@ pub(crate) mod tests {
     #[test]
     fn wrapped_layout_validates_explicit_directory_entries() {
         let dir = tempfile::tempdir().unwrap();
-        let app = CraftApp::by_id("photocraft").unwrap();
+        let app = CraftApp::by_id("snipephoto").unwrap();
         let paths = Paths::under(dir.path());
-        let invalid = archive(dir.path(), "invalid-dirs.zip", &[("wrapper/", b""), ("wrapper/photocraft.exe", b"program"), ("outside/", b"")]);
+        let invalid = archive(dir.path(), "invalid-dirs.zip", &[("wrapper/", b""), ("wrapper/snipephoto.exe", b"program"), ("outside/", b"")]);
         let error = install(app, &invalid, "0.12.0", None, &paths, None, false, &mut |_| Ok(())).unwrap_err();
         assert!(error.contains("unsupported directory layout"), "{error}");
         assert!(!paths.apps().join(app.id).exists());
 
-        let valid = archive(dir.path(), "valid-dirs.zip", &[("wrapper/", b""), ("wrapper/photocraft.exe", b"program")]);
+        let valid = archive(dir.path(), "valid-dirs.zip", &[("wrapper/", b""), ("wrapper/snipephoto.exe", b"program")]);
         let record = install(app, &valid, "0.12.0", None, &paths, None, false, &mut |_| Ok(())).unwrap();
         assert!(record.path.exists());
     }
@@ -831,23 +831,23 @@ pub(crate) mod tests {
     #[test]
     fn wrapped_packages_install_update_and_remove_at_a_stable_location() {
         let dir = tempfile::tempdir().unwrap();
-        let app = CraftApp::by_id("photocraft").unwrap();
+        let app = CraftApp::by_id("snipephoto").unwrap();
         let paths = Paths::under(dir.path());
         let parent = dir.path().join("My Tools");
         let mut previous = None;
         // The published ZIPs wrap the app, CLI and resources in a versioned directory.
         // Also exercise transitions to and from the older, flat layout.
         for (version, prefix) in [
-            ("0.12.0", "photocraft-0.12.0-windows-x64-portable/"),
-            ("0.13.0", "photocraft-0.13.0-windows-x64-portable/"),
+            ("0.12.0", "snipephoto-0.12.0-windows-x64-portable/"),
+            ("0.13.0", "snipephoto-0.13.0-windows-x64-portable/"),
             ("0.11.0", ""),
-            ("0.12.0", "photocraft-0.12.0-windows-x64-portable/"),
+            ("0.12.0", "snipephoto-0.12.0-windows-x64-portable/"),
         ] {
             let zip = archive(
                 dir.path(),
                 "app.zip",
                 &[
-                    (&format!("{prefix}photocraft-cli.exe"), b"cli"),
+                    (&format!("{prefix}snipephoto-cli.exe"), b"cli"),
                     (&format!("{prefix}PhotoCraft.exe"), version.as_bytes()),
                     (&format!("{prefix}lib/runtime.dll"), b"library"),
                     (&format!("{prefix}LICENSE-MIT"), b"license"),
@@ -858,7 +858,7 @@ pub(crate) mod tests {
             assert_eq!(record.path, root.join("PhotoCraft.exe"));
             assert_eq!(std::fs::read(&record.path).unwrap(), version.as_bytes());
             assert_eq!(std::fs::read(root.join("lib/runtime.dll")).unwrap(), b"library");
-            assert_eq!(record.files, ["photocraft-cli.exe", "PhotoCraft.exe", "lib/runtime.dll", "LICENSE-MIT"].map(|p| root.join(p)));
+            assert_eq!(record.files, ["snipephoto-cli.exe", "PhotoCraft.exe", "lib/runtime.dll", "LICENSE-MIT"].map(|p| root.join(p)));
             let personal = root.join("settings.json");
             if previous.is_some() {
                 assert_eq!(std::fs::read(&personal).unwrap(), b"personal");
@@ -870,21 +870,21 @@ pub(crate) mod tests {
         let record = previous.unwrap();
         remove(app, &record).unwrap();
         assert!(record.files.iter().all(|p| !p.exists()));
-        assert_eq!(std::fs::read(parent.join("photocraft/settings.json")).unwrap(), b"personal");
+        assert_eq!(std::fs::read(parent.join("snipephoto/settings.json")).unwrap(), b"personal");
     }
 
     #[test]
     fn rejects_missing_executables_and_ambiguous_or_deep_wrappers() {
         let dir = tempfile::tempdir().unwrap();
-        let app = CraftApp::by_id("photocraft").unwrap();
+        let app = CraftApp::by_id("snipephoto").unwrap();
         let paths = Paths::under(dir.path());
         for names in [
             vec![],
-            vec!["package/photocraft-cli.exe"],
-            vec!["package/bin/photocraft.exe"],
-            vec!["one/photocraft.exe", "two/photocraft.exe"],
-            vec!["package/photocraft.exe", "outside.txt"],
-            vec!["package/photocraft.exe", "other/runtime.dll"],
+            vec!["package/snipephoto-cli.exe"],
+            vec!["package/bin/snipephoto.exe"],
+            vec!["one/snipephoto.exe", "two/snipephoto.exe"],
+            vec!["package/snipephoto.exe", "outside.txt"],
+            vec!["package/snipephoto.exe", "other/runtime.dll"],
         ] {
             let files: Vec<_> = names.iter().map(|name| (*name, b"content".as_slice())).collect();
             let zip = archive(dir.path(), "invalid.zip", &files);
@@ -896,21 +896,21 @@ pub(crate) mod tests {
     #[test]
     fn wrapped_update_keeps_collision_checks_and_rolls_back_failed_commits() {
         let dir = tempfile::tempdir().unwrap();
-        let app = CraftApp::by_id("photocraft").unwrap();
+        let app = CraftApp::by_id("snipephoto").unwrap();
         let paths = Paths::under(dir.path());
-        let old = archive(dir.path(), "old.zip", &[("photocraft.exe", b"old"), ("lib.dll", b"library")]);
+        let old = archive(dir.path(), "old.zip", &[("snipephoto.exe", b"old"), ("lib.dll", b"library")]);
         let record = install(app, &old, "0.11.0", None, &paths, None, false, &mut |_| Ok(())).unwrap();
-        let personal = paths.apps().join("photocraft/settings.json");
+        let personal = paths.apps().join("snipephoto/settings.json");
         std::fs::write(&personal, b"keep").unwrap();
-        let collision = archive(dir.path(), "collision.zip", &[("package/photocraft.exe", b"new"), ("package/settings.json", b"overwrite")]);
+        let collision = archive(dir.path(), "collision.zip", &[("package/snipephoto.exe", b"new"), ("package/settings.json", b"overwrite")]);
         let error = install(app, &collision, "0.12.0", Some(&record), &paths, None, false, &mut |_| Ok(())).unwrap_err();
         assert_eq!(error, "The installation would overwrite an unrecorded file.");
-        let next = archive(dir.path(), "next.zip", &[("package/photocraft.exe", b"new"), ("package/new.dll", b"new")]);
+        let next = archive(dir.path(), "next.zip", &[("package/snipephoto.exe", b"new"), ("package/new.dll", b"new")]);
         let error = install(app, &next, "0.12.0", Some(&record), &paths, None, false, &mut |_| Err("manifest disk full".into())).unwrap_err();
         assert_eq!(error, "manifest disk full");
         assert_eq!(std::fs::read(record.path).unwrap(), b"old");
-        assert_eq!(std::fs::read(paths.apps().join("photocraft/lib.dll")).unwrap(), b"library");
-        assert!(!paths.apps().join("photocraft/new.dll").exists());
+        assert_eq!(std::fs::read(paths.apps().join("snipephoto/lib.dll")).unwrap(), b"library");
+        assert!(!paths.apps().join("snipephoto/new.dll").exists());
         assert_eq!(std::fs::read(personal).unwrap(), b"keep");
     }
 
@@ -924,13 +924,13 @@ pub(crate) mod tests {
         std::fs::create_dir(&host).unwrap();
         let home = dir.path().join("home");
         symlink(&host, &home).unwrap();
-        let root = home.join("photocraft");
+        let root = home.join("snipephoto");
         assert!(validate_directory(&root).is_ok());
         assert!(validate_owned_directory(&root, &root).is_ok());
 
-        let app = CraftApp::by_id("photocraft").unwrap();
+        let app = CraftApp::by_id("snipephoto").unwrap();
         let paths = Paths::under(&home);
-        let zip = archive(dir.path(), "app.zip", &[("photocraft.exe", b"program"), ("lib/runtime.dll", b"library")]);
+        let zip = archive(dir.path(), "app.zip", &[("snipephoto.exe", b"program"), ("lib/runtime.dll", b"library")]);
         let record = install(app, &zip, "0.5.0", None, &paths, Some(&home), false, &mut |_| Ok(())).unwrap();
         assert_eq!(std::fs::read(&record.path).unwrap(), b"program");
 
@@ -967,43 +967,43 @@ pub(crate) mod tests {
         std::fs::create_dir(&first).unwrap();
         std::fs::create_dir(&second).unwrap();
         junction(&link, &first);
-        let alias_root = link.join("photocraft");
+        let alias_root = link.join("snipephoto");
         std::fs::create_dir(&alias_root).unwrap();
-        std::fs::write(alias_root.join("photocraft.exe"), b"old program").unwrap();
+        std::fs::write(alias_root.join("snipephoto.exe"), b"old program").unwrap();
         let record = Record {
             version: "0.5.0".into(),
             kind: PackageKind::PortableZip,
-            path: alias_root.join("photocraft.exe"),
+            path: alias_root.join("snipephoto.exe"),
             installed_at: 0,
-            files: vec![alias_root.join("photocraft.exe")],
+            files: vec![alias_root.join("snipephoto.exe")],
             needs_root: false,
         };
         std::process::Command::new("cmd.exe").args(["/C", "rmdir"]).arg(&link).status().unwrap();
         junction(&link, &second);
-        let foreign_root = link.join("photocraft");
+        let foreign_root = link.join("snipephoto");
         std::fs::create_dir(&foreign_root).unwrap();
-        std::fs::write(foreign_root.join("photocraft.exe"), b"foreign program").unwrap();
-        assert!(remove(CraftApp::by_id("photocraft").unwrap(), &record).is_err());
-        assert_eq!(std::fs::read(foreign_root.join("photocraft.exe")).unwrap(), b"foreign program");
+        std::fs::write(foreign_root.join("snipephoto.exe"), b"foreign program").unwrap();
+        assert!(remove(CraftApp::by_id("snipephoto").unwrap(), &record).is_err());
+        assert_eq!(std::fs::read(foreign_root.join("snipephoto.exe")).unwrap(), b"foreign program");
     }
 
     #[test]
     fn upgrade_downgrade_and_uninstall_preserve_personal_files_and_location() {
         let dir = tempfile::tempdir().unwrap();
-        let app = CraftApp::by_id("photocraft").unwrap();
+        let app = CraftApp::by_id("snipephoto").unwrap();
         let paths = Paths::under(dir.path());
         let parent = dir.path().join("My Tools");
-        let first = archive(dir.path(), "first.zip", &[("photocraft.exe", b"first"), ("obsolete.dll", b"old")]);
+        let first = archive(dir.path(), "first.zip", &[("snipephoto.exe", b"first"), ("obsolete.dll", b"old")]);
         let mut record = install(app, &first, "0.5.0", None, &paths, Some(&parent), false, &mut |_| Ok(())).unwrap();
-        let personal = parent.join("photocraft").join("settings.json");
+        let personal = parent.join("snipephoto").join("settings.json");
         std::fs::write(&personal, b"personal").unwrap();
         for (version, exe) in [("0.6.0", b"new".as_slice()), ("0.4.0", b"older".as_slice())] {
-            let executable = if version == "0.4.0" { "PhotoCraft.exe" } else { "photocraft.exe" };
+            let executable = if version == "0.4.0" { "PhotoCraft.exe" } else { "snipephoto.exe" };
             let package = archive(dir.path(), "next.zip", &[(executable, exe), ("lib/runtime.dll", b"dll")]);
             record = install(app, &package, version, Some(&record), &paths, Some(&dir.path().join("Ignored")), false, &mut |_| Ok(())).unwrap();
             assert_eq!(std::fs::read(&record.path).unwrap(), exe);
             assert_eq!(record.path.parent().unwrap(), std::fs::canonicalize(personal.parent().unwrap()).unwrap());
-            assert!(!parent.join("photocraft/obsolete.dll").exists());
+            assert!(!parent.join("snipephoto/obsolete.dll").exists());
             assert_eq!(std::fs::read(&personal).unwrap(), b"personal");
             let mut manifest = crate::manifest::Manifest::default();
             manifest.apps.insert(app.id.into(), record.clone());
@@ -1021,28 +1021,28 @@ pub(crate) mod tests {
     #[test]
     fn a_failed_manifest_commit_restores_the_previous_program() {
         let dir = tempfile::tempdir().unwrap();
-        let app = CraftApp::by_id("photocraft").unwrap();
+        let app = CraftApp::by_id("snipephoto").unwrap();
         let paths = Paths::under(dir.path());
-        let old = archive(dir.path(), "old.zip", &[("photocraft.exe", b"old"), ("lib.dll", b"library")]);
+        let old = archive(dir.path(), "old.zip", &[("snipephoto.exe", b"old"), ("lib.dll", b"library")]);
         let record = install(app, &old, "0.5.0", None, &paths, None, false, &mut |_| Ok(())).unwrap();
-        let next = archive(dir.path(), "next.zip", &[("photocraft.exe", b"new"), ("new.dll", b"new")]);
+        let next = archive(dir.path(), "next.zip", &[("snipephoto.exe", b"new"), ("new.dll", b"new")]);
         let result = install(app, &next, "0.6.0", Some(&record), &paths, None, false, &mut |_| Err("manifest disk full".into()));
         assert_eq!(result.unwrap_err(), "manifest disk full");
         assert_eq!(std::fs::read(record.path).unwrap(), b"old");
-        assert_eq!(std::fs::read(paths.apps().join("photocraft/lib.dll")).unwrap(), b"library");
-        assert!(!paths.apps().join("photocraft/new.dll").exists());
+        assert_eq!(std::fs::read(paths.apps().join("snipephoto/lib.dll")).unwrap(), b"library");
+        assert!(!paths.apps().join("snipephoto/new.dll").exists());
     }
 
     #[test]
     fn collision_is_rejected_before_replacing_any_old_file() {
         let dir = tempfile::tempdir().unwrap();
-        let app = CraftApp::by_id("photocraft").unwrap();
+        let app = CraftApp::by_id("snipephoto").unwrap();
         let paths = Paths::under(dir.path());
-        let old = archive(dir.path(), "old.zip", &[("photocraft.exe", b"old")]);
+        let old = archive(dir.path(), "old.zip", &[("snipephoto.exe", b"old")]);
         let record = install(app, &old, "0.5.0", None, &paths, None, false, &mut |_| Ok(())).unwrap();
-        let personal = paths.apps().join("photocraft/settings.json");
+        let personal = paths.apps().join("snipephoto/settings.json");
         std::fs::write(&personal, b"keep").unwrap();
-        let next = archive(dir.path(), "next.zip", &[("photocraft.exe", b"new"), ("settings.json", b"overwrite")]);
+        let next = archive(dir.path(), "next.zip", &[("snipephoto.exe", b"new"), ("settings.json", b"overwrite")]);
         assert!(install(app, &next, "0.6.0", Some(&record), &paths, None, false, &mut |_| Ok(())).is_err());
         assert_eq!(std::fs::read(record.path).unwrap(), b"old");
         assert_eq!(std::fs::read(personal).unwrap(), b"keep");
@@ -1051,39 +1051,39 @@ pub(crate) mod tests {
     #[test]
     fn a_new_install_writes_over_unrecorded_files_only_when_asked_to() {
         let dir = tempfile::tempdir().unwrap();
-        let app = CraftApp::by_id("photocraft").unwrap();
+        let app = CraftApp::by_id("snipephoto").unwrap();
         let paths = Paths::under(dir.path());
-        let folder = paths.apps().join("photocraft");
+        let folder = paths.apps().join("snipephoto");
         std::fs::create_dir_all(&folder).unwrap();
-        std::fs::write(folder.join("photocraft.exe"), b"theirs").unwrap();
+        std::fs::write(folder.join("snipephoto.exe"), b"theirs").unwrap();
         std::fs::write(folder.join("notes.txt"), b"keep").unwrap();
-        let zip = archive(dir.path(), "new.zip", &[("photocraft.exe", b"new")]);
+        let zip = archive(dir.path(), "new.zip", &[("snipephoto.exe", b"new")]);
         assert!(install(app, &zip, "0.5.0", None, &paths, None, false, &mut |_| Ok(())).is_err());
-        assert_eq!(std::fs::read(folder.join("photocraft.exe")).unwrap(), b"theirs");
+        assert_eq!(std::fs::read(folder.join("snipephoto.exe")).unwrap(), b"theirs");
         install(app, &zip, "0.5.0", None, &paths, None, true, &mut |_| Ok(())).unwrap();
-        assert_eq!(std::fs::read(folder.join("photocraft.exe")).unwrap(), b"new");
+        assert_eq!(std::fs::read(folder.join("snipephoto.exe")).unwrap(), b"new");
         assert_eq!(std::fs::read(folder.join("notes.txt")).unwrap(), b"keep");
     }
 
     #[test]
     fn installs_official_single_directory_portable_zip() {
         let dir = tempfile::tempdir().unwrap();
-        let app = CraftApp::by_id("photocraft").unwrap();
+        let app = CraftApp::by_id("snipephoto").unwrap();
         let paths = Paths::under(dir.path());
         let zip = archive(
             dir.path(),
             "release.zip",
             &[
-                ("photocraft-0.6.1-windows-x64-portable/photocraft.exe", b"program"),
-                ("photocraft-0.6.1-windows-x64-portable/portable.txt", b""),
-                ("photocraft-0.6.1-windows-x64-portable/lib/runtime.dll", b"library"),
+                ("snipephoto-0.6.1-windows-x64-portable/snipephoto.exe", b"program"),
+                ("snipephoto-0.6.1-windows-x64-portable/portable.txt", b""),
+                ("snipephoto-0.6.1-windows-x64-portable/lib/runtime.dll", b"library"),
             ],
         );
         let record = install(app, &zip, "0.6.1", None, &paths, None, false, &mut |_| Ok(())).unwrap();
-        assert_eq!(record.path.file_name().unwrap(), "photocraft.exe");
-        assert_eq!(record.path.parent().unwrap().file_name().unwrap(), "photocraft");
+        assert_eq!(record.path.file_name().unwrap(), "snipephoto.exe");
+        assert_eq!(record.path.parent().unwrap().file_name().unwrap(), "snipephoto");
         assert_eq!(std::fs::read(&record.path).unwrap(), b"program");
-        assert_eq!(std::fs::read(paths.apps().join("photocraft/lib/runtime.dll")).unwrap(), b"library");
+        assert_eq!(std::fs::read(paths.apps().join("snipephoto/lib/runtime.dll")).unwrap(), b"library");
         assert_eq!(record.files.len(), 3);
         remove(app, &record).unwrap();
         assert!(!record.path.exists());
@@ -1092,15 +1092,15 @@ pub(crate) mod tests {
     #[test]
     fn rejects_mixed_root_and_multiple_directory_archives() {
         let dir = tempfile::tempdir().unwrap();
-        let app = CraftApp::by_id("photocraft").unwrap();
+        let app = CraftApp::by_id("snipephoto").unwrap();
         let paths = Paths::under(dir.path());
         for (name, entries) in [
-            ("mixed.zip", vec![("package/photocraft.exe", b"program".as_slice()), ("another/readme.txt", b"other".as_slice())]),
-            ("nested.zip", vec![("wrapper/inner/photocraft.exe", b"program".as_slice())]),
+            ("mixed.zip", vec![("package/snipephoto.exe", b"program".as_slice()), ("another/readme.txt", b"other".as_slice())]),
+            ("nested.zip", vec![("wrapper/inner/snipephoto.exe", b"program".as_slice())]),
         ] {
             let zip = archive(dir.path(), name, &entries);
             assert!(install(app, &zip, "0.6.1", None, &paths, None, false, &mut |_| Ok(())).is_err(), "{name}");
-            assert!(!paths.apps().join("photocraft/photocraft.exe").exists());
+            assert!(!paths.apps().join("snipephoto/snipephoto.exe").exists());
         }
     }
 
@@ -1110,7 +1110,7 @@ pub(crate) mod tests {
         for (name, files) in [
             ("traversal.zip", vec![("../escape.exe", b"bad".as_slice())]),
             ("colon.zip", vec![("data:stream", b"bad".as_slice())]),
-            ("duplicate.zip", vec![("PhotoCraft.exe", b"one".as_slice()), ("photocraft.exe", b"two".as_slice())]),
+            ("duplicate.zip", vec![("PhotoCraft.exe", b"one".as_slice()), ("snipephoto.exe", b"two".as_slice())]),
         ] {
             let zip = archive(dir.path(), name, &files);
             let output = dir.path().join(name.replace('.', "-"));
@@ -1125,10 +1125,10 @@ pub(crate) mod tests {
     #[test]
     fn buffered_extraction_and_fresh_install_rollback_handle_multi_chunk_nested_files() {
         let dir = tempfile::tempdir().unwrap();
-        let app = CraftApp::by_id("photocraft").unwrap();
+        let app = CraftApp::by_id("snipephoto").unwrap();
         let paths = Paths::under(dir.path());
         let payload: Vec<u8> = (0..(IO_BUF_SIZE * 3 + 17)).map(|i| (i % 251) as u8).collect();
-        let zip = archive(dir.path(), "large.zip", &[("photocraft.exe", &payload), ("lib/runtime.dll", &payload[..IO_BUF_SIZE + 5])]);
+        let zip = archive(dir.path(), "large.zip", &[("snipephoto.exe", &payload), ("lib/runtime.dll", &payload[..IO_BUF_SIZE + 5])]);
 
         // Failed fresh commit cleans up nested subdirectories and removes the newly created folder.
         let err = install(app, &zip, "0.7.0", None, &paths, None, false, &mut |_| Err("commit failed".into())).unwrap_err();
@@ -1138,6 +1138,6 @@ pub(crate) mod tests {
         // Successful fresh install preserves every byte across chunk boundaries.
         let record = install(app, &zip, "0.7.0", None, &paths, None, false, &mut |_| Ok(())).unwrap();
         assert_eq!(std::fs::read(&record.path).unwrap(), payload);
-        assert_eq!(std::fs::read(paths.apps().join("photocraft/lib/runtime.dll")).unwrap(), &payload[..IO_BUF_SIZE + 5]);
+        assert_eq!(std::fs::read(paths.apps().join("snipephoto/lib/runtime.dll")).unwrap(), &payload[..IO_BUF_SIZE + 5]);
     }
 }

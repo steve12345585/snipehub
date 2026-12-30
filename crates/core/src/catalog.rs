@@ -16,7 +16,7 @@ pub enum AppKind {
 /// One app in the suite.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct CraftApp {
-    /// Machine name: repo, binary, package and asset stem (`photocraft`).
+    /// Machine name: repo, binary, package and asset stem (`snipephoto`).
     pub id: &'static str,
     /// Display name (`PhotoCraft`).
     pub name: &'static str,
@@ -32,22 +32,22 @@ pub struct CraftApp {
     pub repo: &'static str,
     /// The repo's `owner/repo` before its owner was renamed, asked whenever `repo` has no release, so
     /// the launcher works on either side of the rename (MailCraft: `UCS-Care-Group` became `UCSLabs`).
-    // lean: one former name; drop it once the old name stops redirecting (storytold/craft-launcher#1593).
+    // lean: one former name; drop it once the old name stops redirecting (steve12345585/craft-launcher#1593).
     pub former_repo: Option<&'static str>,
     /// Older names its release assets may carry (`PdfCraft` shipped as `PrintCraft` until 0.2.1).
     pub former_ids: &'static [&'static str],
     /// Older display names its installers registered (`PdfCraft`'s MSI said `PrintCraft` until 0.2.1).
     pub former_names: &'static [&'static str],
-    /// The `.app` bundle stem on macOS when it differs from `name` (`ArtCraft` for `ArtCraft Studio`).
+    /// The `.app` bundle stem on macOS when it differs from `name` (`SnipeHub` for `SnipeHub Studio`).
     pub mac_bundle_name: Option<&'static str>,
     pub kind: AppKind,
     /// Who publishes it, as the card's byline shows it (`Snipe`, `Tangency Labs`).
     pub publisher: &'static str,
-    /// The publisher its Windows installer names, when it isn't Snipe's (`Learning Machines LLC`).
+    /// The publisher its Windows installer names, when it isn't Snipe's (`Snipe Group Limited`).
     pub msi_publisher: Option<&'static str>,
-    /// The bundle id when it isn't `ai.storyteller.<id>` (a community app brings its own).
+    /// The bundle id when it isn't `com.snipebrowser.<id>` (a community app brings its own).
     pub bundle: Option<&'static str>,
-    /// Older bundle ids its Flatpak shipped under (`SolidCraft` was `ai.storyteller.solidcraft`).
+    /// Older bundle ids its Flatpak shipped under (`SolidCraft` was `com.snipebrowser.solidcraft`).
     pub former_bundles: &'static [&'static str],
     /// Its website, when it isn't a page on snipebrowser.com (a community app has its own).
     pub site: Option<&'static str>,
@@ -65,9 +65,9 @@ impl CraftApp {
         self.kind == AppKind::Official && self.id != LAUNCHER_ID
     }
 
-    /// `ai.storyteller.<id>`: macOS bundle id, Flatpak id and Linux desktop-file id.
+    /// `com.snipebrowser.<id>`: macOS bundle id, Flatpak id and Linux desktop-file id.
     pub fn bundle_id(&self) -> String {
-        self.bundle.map_or_else(|| format!("ai.storyteller.{}", self.id), str::to_string)
+        self.bundle.map_or_else(|| format!("com.snipebrowser.{}", self.id), str::to_string)
     }
 
     pub fn releases_url(&self) -> String {
@@ -87,20 +87,20 @@ impl CraftApp {
     /// General Discussion).
     pub fn forum_url(&self) -> &'static str {
         match self.id {
-            "photocraft" => "https://snipesearch.proboards.com/board/10/snipephoto",
-            "vectorcraft" => "https://snipesearch.proboards.com/board/11/snipevector",
-            "cadcraft" => "https://snipesearch.proboards.com/board/12/snipecad",
-            "designcraft" => "https://snipesearch.proboards.com/board/13/snipedesign",
-            "deckcraft" => "https://snipesearch.proboards.com/board/14/snipedeck",
-            "filmcraft" => "https://snipesearch.proboards.com/board/15/snipefilm",
-            "gridcraft" => "https://snipesearch.proboards.com/board/16/snipegrid",
-            "lightcraft" => "https://snipesearch.proboards.com/board/17/snipelight",
-            "materialcraft" => "https://snipesearch.proboards.com/board/18/snipematerial",
-            "anicraft" => "https://snipesearch.proboards.com/board/19/snipemotion",
-            "pdfcraft" => "https://snipesearch.proboards.com/board/20/snipepdf",
-            "wordcraft" => "https://snipesearch.proboards.com/board/21/snipepad",
-            "soundcraft" => "https://snipesearch.proboards.com/board/22/snipesound",
-            "texturecraft" => "https://snipesearch.proboards.com/board/23/snipetexture",
+            "snipephoto" => "https://snipesearch.proboards.com/board/10/snipephoto",
+            "snipevector" => "https://snipesearch.proboards.com/board/11/snipevector",
+            "snipecad" => "https://snipesearch.proboards.com/board/12/snipecad",
+            "snipedesign" => "https://snipesearch.proboards.com/board/13/snipedesign",
+            "snipedeck" => "https://snipesearch.proboards.com/board/14/snipedeck",
+            "snipefilm" => "https://snipesearch.proboards.com/board/15/snipefilm",
+            "snipegrid" => "https://snipesearch.proboards.com/board/16/snipegrid",
+            "snipelight" => "https://snipesearch.proboards.com/board/17/snipelight",
+            "snipematerial" => "https://snipesearch.proboards.com/board/18/snipematerial",
+            "snipemotion" => "https://snipesearch.proboards.com/board/19/snipemotion",
+            "snipepdf" => "https://snipesearch.proboards.com/board/20/snipepdf",
+            "snipepad" => "https://snipesearch.proboards.com/board/21/snipepad",
+            "snipesound" => "https://snipesearch.proboards.com/board/22/snipesound",
+            "snipetexture" => "https://snipesearch.proboards.com/board/23/snipetexture",
             _ => "https://snipesearch.proboards.com/board/1/general-discussion",
         }
     }
@@ -113,7 +113,7 @@ impl CraftApp {
     /// Whether this app runs on the given operating system.
     pub fn runs_on(&self, os: crate::Os) -> bool {
         match os {
-            crate::Os::FreeBsd => self.id != "artcraft",
+            crate::Os::FreeBsd => self.id != "snipe",
             _ => true,
         }
     }
@@ -138,7 +138,7 @@ impl CraftApp {
         self.mac_bundle_name.unwrap_or(self.name)
     }
 
-    /// Bundle stems a macOS `.app` may carry (`ArtCraft` and `ArtCraft Studio`), release name first.
+    /// Bundle stems a macOS `.app` may carry (`SnipeHub` and `SnipeHub Studio`), release name first.
     pub fn mac_bundle_names(&self) -> impl Iterator<Item = &'static str> + '_ {
         let primary = self.mac_bundle_name();
         std::iter::once(primary)
@@ -176,7 +176,7 @@ const fn app(
         bundle: None,
         former_bundles: &[],
         site: None,
-        mac_team: Some(ARTCRAFT_TEAM_ID),
+        mac_team: Some(SNIPEHUB_TEAM_ID),
     }
 }
 
@@ -185,7 +185,7 @@ include!(concat!(env!("OUT_DIR"), "/catalog.rs"));
 
 /// The Apple Developer team that signs upstream's official Craft App releases (Learning
 /// Machines LLC). SnipeHub itself is downstream and is not signed by that team.
-pub const ARTCRAFT_TEAM_ID: &str = "DJ6XS33FX8";
+pub const SNIPEHUB_TEAM_ID: &str = "DJ6XS33FX8";
 
 /// SnipeHub's project website.
 pub const WEBSITE_URL: &str = "https://snipesearch.org";
@@ -204,6 +204,12 @@ pub const SOCIAL: [(&str, &str); 3] = [
 
 /// SnipeHub's public Facebook page.
 pub const FACEBOOK_URL: &str = "https://www.facebook.com/snipesearch/";
+
+/// SnipeHub's Discord community invite.
+pub const DISCORD_URL: &str = "https://discord.gg/vs3eh5YhX";
+
+/// The in-app Discord link (`discord://` opens the client when it is installed).
+pub const DISCORD_APP_URL: &str = "discord://-/invite/vs3eh5YhX";
 
 /// SnipeHub itself, described like a Craft App so it can update itself with the same
 /// machinery (asset names `snipe-hub-<ver>-…`, bundle id `com.snipebrowser.snipe-hub`,
@@ -298,25 +304,25 @@ mod tests {
         ids.dedup();
         assert_eq!(ids.len(), SUITE.len());
         for a in &SUITE {
-            // `Craft Anything` is `craft-anything`.
+            // `Snipe Anything` is `snipe-anything`.
             assert_eq!(a.name.to_lowercase().replace(' ', "-"), a.id);
             match a.kind {
-                AppKind::Official => assert_eq!(a.repo, format!("storytold/{}", a.id)),
-                AppKind::Community => assert!(!a.repo.starts_with("storytold/"), "{} is community", a.id),
+                AppKind::Official => assert_eq!(a.repo, format!("steve12345585/{}", a.id)),
+                AppKind::Community => assert!(!a.repo.starts_with("steve12345585/"), "{} is community", a.id),
             }
         }
     }
 
     /// Every official app in the signed catalog uses the separate Nightly channel, while
     /// community apps keep the ordinary version picker. Also cross-check against the checked-in
-    /// `craft-nightly-registry/v1` fixture copied from `storytold/craft-common-actions`.
+    /// `craft-nightly-registry/v1` fixture copied from `steve12345585/snipe-common-actions`.
     #[test]
     fn separate_nightly_channel_follows_official_apps_in_the_signed_catalog() {
         for app in &SUITE {
             assert_eq!(app.has_separate_nightly_channel(), app.kind == AppKind::Official, "{}", app.id);
         }
-        assert!(CraftApp::by_id("craft-anything").unwrap().has_separate_nightly_channel());
-        assert!(CraftApp::by_id("pdfcraft").unwrap().has_separate_nightly_channel());
+        assert!(CraftApp::by_id("snipe-anything").unwrap().has_separate_nightly_channel());
+        assert!(CraftApp::by_id("snipepdf").unwrap().has_separate_nightly_channel());
         assert!(!CraftApp::by_id("solidcraft").unwrap().has_separate_nightly_channel());
         assert!(!CraftApp::by_id("mailcraft").unwrap().has_separate_nightly_channel());
         assert!(!LAUNCHER.has_separate_nightly_channel());
@@ -342,13 +348,13 @@ mod tests {
         assert_eq!(sc.kind, AppKind::Community);
         assert_eq!(sc.repo, "tangency-labs/solidcraft");
         assert_eq!(sc.bundle_id(), "io.tangencylabs.solidcraft");
-        assert_eq!(sc.bundle_ids().collect::<Vec<_>>(), ["io.tangencylabs.solidcraft", "ai.storyteller.solidcraft", "ai.storyteller.solvecraft"]);
-        assert_eq!(CraftApp::by_id("gridcraft").unwrap().bundle_id(), "ai.storyteller.gridcraft");
-        assert_eq!(CraftApp::by_id("gridcraft").unwrap().kind, AppKind::Official);
+        assert_eq!(sc.bundle_ids().collect::<Vec<_>>(), ["io.tangencylabs.solidcraft", "com.snipebrowser.solidcraft", "com.snipebrowser.solvecraft"]);
+        assert_eq!(CraftApp::by_id("snipegrid").unwrap().bundle_id(), "com.snipebrowser.snipegrid");
+        assert_eq!(CraftApp::by_id("snipegrid").unwrap().kind, AppKind::Official);
         assert_eq!(sc.website(), "https://solidcraft.io");
         assert!(sc.installs(crate::PackageKind::Dmg) && sc.installs(crate::PackageKind::Msi) && sc.installs(crate::PackageKind::Flatpak));
         assert_eq!(sc.mac_team, Some("G5QA5U5X2S"));
-        assert_eq!(CraftApp::by_id("gridcraft").unwrap().mac_team, Some(ARTCRAFT_TEAM_ID));
+        assert_eq!(CraftApp::by_id("snipegrid").unwrap().mac_team, Some(SNIPEHUB_TEAM_ID));
     }
 
     #[test]
@@ -368,62 +374,62 @@ mod tests {
     }
 
     #[test]
-    fn texturecraft_is_an_official_app() {
-        let app = CraftApp::by_id("texturecraft").unwrap();
+    fn snipetexture_is_an_official_app() {
+        let app = CraftApp::by_id("snipetexture").unwrap();
         assert_eq!(app.kind, AppKind::Official);
-        assert_eq!(app.repo, "storytold/texturecraft");
-        assert_eq!(app.bundle_id(), "ai.storyteller.texturecraft");
+        assert_eq!(app.repo, "steve12345585/snipetexture");
+        assert_eq!(app.bundle_id(), "com.snipebrowser.snipetexture");
         assert_eq!(app.website(), "https://snipebrowser.com");
-        assert_eq!(app.mac_team, Some(ARTCRAFT_TEAM_ID));
+        assert_eq!(app.mac_team, Some(SNIPEHUB_TEAM_ID));
     }
 
     #[test]
-    fn materialcraft_is_an_official_app() {
-        let app = CraftApp::by_id("materialcraft").unwrap();
+    fn snipematerial_is_an_official_app() {
+        let app = CraftApp::by_id("snipematerial").unwrap();
         assert_eq!(app.kind, AppKind::Official);
-        assert_eq!(app.repo, "storytold/materialcraft");
-        assert_eq!(app.bundle_id(), "ai.storyteller.materialcraft");
+        assert_eq!(app.repo, "steve12345585/snipematerial");
+        assert_eq!(app.bundle_id(), "com.snipebrowser.snipematerial");
         assert!(
-            matches!(app.website().as_str(), "https://snipebrowser.com" | "https://github.com/storytold/materialcraft"),
-            "unexpected materialcraft website: {}",
+            matches!(app.website().as_str(), "https://snipebrowser.com" | "https://github.com/steve12345585/snipematerial"),
+            "unexpected snipematerial website: {}",
             app.website()
         );
-        assert_eq!(app.mac_team, Some(ARTCRAFT_TEAM_ID));
+        assert_eq!(app.mac_team, Some(SNIPEHUB_TEAM_ID));
     }
 
     #[test]
-    fn anicraft_is_an_official_app() {
-        let app = CraftApp::by_id("anicraft").expect("anicraft");
+    fn snipemotion_is_an_official_app() {
+        let app = CraftApp::by_id("snipemotion").expect("snipemotion");
         assert_eq!(
             (app.kind, app.repo, app.bundle_id(), app.mac_team),
-            (AppKind::Official, "storytold/anicraft", "ai.storyteller.anicraft".into(), Some(ARTCRAFT_TEAM_ID))
+            (AppKind::Official, "steve12345585/snipemotion", "com.snipebrowser.snipemotion".into(), Some(SNIPEHUB_TEAM_ID))
         );
-        assert_eq!(app.website(), "https://github.com/storytold/anicraft");
+        assert_eq!(app.website(), "https://github.com/steve12345585/snipemotion");
     }
 
     #[test]
-    fn craft_anything_is_an_official_app() {
-        let ca = CraftApp::by_id("craft-anything").unwrap();
+    fn snipe_anything_is_an_official_app() {
+        let ca = CraftApp::by_id("snipe-anything").unwrap();
         assert_eq!(ca.kind, AppKind::Official);
-        assert_eq!(ca.repo, "storytold/craft-anything");
-        assert_eq!(ca.bundle_id(), "ai.storyteller.craft-anything");
+        assert_eq!(ca.repo, "steve12345585/snipe-anything");
+        assert_eq!(ca.bundle_id(), "com.snipebrowser.snipe-anything");
         assert_eq!(ca.website(), "https://snipebrowser.com");
-        assert_eq!(ca.mac_team, Some(ARTCRAFT_TEAM_ID));
+        assert_eq!(ca.mac_team, Some(SNIPEHUB_TEAM_ID));
     }
 
     #[test]
-    fn pdfcraft_also_answers_to_printcraft() {
-        let pdf = CraftApp::by_id("pdfcraft").unwrap();
-        assert_eq!(pdf.stems().collect::<Vec<_>>(), ["pdfcraft", "printcraft"]);
+    fn snipepdf_also_answers_to_printcraft() {
+        let pdf = CraftApp::by_id("snipepdf").unwrap();
+        assert_eq!(pdf.stems().collect::<Vec<_>>(), ["snipepdf", "printcraft"]);
         assert_eq!(pdf.names().collect::<Vec<_>>(), ["PdfCraft", "PrintCraft"]);
         assert_eq!(pdf.website(), "https://snipebrowser.com");
-        assert_eq!(CraftApp::by_id("wordcraft").unwrap().website(), "https://snipebrowser.com");
+        assert_eq!(CraftApp::by_id("snipepad").unwrap().website(), "https://snipebrowser.com");
     }
 
     /// Apps can specify custom macOS bundle names and platform support.
     #[test]
     fn mac_bundle_names_and_platform_support() {
-        let photo = CraftApp::by_id("photocraft").unwrap();
+        let photo = CraftApp::by_id("snipephoto").unwrap();
         assert_eq!(photo.mac_bundle_name(), "PhotoCraft");
         assert_eq!(photo.mac_bundle_names().collect::<Vec<_>>(), ["PhotoCraft"]);
         assert!(photo.runs_on(crate::Os::FreeBsd));
@@ -435,15 +441,15 @@ mod tests {
             former_names: &["Snipe"],
             mac_bundle_name: Some("Snipe"),
             ..app(
-                "artcraft",
-                "ArtCraft Studio",
+                "snipe",
+                "SnipeHub Studio",
                 "AI image and video creation",
                 [[47, 123, 245], [26, 91, 196], [127, 176, 255]],
-                "storytold/artcraft",
+                "steve12345585/snipe",
             )
         };
         assert_eq!(custom.mac_bundle_name(), "Snipe");
-        assert_eq!(custom.mac_bundle_names().collect::<Vec<_>>(), ["ArtCraft", "ArtCraft Studio"]);
+        assert_eq!(custom.mac_bundle_names().collect::<Vec<_>>(), ["SnipeHub", "SnipeHub Studio"]);
         assert!(!custom.runs_on(crate::Os::FreeBsd));
         assert!(custom.runs_on(crate::Os::Linux));
         assert!(custom.runs_on(crate::Os::MacOs));

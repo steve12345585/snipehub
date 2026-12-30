@@ -369,15 +369,15 @@ mod tests {
         // A root this platform parses as one, so the test means the same on every runner.
         let root = Path::new(if cfg!(windows) { "C:\\" } else { "/" });
         let windows = root.join("Program Files").join("Snipe").join("PhotoCraft");
-        assert_eq!(measured_path(&windows.join("photocraft.exe"), Layout::Windows, &own), windows);
-        let loose = root.join("Tools").join("photocraft.exe");
+        assert_eq!(measured_path(&windows.join("snipephoto.exe"), Layout::Windows, &own), windows);
+        let loose = root.join("Tools").join("snipephoto.exe");
         assert_eq!(measured_path(&loose, Layout::Windows, &own), loose, "a folder straight under the root is shared");
 
         let bundle = Path::new("/Applications").join("PhotoCraft.app");
-        assert_eq!(measured_path(&bundle.join("Contents").join("MacOS").join("photocraft"), Layout::MacOs, &own), bundle);
-        let packaged = Path::new("/usr").join("bin").join("photocraft");
+        assert_eq!(measured_path(&bundle.join("Contents").join("MacOS").join("snipephoto"), Layout::MacOs, &own), bundle);
+        let packaged = Path::new("/usr").join("bin").join("snipephoto");
         assert_eq!(measured_path(&packaged, Layout::Other, &own), packaged, "never all of /usr/bin");
-        assert_eq!(measured_path(&own.join("wordcraft").join("bin").join("wordcraft"), Layout::Other, &own), own.join("wordcraft"));
+        assert_eq!(measured_path(&own.join("snipepad").join("bin").join("snipepad"), Layout::Other, &own), own.join("snipepad"));
     }
 
     #[test]

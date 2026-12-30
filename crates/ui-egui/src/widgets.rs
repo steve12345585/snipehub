@@ -1801,22 +1801,22 @@ mod tests {
     #[test]
     fn external_openers_refuse_hostile_urls() {
         let ctx = egui::Context::default();
-        let release_asset = "https://github.com/storytold/photocraft/releases/download/v0.5.0/photocraft-0.5.0-macos-universal.dmg";
+        let release_asset = "https://github.com/steve12345585/snipephoto/releases/download/v0.5.0/snipephoto-0.5.0-macos-universal.dmg";
         open_external_link(&ctx, release_asset);
         assert_eq!(opened_urls(&ctx), vec![release_asset.to_string()]);
 
         ctx.output_mut(|out| out.commands.clear());
         for hostile in [
-            "https://github.com/storytold/photocraft/releases/download/v0.5.0/photocraft.dmg|calc.exe",
-            "https://github.com/storytold/photocraft/releases/download/v0.5.0/photocraft.dmg&whoami",
-            "https://github.com/storytold/photocraft/releases/download/v0.5.0/photocraft.dmg`id`",
-            "https://github.com/storytold/photocraft/releases/download/v0.5.0/photocraft.dmg\nnext",
-            "https://user@evil.example/photocraft.dmg",
+            "https://github.com/steve12345585/snipephoto/releases/download/v0.5.0/snipephoto.dmg|calc.exe",
+            "https://github.com/steve12345585/snipephoto/releases/download/v0.5.0/snipephoto.dmg&whoami",
+            "https://github.com/steve12345585/snipephoto/releases/download/v0.5.0/snipephoto.dmg`id`",
+            "https://github.com/steve12345585/snipephoto/releases/download/v0.5.0/snipephoto.dmg\nnext",
+            "https://user@evil.example/snipephoto.dmg",
             "https:///path",
             "javascript:alert(1)",
             "file:///C:/Windows/System32/calc.exe",
             "ms-msdt:/id",
-            "discord://-/invite/not-artcraft",
+            "discord://-/invite/not-snipe",
         ] {
             open_external_link(&ctx, hostile);
         }
@@ -1855,8 +1855,8 @@ mod tests {
     fn upper_keeps_georgian_unless_the_face_has_capitals() {
         // The capability is passed in: `GEORGIAN_CAPS` is shared with tests that load a face.
         assert_eq!(super::upper_with("Update all (2)", false), "UPDATE ALL (2)");
-        assert_eq!(super::upper_with("ყველას განახლება (2) · Snipe", false), "ყველას განახლება (2) · ARTCRAFT");
-        assert_eq!(super::upper_with("ყველას განახლება · Snipe", true), "ᲧᲕᲔᲚᲐᲡ ᲒᲐᲜᲐᲮᲚᲔᲑᲐ · ARTCRAFT");
+        assert_eq!(super::upper_with("ყველას განახლება (2) · Snipe", false), "ყველას განახლება (2) · SNIPEHUB");
+        assert_eq!(super::upper_with("ყველას განახლება · Snipe", true), "ᲧᲕᲔᲚᲐᲡ ᲒᲐᲜᲐᲮᲚᲔᲑᲐ · SNIPEHUB");
     }
 
     /// The bar with no percentage keeps moving without asking for a redraw on every frame: the next

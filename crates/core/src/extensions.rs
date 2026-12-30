@@ -59,7 +59,7 @@ pub struct ListingDetails {
     /// [`Listing::cover_url`] turns it into an address the launcher fetches.
     #[serde(alias = "thumbnail_url")]
     pub cover_url: Option<String>,
-    /// craft.ing checked this publisher and vouches for it, though it is not ArtCraft's own.
+    /// craft.ing checked this publisher and vouches for it, though it is not SnipeHub's own.
     pub vetted_partner: Option<bool>,
     /// How far craft.ing has checked the project ("unverified", ...), as craft.ing words it.
     pub verification_status: Option<String>,
@@ -280,7 +280,7 @@ mod tests {
             serde_json::from_str(r#"{"name":"a","summary":"","namespace":{"handle":"studio","display_name":""},"path_slug":"a"}"#).unwrap();
         assert_eq!(listing.thumbnail_url(), None, "no picture named");
         for (named, fetched) in [
-            ("/craft-apps/photocraft.webp", Some("https://craft.ing/craft-apps/photocraft.webp")),
+            ("/craft-apps/snipephoto.webp", Some("https://craft.ing/craft-apps/snipephoto.webp")),
             ("https://craft.ing/craft-apps/a.PNG", Some("https://craft.ing/craft-apps/a.PNG")),
             ("https://notecraft.cloud/assets/icon-256.png", None),
             ("https://craft.ing.example.org/a.png", None),
@@ -288,8 +288,8 @@ mod tests {
             ("//example.org/a.png", None),
             ("/a/../b.png", None),
             ("/a.png?next=https://example.org", None),
-            ("/craft-apps/artcraft.svg", None),
-            ("/craft-apps/photocraft", None),
+            ("/craft-apps/snipe.svg", None),
+            ("/craft-apps/snipephoto", None),
             ("/api/v1/project-images/image_1", Some("https://craft.ing/api/v1/project-images/image_1")),
             ("https://example.org/api/v1/project-images/image_1", None),
             ("/api/v1/project-images/", None),

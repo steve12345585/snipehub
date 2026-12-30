@@ -94,7 +94,7 @@ fn xdg_root(value: Option<std::ffi::OsString>, home: &Path, fallback: &str) -> P
 }
 
 /// The stable app's macOS data and installation, by every name it is stored under: its display
-/// name, the capitalised id some libraries derive (`Photocraft`), and its stable bundle id.
+/// name, the capitalised id some libraries derive (`SnipePhoto`), and its stable bundle id.
 #[cfg(any(target_os = "macos", test))]
 fn mac_stable_paths_for(app: &str, display: &str, stable: &str, home: &Path) -> Vec<PathBuf> {
     let capitalised: String = app.chars().take(1).flat_map(char::to_uppercase).chain(app.chars().skip(1)).collect();
@@ -119,7 +119,7 @@ fn mac_stable_paths_for(app: &str, display: &str, stable: &str, home: &Path) -> 
 /// The stable copy the Nightly namespace must stay clear of, named by this row's own app.
 #[cfg(any(target_os = "macos", test))]
 fn mac_stable_paths(adapter: Adapter, home: &Path) -> Vec<PathBuf> {
-    let stable = snipe_hub_core::CraftApp::by_id(adapter.app()).map_or_else(|| format!("ai.storyteller.{}", adapter.app()), |app| app.bundle_id());
+    let stable = snipe_hub_core::CraftApp::by_id(adapter.app()).map_or_else(|| format!("com.snipebrowser.{}", adapter.app()), |app| app.bundle_id());
     mac_stable_paths_for(adapter.app(), &adapter.display(), &stable, home)
 }
 

@@ -113,7 +113,7 @@ if [[ ! -x "$EXE" ]]; then
 fi
 echo "==> $APP_NAME.app"
 
-for bin in "$EXE" "$APP/Contents/MacOS/craft-ai-mcp"; do
+for bin in "$EXE" "$APP/Contents/MacOS/snipe-ai-mcp"; do
   archs="$(lipo -archs "$bin" | tr ' ' '\n' | LC_ALL=C sort | paste -sd ' ' -)"
   if [[ "$archs" != "$WANT_ARCHS" ]]; then
     echo "error: $bin has $archs, expected $WANT_ARCHS" >&2

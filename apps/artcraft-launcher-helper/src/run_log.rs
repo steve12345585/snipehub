@@ -11,7 +11,7 @@ use std::io::Write;
 use std::path::Path;
 use std::sync::{Mutex, OnceLock, PoisonError};
 
-use artcraft_launcher_native::install::elevated::LOG;
+use snipe_hub_native::install::elevated::LOG;
 
 /// Records kept until the run folder exists. The helper logs a handful.
 const MAX_PENDING: usize = 64;
@@ -96,7 +96,7 @@ mod tests {
     }
 
     fn tempfile_dir() -> std::path::PathBuf {
-        let dir = std::env::temp_dir().join(format!("artcraft-helper-log-{}-{:?}", std::process::id(), std::thread::current().id()));
+        let dir = std::env::temp_dir().join(format!("snipe-helper-log-{}-{:?}", std::process::id(), std::thread::current().id()));
         let _ = std::fs::create_dir_all(&dir);
         dir
     }

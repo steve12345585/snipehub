@@ -1,7 +1,7 @@
 <!-- craft-accessibility:start source=9897ad4c44b84f0a45a053203258378c05a98010 sha256=1fe4dce18fdd0a8252c8d34e2434083d1c4710502b635a32f12991b47ff2de0b -->
 # Accessibility
 
-Source: `standards/app-accessibility.md` in [storytold/craft-contrib](https://github.com/storytold/craft-contrib/blob/main/standards/app-accessibility.md); do not edit this copy directly. Propose changes to the shared statement in [`storytold/craft-contrib`](https://github.com/storytold/craft-contrib).
+Source: `standards/app-accessibility.md` in [steve12345585/craft-contrib](https://github.com/steve12345585/craft-contrib/blob/main/standards/app-accessibility.md); do not edit this copy directly. Propose changes to the shared statement in [`steve12345585/craft-contrib`](https://github.com/steve12345585/craft-contrib).
 
 We want people who use screen readers, braille displays, screen magnifiers, voice control, high contrast, large text, reduced motion, or keyboard navigation to be able to get their work done in the Craft applications.
 
@@ -15,11 +15,11 @@ The Rust desktop interfaces of the Craft applications use `egui` and **AccessKit
 - **Display and motion:** Light and dark themes, along with ongoing work to honour system high-contrast, text-scaling, and reduced-motion settings
 - **Headless and command-line workflows:** Most Craft applications also ship a command-line and automation binary (`<app>-cli`) that can inspect and edit documents from a terminal without using the graphical interface; see [This application](#this-application) below
 
-**Current status:** The Craft suite is in early-alpha development. We use WCAG 2.2 and W3C's [WCAG2ICT](https://www.w3.org/TR/wcag2ict-22/) as practical reference points for user needs ([RFC-0014](https://github.com/storytold/craft-contrib/blob/main/rfcs/0014-accessibility.md)), while manual testing with assistive technologies across every tool and surface is still in progress.
+**Current status:** The Craft suite is in early-alpha development. We use WCAG 2.2 and W3C's [WCAG2ICT](https://www.w3.org/TR/wcag2ict-22/) as practical reference points for user needs ([RFC-0014](https://github.com/steve12345585/craft-contrib/blob/main/rfcs/0014-accessibility.md)), while manual testing with assistive technologies across every tool and surface is still in progress.
 
 ## Known limitations and workarounds
 
-Shared framework improvements are tracked in [storytold/craft-libs#437](https://github.com/storytold/craft-libs/issues/437). Current suite-wide gaps include:
+Shared framework improvements are tracked in [steve12345585/snipe-libs#437](https://github.com/steve12345585/snipe-libs/issues/437). Current suite-wide gaps include:
 
 - **Web (WebAssembly):** The shared egui/eframe web runner does not currently forward AccessKit updates to the browser accessibility tree. Do not assume screen-reader support in web builds unless the application documents a verified alternative. Where available, try a desktop build or the command-line interface instead.
 
@@ -32,7 +32,7 @@ See [This application](#this-application) below for repository-specific links an
 
 ## Reporting an accessibility barrier
 
-If you run into an accessibility barrier, please open an issue using the link in [This application](#this-application) below (or let us know in the [ArtCraft Discord](https://discord.gg/artcraft) if GitHub's issue form gets in the way).
+If you run into an accessibility barrier, please open an issue using the link in [This application](#this-application) below (or let us know in the [SnipeHub Discord](https://discord.gg/snipe) if GitHub's issue form gets in the way).
 
 - **No personal disclosure needed:** You never have to disclose a disability or explain why you use assistive technology.
 - **Screenshots and recordings are optional:** Plain-text descriptions are always welcome and sufficient.
@@ -50,24 +50,24 @@ If you run into an accessibility barrier, please open an issue using the link in
 
 `ACCESSIBILITY.md` is a user-facing overview, **not** an extra rule set or audit checklist for coding agents:
 
-- **Follow `AGENTS.md` and [`standards/accessibility.md`](https://github.com/storytold/craft-contrib/blob/main/standards/accessibility.md) for engineering work,** and keep every pull request scoped strictly to its issue. Do not widen an unrelated change to audit or rework surrounding UI.
+- **Follow `AGENTS.md` and [`standards/accessibility.md`](https://github.com/steve12345585/craft-contrib/blob/main/standards/accessibility.md) for engineering work,** and keep every pull request scoped strictly to its issue. Do not widen an unrelated change to audit or rework surrounding UI.
 - **Design for the actual user need—do not overbuild or apply naive readings of standards.** Accessibility guidelines exist to support real workflows and give flexible ways to meet them. Understand what a criterion genuinely requires in context before changing UI: for example, don't restyle a decorative fill or border when other cues already identify a resting button. Apply the 3:1 non-text contrast guidance to the cues people need to identify the control or its state against adjacent colors. A visible focus ring helps identify focus, but cannot make up for a resting control that is otherwise hard to identify. Freehand drawing does not need an artificial keyboard grid. Other pointer-heavy actions still need appropriate non-dragging alternatives as described in the engineering standard.
-- **Preserve visual design and shared primitives.** Use shared theme tokens and shared widgets from `storytold/craft-libs` instead of inventing one-off styling, contrast overrides, focus shims, or live-region scaffolding inside an application.
+- **Preserve visual design and shared primitives.** Use shared theme tokens and shared widgets from `steve12345585/snipe-libs` instead of inventing one-off styling, contrast overrides, focus shims, or live-region scaffolding inside an application.
 - **Be candid in pull requests.** Automated accessibility-tree checks never prove a change works with a real screen reader; describe only what was actually verified.
 
 ## Ownership
 
-Maintained by the `craft-app-team` maintainers in [`storytold`](https://github.com/storytold). Shared updates belong in [`storytold/craft-contrib`](https://github.com/storytold/craft-contrib); repository-specific facts follow below.
+Maintained by the `craft-app-team` maintainers in [`storytold`](https://github.com/steve12345585). Shared updates belong in [`steve12345585/craft-contrib`](https://github.com/steve12345585/craft-contrib); repository-specific facts follow below.
 
 ## This application
 <!-- craft-accessibility:end -->
 
-**ArtCraft Launcher** (`storytold/craft-launcher`) is the desktop and web launcher for installing, updating, and opening applications in the Craft App Suite.
+**SnipeHub** (`steve12345585/craft-launcher`) is the desktop and web launcher for installing, updating, and opening applications in the SnipeCreate family.
 
 - The launcher has no headless installation CLI. The general command-line workaround above applies only to apps that provide one.
 - **Published application builds:** macOS, Windows, Linux, FreeBSD, and Web (WebAssembly)
-- **Alternative download route:** Visit the Releases page of the application's own repository. Check [Storytold](https://github.com/storytold) for suite apps and the respective community repositories for other apps, such as [SolidCraft](https://github.com/tangency-labs/solidcraft/releases).
-- **Report an accessibility barrier:** [Open an issue in `storytold/craft-launcher`](https://github.com/storytold/craft-launcher/issues/new)
-- **Tracked accessibility issues:** [Open issues labelled `accessibility` in `storytold/craft-launcher`](https://github.com/storytold/craft-launcher/issues?q=is%3Aissue+state%3Aopen+label%3Aaccessibility)
-- **Pull requests awaiting assistive-technology verification:** [Pull requests labelled `needs screen reader test` in `storytold/craft-launcher`](https://github.com/storytold/craft-launcher/pulls?q=is%3Apr+state%3Aopen+label%3A%22needs+screen+reader+test%22)
+- **Alternative download route:** Visit the Releases page of the application's own repository. Check [Storytold](https://github.com/steve12345585) for suite apps and the respective community repositories for other apps, such as [SolidCraft](https://github.com/tangency-labs/solidcraft/releases).
+- **Report an accessibility barrier:** [Open an issue in `steve12345585/craft-launcher`](https://github.com/steve12345585/craft-launcher/issues/new)
+- **Tracked accessibility issues:** [Open issues labelled `accessibility` in `steve12345585/craft-launcher`](https://github.com/steve12345585/craft-launcher/issues?q=is%3Aissue+state%3Aopen+label%3Aaccessibility)
+- **Pull requests awaiting assistive-technology verification:** [Pull requests labelled `needs screen reader test` in `steve12345585/craft-launcher`](https://github.com/steve12345585/craft-launcher/pulls?q=is%3Apr+state%3Aopen+label%3A%22needs+screen+reader+test%22)
 - **Contributor and agent rules for this repository:** [`AGENTS.md`](AGENTS.md)

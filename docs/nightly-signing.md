@@ -27,12 +27,12 @@ Linux is provisioned with the Snipe Linux Release Signing Key, the same key that
 stable Linux releases, pinned by its primary fingerprint; its signing subkey makes the
 signatures. A test checks a real signed stable release file against the configured signer.
 Infra, who hold the key, handed over the public key and primary fingerprint, and the same
-key is the `GPGKey` in snipebrowser.com's artcraft-oci.flatpakrepo. The copy published with
+key is the `GPGKey` in snipebrowser.com's snipe-oci.flatpakrepo. The copy published with
 PhotoCraft releases is vouched for only by its own signature, so it is not the provenance.
 
 Windows is provisioned with PhotoCraft's Azure Trusted Signing (Microsoft ID Verified)
-identity, read on 2026-11-23 from the embedded signature of `photocraft.exe` in PhotoCraft
-v0.23.1's `photocraft-0.23.1-windows-x64-portable.zip` (archive SHA-256 `6317e764…60b1`,
+identity, read on 2026-11-23 from the embedded signature of `snipephoto.exe` in PhotoCraft
+v0.23.1's `snipephoto-0.23.1-windows-x64-portable.zip` (archive SHA-256 `6317e764…60b1`,
 executable SHA-256 `c118ea72…9165`), and confirmed by a Windows 11 reading of the same file:
 
 - Subject `CN=Learning Machines Inc, O=Learning Machines Inc, L=Atlanta, S=Georgia, C=US`.

@@ -7,7 +7,7 @@ use std::cell::Cell;
 
 const NOW: i64 = 1_795_190_400;
 fn app() -> &'static CraftApp {
-    CraftApp::by_id("photocraft").unwrap()
+    CraftApp::by_id("snipephoto").unwrap()
 }
 fn platform() -> Platform {
     Platform { os: Os::Linux, arch: Arch::X64 }
@@ -201,25 +201,25 @@ fn invalidate_forgets_a_sweeps_deferred_snapshot() {
 fn persisted_scheduling_keys_keep_each_apps_existing_identity() {
     assert_eq!(
         key(app(), Platform { os: Os::Linux, arch: Arch::X64 }),
-        "craft-nightly/v1:storytold/photocraft:photocraft:Linux:X64:PhotoCraftLinuxV1"
+        "craft-nightly/v1:steve12345585/snipephoto:snipephoto:Linux:X64:PhotoCraftLinuxV1"
     );
     assert_eq!(
         key(app(), Platform { os: Os::Windows, arch: Arch::X64 }),
-        "craft-nightly/v1:storytold/photocraft:photocraft:Windows:X64:PhotoCraftWindowsV1"
+        "craft-nightly/v1:steve12345585/snipephoto:snipephoto:Windows:X64:PhotoCraftWindowsV1"
     );
     assert_eq!(
         key(app(), Platform { os: Os::MacOs, arch: Arch::Arm64 }),
-        "craft-nightly/v1:storytold/photocraft:photocraft:MacOs:Arm64:PhotoCraftMacV1"
+        "craft-nightly/v1:steve12345585/snipephoto:snipephoto:MacOs:Arm64:PhotoCraftMacV1"
     );
-    let cad = CraftApp::by_id("cadcraft").unwrap();
-    assert_eq!(key(cad, Platform { os: Os::Linux, arch: Arch::X64 }), "craft-nightly/v1:storytold/cadcraft:cadcraft:Linux:X64:CADCraftLinuxV1");
-    assert_eq!(key(cad, Platform { os: Os::Windows, arch: Arch::X64 }), "craft-nightly/v1:storytold/cadcraft:cadcraft:Windows:X64:CADCraftWindowsV1");
-    let pdf = CraftApp::by_id("pdfcraft").unwrap();
-    assert_eq!(key(pdf, Platform { os: Os::Linux, arch: Arch::X64 }), "craft-nightly/v1:storytold/pdfcraft:pdfcraft:Linux:X64:PdfCraftLinuxV1");
-    let ca = CraftApp::by_id("craft-anything").unwrap();
+    let cad = CraftApp::by_id("snipecad").unwrap();
+    assert_eq!(key(cad, Platform { os: Os::Linux, arch: Arch::X64 }), "craft-nightly/v1:steve12345585/snipecad:snipecad:Linux:X64:CADCraftLinuxV1");
+    assert_eq!(key(cad, Platform { os: Os::Windows, arch: Arch::X64 }), "craft-nightly/v1:steve12345585/snipecad:snipecad:Windows:X64:CADCraftWindowsV1");
+    let pdf = CraftApp::by_id("snipepdf").unwrap();
+    assert_eq!(key(pdf, Platform { os: Os::Linux, arch: Arch::X64 }), "craft-nightly/v1:steve12345585/snipepdf:snipepdf:Linux:X64:PdfCraftLinuxV1");
+    let ca = CraftApp::by_id("snipe-anything").unwrap();
     assert_eq!(
         key(ca, Platform { os: Os::Linux, arch: Arch::X64 }),
-        "craft-nightly/v1:storytold/craft-anything:craft-anything:Linux:X64:CraftAnythingLinuxV1"
+        "craft-nightly/v1:steve12345585/snipe-anything:snipe-anything:Linux:X64:CraftAnythingLinuxV1"
     );
     // An app with no Nightly adapter keeps its one shared unsupported identity.
     let solid = CraftApp::by_id("solidcraft").unwrap();
@@ -234,12 +234,12 @@ pub(crate) fn candidate(tag: &str, linux: bool) -> (Value, String, Vec<u8>) {
     } else {
         ("macos", "aarch64", "portable_zip", "macos-aarch64-nightly.zip")
     };
-    let name = format!("photocraft-{version}-{suffix}");
+    let name = format!("snipephoto-{version}-{suffix}");
     let prefix = format!("https://github.com/{}/releases/download/{tag}/", app().repo);
-    let mut value = json!({"schema":"craft-nightly/v2","channel":"nightly","app":"photocraft","repository":app().repo,
+    let mut value = json!({"schema":"craft-nightly/v2","channel":"nightly","app":"snipephoto","repository":app().repo,
         "tag":tag,"source_commit":"abcdefabcdefabcdefabcdefabcdefabcdefabcd","published_at":NOW,
         "artifacts":[{"target":{"os":os,"arch":arch,"format":format},"asset":{"name":name,"url":format!("{prefix}{name}"),"size":123,"sha256":"a".repeat(64)},
-            "isolation":{"package_identity":"ai.storyteller.photocraft.nightly","profile_contract":"nightly","profile_version":1,"associations":"none"}}]});
+            "isolation":{"package_identity":"com.snipebrowser.snipephoto.nightly","profile_contract":"nightly","profile_version":1,"associations":"none"}}]});
     let signature_name = format!("{name}.asc");
     if linux {
         value["artifacts"][0]["signature"] =
@@ -922,7 +922,7 @@ fn catalog_uses_each_admitted_app_and_platform_row() {
             let name = format!("{}-{version}-{suffix}", app.id);
             let url = format!("{prefix}{name}");
             let sha = "a".repeat(64);
-            let mut artifact = json!({"target":{"os":os,"arch":arch,"format":format}, "asset":{"name":name,"url":url,"size":123,"sha256":sha},"isolation":{"package_identity":format!("ai.storyteller.{}.nightly",app.id),"profile_contract":"nightly","profile_version":1,"associations":"none"}});
+            let mut artifact = json!({"target":{"os":os,"arch":arch,"format":format}, "asset":{"name":name,"url":url,"size":123,"sha256":sha},"isolation":{"package_identity":format!("com.snipebrowser.{}.nightly",app.id),"profile_contract":"nightly","profile_version":1,"associations":"none"}});
             let mut assets = vec![(name.clone(), 123, url, Some(sha))];
             if os == "linux" {
                 let signature = format!("{name}.asc");
@@ -1006,7 +1006,7 @@ fn catalog_first_lookup_preserves_fallback_selection_and_the_request_allowance()
         &|| true,
     )
     .unwrap();
-    assert_eq!(answer.1, Origin::SnipeApi);
+    assert_eq!(answer.1, Origin::SnipeHubApi);
     let Outcome::Verified(verified) = answer.0 else { panic!("catalog candidate must verify") };
     assert_eq!(calls, [descriptor_url]);
     assert_eq!(used, DISCOVERY_PER_SWEEP);
@@ -1029,7 +1029,7 @@ fn catalog_first_lookup_preserves_fallback_selection_and_the_request_allowance()
         &|| true,
     )
     .unwrap();
-    assert!(matches!(answer, (Outcome::Verified(_), Origin::SnipeApi)));
+    assert!(matches!(answer, (Outcome::Verified(_), Origin::SnipeHubApi)));
     assert!(
         lookup_prefer_catalog(
             app(),
@@ -1130,7 +1130,7 @@ fn catalog_first_lookup_respects_backoff_and_falls_back_if_descriptor_is_unavail
         &|| true,
     )
     .unwrap();
-    assert!(matches!(answer,(Outcome::Indeterminate(e),Origin::SnipeApi) if e.retry_at==Some(NOW+600)));
+    assert!(matches!(answer,(Outcome::Indeterminate(e),Origin::SnipeHubApi) if e.retry_at==Some(NOW+600)));
     let mut calls = Vec::new();
     let answer = lookup_prefer_catalog(
         app(),
@@ -1192,7 +1192,7 @@ fn catalog_descriptor_failure_counts_as_attempt_when_fallback_is_unavailable() {
             &|| Duration::ZERO,
             &|| true,
         );
-        assert!(matches!(answer, Some((Outcome::Indeterminate(error), Origin::SnipeApi)) if error.why.contains("not found")));
+        assert!(matches!(answer, Some((Outcome::Indeterminate(error), Origin::SnipeHubApi)) if error.why.contains("not found")));
         assert_eq!((attempts, requests), (1, 1));
     }
 }
@@ -1273,7 +1273,7 @@ fn review_omission_matches_repository_identity_and_expires_from_publication() {
         ..Default::default()
     };
     assert_eq!(catalog_omission_time(&feed, app(), now), Some(NOW));
-    feed.nightly_absences.insert(app().id.into(), "another/photocraft".into());
+    feed.nightly_absences.insert(app().id.into(), "another/snipephoto".into());
     assert!(!catalog_not_listed(&feed, app(), now));
     let mut state = State::default();
     state.outcome("app", now, &Outcome::NotListed { published_at: NOW });
@@ -1377,7 +1377,7 @@ pub(crate) fn legacy_scheduling_fixture(now: i64) -> String {
     let until = now + 3600;
     format!(
         r#"{{"records":{{
-        "craft-nightly/v1:storytold/photocraft:photocraft:Linux:X64:PhotoCraftLinuxV1":{{
+        "craft-nightly/v1:steve12345585/snipephoto:snipephoto:Linux:X64:PhotoCraftLinuxV1":{{
             "attempted_at":{now},"verified_at":{now},"retry_at":{until},
             "tag":"v1.0.0-nightly.20261120.20.1.gabcdefabcdef","message":"Old GitHub Retry-After","complete":false
         }},
@@ -1504,7 +1504,7 @@ fn review_record_status_bounds_match_build_and_absence_freshness_without_promoti
 #[test]
 fn invalidate_rearms_activation_revalidation_without_bypassing_backoff() {
     let mut state = State::default();
-    let key = "photocraft/linux-x64".to_owned();
+    let key = "snipephoto/linux-x64".to_owned();
     let keys = vec![key.clone()];
     let installed = BTreeSet::new();
     let expiries = BTreeMap::new();

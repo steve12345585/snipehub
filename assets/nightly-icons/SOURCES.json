@@ -121,7 +121,7 @@
     "stencilcraft": {
       "output": "stencilcraft.png",
       "output_sha256": "095530b6a9d5349cddcb3ab252d3e0a936bbbd1f13ea2a4f2252e2aeda84fa46",
-      "repository": "storytold/stencilcraft",
+      "repository": "steve12345585/stencilcraft",
       "source_head": "95a92a9fa93915772929df2b056b0c6a5c5f9edd",
       "sources": [
         {
@@ -143,7 +143,7 @@
       ],
       "background_original": "#702387",
       "background_deep": "#2c0d36",
-      "transform": "Copied unmodified from storytold/stencilcraft assets/app-icon/stencilcraft-nightly.png (background field #702387 replaced with deep midnight plum #2c0d36 while keeping foreground paper #efe9dc and ink #0b0b0c unchanged; no badge, crescent or letter)."
+      "transform": "Copied unmodified from steve12345585/stencilcraft assets/app-icon/stencilcraft-nightly.png (background field #702387 replaced with deep midnight plum #2c0d36 while keeping foreground paper #efe9dc and ink #0b0b0c unchanged; no badge, crescent or letter)."
     },
     "snipe-anything": {
       "output": "snipe-anything.png",

@@ -1,7 +1,7 @@
-//! ArtCraft Launcher's installer helper: the only program of the launcher that runs elevated.
+//! SnipeHub's installer helper: the only program of the launcher that runs elevated.
 //!
 //! The launcher starts it behind one permission prompt for all-users Windows Installer work
-//! (`artcraft_launcher_native::install::elevated`). It is a separate program, not the launcher
+//! (`snipe_hub_native::install::elevated`). It is a separate program, not the launcher
 //! started again, so that what runs elevated loads no DLL from its own folder, which the person's
 //! programs can write (the launcher installs per user):
 //! - its own imports come only from System32 (`/DEPENDENTLOADFLAG:0x800`, `build.rs`), and it
@@ -35,7 +35,7 @@ fn main() -> ExitCode {
         }
         let log = run_log::install();
         let args: Vec<_> = std::env::args_os().skip(1).collect();
-        let done = artcraft_launcher_native::install::elevated::finish(&args, &package_facts::WindowsFacts, |dir| {
+        let done = snipe_hub_native::install::elevated::finish(&args, &package_facts::WindowsFacts, |dir| {
             if let Some(log) = &log {
                 log.attach(dir);
             }

@@ -101,6 +101,10 @@ pub trait Host {
     fn discord_url(&self) -> &'static str {
         snipe_hub_core::catalog::DISCORD_URL
     }
+    /// The Facebook URL to open.
+    fn facebook_url(&self) -> &'static str {
+        snipe_hub_core::catalog::FACEBOOK_URL
+    }
     /// Where the launcher runs from and keeps its files, for Settings › General. `None` where
     /// there is nothing to show (the web build). Asked while Settings draws, so it must be quick.
     fn runtime(&self) -> Option<crate::Runtime> {
@@ -411,6 +415,7 @@ pub struct LauncherUi {
     pub(crate) auto_update_attempted: std::collections::BTreeSet<(String, String)>,
     /// The URL or deep link to open when Discord is clicked.
     pub(crate) discord_url: &'static str,
+    pub(crate) facebook_url: &'static str,
     pub(crate) page: Page,
     /// What the last pass drew ([`Self::drawn`]).
     drawn: Drawn,
@@ -649,6 +654,7 @@ impl LauncherUi {
             hidden_in_tray: false,
             auto_update_attempted: std::collections::BTreeSet::new(),
             discord_url: snipe_hub_core::catalog::DISCORD_URL,
+            facebook_url: snipe_hub_core::catalog::FACEBOOK_URL,
             page: Page::Apps,
             drawn: Drawn::Nothing,
             #[cfg(not(target_arch = "wasm32"))]
@@ -1678,6 +1684,7 @@ impl LauncherUi {
             self.applied_motion = Some(self.reduce_motion);
         }
         self.discord_url = host.discord_url();
+        self.facebook_url = host.facebook_url();
         let tokens = Tokens::get(&ctx);
 
         self.popup_open_before = self.bell_open || egui::Popup::is_any_open(&ctx);

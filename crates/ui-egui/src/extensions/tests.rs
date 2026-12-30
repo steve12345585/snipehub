@@ -482,10 +482,10 @@ fn the_details_dialog_fits_a_small_window_and_keeps_its_footer_in_sight() {
 
 #[test]
 fn a_craft_app_has_one_tile_however_listings_spell_its_name_and_it_shows_them_all() {
-    let app = &artcraft_launcher_core::SUITE[0];
+    let app = &snipe_hub_core::SUITE[0];
     let works_with = |name: &str, host: String| {
         let mut listing = listing(name, &name.to_lowercase());
-        listing.compatibility = vec![artcraft_launcher_core::extensions::Compatibility { host }];
+        listing.compatibility = vec![snipe_hub_core::extensions::Compatibility { host }];
         listing
     };
     let (lower, upper) = (app.name.to_lowercase(), app.name.to_uppercase());
@@ -514,7 +514,7 @@ fn empty_and_filtered_search_match_by_name_publisher_and_host() {
     alpha.namespace.display_name = "North Studio".into();
     let mut beta = listing("Beta Tone", "beta");
     beta.namespace.display_name = "Prism Lab".into();
-    beta.compatibility = vec![artcraft_launcher_core::extensions::Compatibility { host: "PhotoCraft".into() }];
+    beta.compatibility = vec![snipe_hub_core::extensions::Compatibility { host: "PhotoCraft".into() }];
     let mut gamma = listing("Gamma Curve", "gamma");
     gamma.namespace.display_name = "South Works".into();
     let items = vec![alpha, beta, gamma];
@@ -532,7 +532,7 @@ fn empty_and_filtered_search_match_by_name_publisher_and_host() {
     assert_eq!(extensions.compute_visible(&items), [0]);
     extensions.filter = "PRISM".into();
     assert_eq!(extensions.compute_visible(&items), [1]);
-    extensions.filter = "photocraft".into();
+    extensions.filter = "snipephoto".into();
     assert_eq!(extensions.compute_visible(&items), [1]);
     extensions.filter = "nonexistent".into();
     assert!(extensions.compute_visible(&items).is_empty());

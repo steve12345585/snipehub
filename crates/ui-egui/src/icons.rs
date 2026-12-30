@@ -94,7 +94,7 @@ pub fn app_image(ctx: &egui::Context, id: &str, in_colour: bool) -> Option<egui:
     if let Some(texture) = ctx.data(|d| d.get_temp::<egui::TextureHandle>(key)) {
         return Some(egui::Image::new(&texture));
     }
-    let bytes = artcraft_launcher_core::catalog::app_icon_png(id)?;
+    let bytes = snipe_hub_core::catalog::app_icon_png(id)?;
     let picture = image::load_from_memory(bytes).ok()?.to_rgba8();
     let size = [picture.width() as usize, picture.height() as usize];
     let mut pixels = picture.into_raw();
@@ -215,7 +215,6 @@ fn nightly_app(id: &str) -> Option<ImageSource<'static>> {
         return Some(ImageSource::Bytes { uri: cached_uri("nightly-icons", id, revision).into(), bytes: png.into() });
     }
     Some(match id {
-<<<<<<< HEAD
         "snipephoto" => egui::include_image!("../../../assets/nightly-icons/snipephoto.png"),
         "snipevector" => egui::include_image!("../../../assets/nightly-icons/snipevector.png"),
         "snipefilm" => egui::include_image!("../../../assets/nightly-icons/snipefilm.png"),
@@ -253,24 +252,24 @@ mod tests {
     #[test]
     fn a_custom_icon_is_grey_while_its_app_is_not_installed() {
         let ctx = egui::Context::default();
-        let texture = |in_colour| match app_image(&ctx, "photocraft", in_colour).unwrap().source(&ctx) {
+        let texture = |in_colour| match app_image(&ctx, "snipephoto", in_colour).unwrap().source(&ctx) {
             egui::ImageSource::Texture(texture) => Some(texture.id),
             _ => None,
         };
         let bundled_grey = texture(false);
         let red = egui::ColorImage::filled([2, 2], egui::Color32::RED);
         assert!(in_greys(&red).pixels.iter().all(|p| p.r() == p.g() && p.g() == p.b() && p.a() == 255));
-        set_custom(&ctx, "photocraft", Some(red));
+        set_custom(&ctx, "snipephoto", Some(red));
         assert!(texture(true).is_some() && texture(false).is_some());
         assert!(texture(false) != texture(true) && texture(false) != bundled_grey, "the grey copy is of the custom icon");
-        set_custom(&ctx, "photocraft", None);
+        set_custom(&ctx, "snipephoto", None);
         assert_eq!(texture(false), bundled_grey, "Reset brings the bundled icon back, grey too");
     }
 
     #[test]
     fn nightly_icon_falls_back_to_bundled_or_app_icon_when_unactivated() {
-        assert_eq!(nightly_icon_revision("photocraft"), "bundled");
-        assert!(nightly_app("photocraft").is_some());
+        assert_eq!(nightly_icon_revision("snipephoto"), "bundled");
+        assert!(nightly_app("snipephoto").is_some());
         assert!(nightly_app("nonexistent-app-id").is_none());
 
         let Some(egui::ImageSource::Bytes { bytes: stable_bytes, .. }) = app("stencilcraft") else {
@@ -334,8 +333,8 @@ mod tests {
         let loaded = Arc::new(Mutex::new(Vec::new()));
         ctx.add_image_loader(Arc::new(SpyImageLoader { loaded: Arc::clone(&loaded) }));
 
-        let first = app_image(&ctx, "photocraft", false).expect("greyscale image");
-        let second = app_image(&ctx, "photocraft", false).expect("cached greyscale image");
+        let first = app_image(&ctx, "snipephoto", false).expect("greyscale image");
+        let second = app_image(&ctx, "snipephoto", false).expect("cached greyscale image");
         let id_of = |img: &egui::Image<'static>| match img.source(&ctx) {
             egui::ImageSource::Texture(t) => Some(t.id),
             _ => None,
@@ -344,8 +343,8 @@ mod tests {
         assert_eq!(id_of(&first), id_of(&second), "subsequent frames reuse the cached greyscale texture");
         assert!(loaded.lock().unwrap().is_empty(), "uninstalled non-hovered card must not trigger colour image loads: {:?}", loaded.lock().unwrap());
 
-        let colour_a = app_image(&ctx, "photocraft", true).expect("colour image");
-        let colour_b = app("photocraft").expect("colour source");
+        let colour_a = app_image(&ctx, "snipephoto", true).expect("colour image");
+        let colour_b = app("snipephoto").expect("colour source");
         let (egui::ImageSource::Bytes { uri: uri_a, .. }, egui::ImageSource::Bytes { uri: uri_b, .. }) = (colour_a.source(&ctx), colour_b) else {
             panic!("expected bytes image sources");
         };

@@ -22,7 +22,7 @@ fn chosen(id: &str) -> SuiteChoice {
 /// The launcher's two theme files resolve to its palettes exactly, in both modes and densities.
 #[test]
 fn own_theme_files_draw_the_launcher_palettes() {
-    for (source, palette) in [(ThemeSource::ArtCraft, Palette::ArtCraft), (ThemeSource::Legacy, Palette::Legacy)] {
+    for (source, palette) in [(ThemeSource::SnipeHub, Palette::SnipeHub), (ThemeSource::Legacy, Palette::Legacy)] {
         for compact in [false, true] {
             let look = resolve(&Wanted { compact, ..wanted(source) }, &SuiteChoice::default(), None, &builtin);
             assert_eq!(look.dark, Tokens::of(palette, true), "{palette:?} dark");
@@ -38,25 +38,25 @@ fn own_theme_files_draw_the_launcher_palettes() {
 fn the_suite_default_draws_the_launcher_as_before() {
     for suite in [SuiteChoice::default(), chosen(craft_theme::SUITE_DEFAULT), chosen(craft_theme::APP_DEFAULT)] {
         let look = resolve(&wanted(ThemeSource::Suite), &suite, None, &builtin);
-        assert_eq!((look.dark, look.light), (Tokens::of(Palette::ArtCraft, true), Tokens::of(Palette::ArtCraft, false)), "{suite:?}");
+        assert_eq!((look.dark, look.light), (Tokens::of(Palette::SnipeHub, true), Tokens::of(Palette::SnipeHub, false)), "{suite:?}");
     }
 }
 
-/// Another suite theme changes the launcher's colours; pinning ArtCraft in the launcher ignores it.
+/// Another suite theme changes the launcher's colours; pinning SnipeHub in the launcher ignores it.
 #[test]
 fn a_suite_theme_restyles_the_launcher_unless_pinned() {
     let graphite = chosen("craft.graphite");
     let followed = resolve(&wanted(ThemeSource::Suite), &graphite, None, &builtin);
-    assert_ne!(followed.dark, Tokens::of(Palette::ArtCraft, true));
-    assert_eq!(followed.palette, Palette::ArtCraft, "a suite theme fills unnamed colours from ArtCraft");
-    let pinned = resolve(&wanted(ThemeSource::ArtCraft), &graphite, None, &builtin);
-    assert_eq!(pinned.dark, Tokens::of(Palette::ArtCraft, true));
+    assert_ne!(followed.dark, Tokens::of(Palette::SnipeHub, true));
+    assert_eq!(followed.palette, Palette::SnipeHub, "a suite theme fills unnamed colours from SnipeHub");
+    let pinned = resolve(&wanted(ThemeSource::SnipeHub), &graphite, None, &builtin);
+    assert_eq!(pinned.dark, Tokens::of(Palette::SnipeHub, true));
 }
 
 /// Chosen in the suite, the Legacy theme brings all of its colours, those without a suite token too.
 #[test]
 fn the_legacy_theme_chosen_in_the_suite_brings_its_colours() {
-    let look = resolve(&wanted(ThemeSource::Suite), &chosen("artcraft-launcher.legacy"), None, &builtin);
+    let look = resolve(&wanted(ThemeSource::Suite), &chosen("snipe-hub.legacy"), None, &builtin);
     assert_eq!(look.palette, Palette::Legacy);
     assert_eq!(look.light, Tokens::of(Palette::Legacy, false));
 }
@@ -123,7 +123,7 @@ fn a_saved_draft_reaches_the_library_and_stays_shown() {
         let mut suite = SuiteTheme::memory(&wanted);
         suite.refresh(&wanted);
         let before = suite.look().dark;
-        let Some(own) = own_theme(Palette::ArtCraft) else { panic!("the ArtCraft theme does not parse") };
+        let Some(own) = own_theme(Palette::SnipeHub) else { panic!("the SnipeHub theme does not parse") };
         let copy = crate::theme_draft::copy_named(own, "Moss").unwrap_or_else(|| panic!("no id for the copy"));
         let draft = crate::theme_draft::set_seed(&copy, craft_theme::edit::Seed::Accent, craft_theme::Rgba([0x2a, 0x9d, 0x4b, 0xff]));
         suite.set_draft(Some(draft.unwrap_or_else(|error| panic!("{error}"))));
@@ -170,7 +170,7 @@ fn own_themes_rename_and_delete_unless_the_suite_shows_them() {
         let wanted = wanted(ThemeSource::Suite);
         let mut suite = SuiteTheme::memory(&wanted);
         suite.refresh(&wanted);
-        let Some(own) = own_theme(Palette::ArtCraft) else { panic!("the ArtCraft theme does not parse") };
+        let Some(own) = own_theme(Palette::SnipeHub) else { panic!("the SnipeHub theme does not parse") };
         let copy = crate::theme_draft::copy_named(own, "Moss").unwrap_or_else(|| panic!("no id for the copy"));
         suite.set_draft(Some(copy.clone()));
         suite.refresh(&wanted);
@@ -207,7 +207,7 @@ fn own_themes_rename_and_delete_unless_the_suite_shows_them() {
 fn with_moss(wanted: &Wanted) -> (SuiteTheme, ThemeDef) {
     let mut suite = SuiteTheme::memory(wanted);
     suite.refresh(wanted);
-    let Some(own) = own_theme(Palette::ArtCraft) else { panic!("the ArtCraft theme does not parse") };
+    let Some(own) = own_theme(Palette::SnipeHub) else { panic!("the SnipeHub theme does not parse") };
     let mut moss = crate::theme_draft::copy_named(own, "Moss").unwrap_or_else(|| panic!("no id for the copy"));
     suite.set_draft(Some(moss.clone()));
     assert_eq!(suite.save(Scope::Launcher), Ok(()));
@@ -312,7 +312,7 @@ fn a_save_after_an_import_never_replaces_another_apps_change() {
     let wanted = wanted(ThemeSource::Suite);
     let mut suite = SuiteTheme::memory(&wanted);
     suite.refresh(&wanted);
-    let Some(own) = own_theme(Palette::ArtCraft) else { panic!("the ArtCraft theme does not parse") };
+    let Some(own) = own_theme(Palette::SnipeHub) else { panic!("the SnipeHub theme does not parse") };
     let copy = crate::theme_draft::copy_named(own, "Moss").unwrap_or_else(|| panic!("no id for the copy"));
     suite.set_draft(Some(copy.clone()));
     assert_eq!(suite.save(Scope::Launcher), Ok(()));
@@ -338,7 +338,7 @@ fn use_in_all_apps_reports_a_choice_the_suite_did_not_take() {
     let wanted = wanted(ThemeSource::Suite);
     let mut suite = SuiteTheme::memory(&wanted);
     suite.refresh(&wanted);
-    let Some(own) = own_theme(Palette::ArtCraft) else { panic!("the ArtCraft theme does not parse") };
+    let Some(own) = own_theme(Palette::SnipeHub) else { panic!("the SnipeHub theme does not parse") };
     let copy = crate::theme_draft::copy_named(own, "Moss").unwrap_or_else(|| panic!("no id for the copy"));
     suite.set_draft(Some(copy));
     assert_eq!(suite.save(Scope::AllApps), Ok(()));
@@ -440,7 +440,7 @@ fn surfaces_pinned_far_apart_keep_their_colours() {
         (color.surface.background, color.surface.control, color.surface.raised) = (grey, grey, grey);
         let black = craft_theme::Rgba([0x00, 0x00, 0x00, 0xff]);
         (color.text.normal, color.text.muted) = (black, black);
-        let t = crate::theme_map::tokens(&color, mode == Mode::Dark, None, Palette::ArtCraft, shape, Default::default());
+        let t = crate::theme_map::tokens(&color, mode == Mode::Dark, None, Palette::SnipeHub, shape, Default::default());
         let grey = egui::Color32::from_gray(0x95);
         let drawn = [t.surface, t.sunken, t.bg, t.control, t.popover];
         assert_eq!(drawn, [egui::Color32::BLACK, egui::Color32::WHITE, grey, grey, grey], "{mode:?}");
@@ -491,7 +491,7 @@ fn a_picked_text_colour_reads_in_both_modes() {
 #[test]
 fn a_low_contrast_pick_reads_on_controls_and_under_small_labels() {
     use crate::theme_draft::{Part, set_part};
-    let theme = own_theme(Palette::ArtCraft).expect("the Modern theme");
+    let theme = own_theme(Palette::SnipeHub).expect("the Modern theme");
     let wanted = Wanted { source: ThemeSource::Mine, own: None, compact: false, text_percent: 100 };
     for grey in [0x60, 0x70, 0x82, 0x85] {
         let pick = craft_theme::Rgba::rgb(grey, grey, grey);
@@ -519,7 +519,7 @@ fn a_low_contrast_pick_reads_on_controls_and_under_small_labels() {
 fn text_reads_on_the_page_and_on_buttons_picked_far_from_it() {
     use crate::theme_draft::{Part, set_part};
     use crate::widgets::{Kind, button_look};
-    let theme = own_theme(Palette::ArtCraft).expect("the Modern theme");
+    let theme = own_theme(Palette::SnipeHub).expect("the Modern theme");
     let (white, grey) = (craft_theme::Rgba::rgb(255, 255, 255), craft_theme::Rgba::rgb(0x82, 0x82, 0x82));
     let picks = [(Part::Buttons, white), (Part::Header, white), (Part::Text, grey), (Part::Muted, grey)];
     let draft = picks.into_iter().try_fold(theme.clone(), |theme, (part, pick)| set_part(&theme, part, pick)).expect("a valid theme");
@@ -574,7 +574,7 @@ fn the_launchers_palettes_keep_their_text_on_controls() {
 fn an_exact_pick_does_not_keep_the_other_text_colour_of_the_same_value() {
     use crate::theme_draft::{Part, set_exact, set_part};
     use crate::widgets::{Kind, button_look};
-    let theme = own_theme(Palette::ArtCraft).expect("the Modern theme");
+    let theme = own_theme(Palette::SnipeHub).expect("the Modern theme");
     let white_buttons = set_part(theme, Part::Buttons, craft_theme::Rgba::rgb(255, 255, 255)).expect("valid");
     let exact = set_exact(&white_buttons, true).expect("valid");
     let [before, _] = drafted(&exact);

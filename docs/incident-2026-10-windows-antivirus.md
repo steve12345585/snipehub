@@ -2,7 +2,7 @@
 
 Status (2026-12-03): the Update all route is reverted (#1077) and released in v0.11.1. No install,
 update or downgrade on this branch starts PowerShell (#1082 and the signed helper), and the pinned
-craft-update no longer does either (craft-libs#465). One later, unrelated check still starts a
+craft-update no longer does either (snipe-libs#465). One later, unrelated check still starts a
 hidden, non-elevated PowerShell: Nightly build signature checks. No test has confirmed that the
 revert stops the detection. See [Still open](#still-open).
 
@@ -90,14 +90,14 @@ the route.
   reads Windows Installer's own registration keys for this account and the machine instead, so no
   update through the launcher's own install code starts PowerShell.
 - All-users downgrades: replaced by a signed helper (`install/elevated.rs`): the launcher starts
-  `artcraft-launcher-helper.exe`, installed beside it, elevated, so the one prompt names ArtCraft
+  `snipe-hub-helper.exe`, installed beside it, elevated, so the one prompt names SnipeHub
   Launcher. The helper is a small separate program that imports no graphics code and limits every
   DLL load to System32 before it does anything else, so a DLL planted in the launcher's per-user
   folder is never loaded elevated. The job travels on the helper's command line, not in a file. The
   helper checks each package's SHA-256 and Authenticode
   publisher and requires a successful cached revocation check before any installed copy is
   removed. Unknown status refuses with an explanation; a usable cached result still works offline.
-  It copies the packages into a new folder under `Program Files\ArtCraft`, where ordinary accounts can
+  It copies the packages into a new folder under `Program Files\SnipeHub`, where ordinary accounts can
   read but not add, change or delete files, installs only into a folder the app is already
   registered in for all users, and runs `msiexec` directly. No PowerShell, script or encoded
   command remains in the downgrade path. Not yet released, and not yet run against behavioural
@@ -122,7 +122,7 @@ the route.
   with two or more outdated all-users apps on an affected build, then on a build with #1077. The
   test only counts if the affected build reproduces the flag.
   #1077 installs one app at a time, so also run it on a build with the helper batch and check that
-  one prompt, naming ArtCraft Launcher, covers every app and that nothing is flagged.
+  one prompt, naming SnipeHub, covers every app and that nothing is flagged.
 - **Affected users:** the revert does not repair installs the antivirus has already damaged. The
   "isn't where it was installed" errors are tracked in #993.
 

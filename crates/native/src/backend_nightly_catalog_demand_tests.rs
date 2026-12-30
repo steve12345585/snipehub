@@ -6,7 +6,7 @@ use std::sync::atomic::AtomicUsize;
 
 type Requests = Arc<Mutex<Vec<String>>>;
 fn app() -> &'static CraftApp {
-    CraftApp::by_id("photocraft").unwrap()
+    CraftApp::by_id("snipephoto").unwrap()
 }
 fn setup() -> (tempfile::TempDir, NativeBackend, Requests) {
     let temp = tempfile::tempdir().unwrap();
@@ -57,7 +57,7 @@ fn cold_warm_manual_scheduled_and_failed_catalog_refresh_never_contact_github() 
     backend.shared.events.lock().unwrap().clear();
     backend.replay_cache();
     assert!(requests.lock().unwrap().is_empty(), "warm cache is rendered before any network work");
-    assert!(!backend.shared.events.lock().unwrap().iter().any(|event| matches!(event, Event::Latest { from: Origin::SnipeApi, .. })));
+    assert!(!backend.shared.events.lock().unwrap().iter().any(|event| matches!(event, Event::Latest { from: Origin::SnipeHubApi, .. })));
     *backend.shared.nightly_state.lock().unwrap() = nightly_lookup::State::load(&backend.paths);
     *backend.shared.feed_throttle.lock().unwrap() = FeedThrottle::new();
     backend.check(false);
@@ -111,7 +111,7 @@ fn selection(backend: &NativeBackend, run: u64) -> (String, Vec<u8>, Release) {
         backend.platform.unwrap(),
         generation,
         Outcome::Listed(Box::new(listing)),
-        Origin::SnipeApi,
+        Origin::SnipeHubApi,
         &backend.shared,
         &backend.paths,
     );
@@ -201,7 +201,7 @@ fn update_verifies_only_the_selected_build_and_failed_verification_keeps_the_own
         let (_temp, mut backend, requests) = setup();
         let file = backend.paths.cache.join("synthetic.tar.gz");
         std::fs::create_dir_all(&backend.paths.cache).unwrap();
-        crate::nightly_unix::tests::archive(&file, &[("photocraft", &crate::nightly_unix::tests::program(), 0o755)]);
+        crate::nightly_unix::tests::archive(&file, &[("snipephoto", &crate::nightly_unix::tests::program(), 0o755)]);
         let mut package = crate::nightly_unix::tests::package(&file, &backend.paths, None);
         package.version = "1.0.0-nightly.20261120.10.1.gabcdefabcdef";
         let record = crate::nightly_unix::install(package, &mut |record| {
@@ -300,8 +300,8 @@ fn explicit_fresh_catalog_absence_removes_an_offer_but_unknown_and_stale_do_not_
     let mut feed = Feed::parse_catalog_toml(
         r#"generated_at = "2026-11-20T00:00:00Z"
 [[apps]]
-id = "photocraft"
-repo = "storytold/photocraft"
+id = "snipephoto"
+repo = "steve12345585/snipephoto"
 [apps.releases]
 "#,
     )
@@ -388,7 +388,7 @@ fn multi_format_selection(backend: &NativeBackend) -> (String, Vec<u8>) {
         backend.platform.unwrap(),
         0,
         Outcome::Listed(Box::new(nightly_lookup::Listing { release, reconciled_at: crate::now() })),
-        Origin::SnipeApi,
+        Origin::SnipeHubApi,
         &backend.shared,
         &backend.paths,
     );
@@ -574,7 +574,7 @@ fn review_catalog_publication_updates_ready_reports_and_preserves_an_unchanged_p
         backend.platform.unwrap(),
         0,
         Outcome::NotListed { published_at: crate::now() },
-        Origin::SnipeApi,
+        Origin::SnipeHubApi,
         &backend.shared,
         &backend.paths,
     );
@@ -584,7 +584,7 @@ fn review_catalog_publication_updates_ready_reports_and_preserves_an_unchanged_p
 
 #[cfg(any(target_os = "linux", target_os = "macos", target_os = "windows"))] // A Nightly install plan is staged only there.
 #[test]
-fn review_descriptor_deadline_does_not_block_artcraft_refresh_or_get_cleared_by_it() {
+fn review_descriptor_deadline_does_not_block_snipe_refresh_or_get_cleared_by_it() {
     let (_temp, mut backend, requests) = setup();
     let (_, _, release) = selection(&backend, 20);
     backend.http = Some(Http::new().unwrap().with_test_transport(requests.clone(), |_, _| {
@@ -597,7 +597,7 @@ fn review_descriptor_deadline_does_not_block_artcraft_refresh_or_get_cleared_by_
     assert!(backend.shared.events.lock().unwrap().iter().any(|event| matches!(event,
         Event::NightlyStatus { app: id, status } if id == app().id && status.retry_at.is_none() && status.verification_retry_at == Some(deadline))));
     // The catalog refresh can still run and successfully re-list this exact candidate.
-    let other = CraftApp::by_id("filmcraft").unwrap();
+    let other = CraftApp::by_id("snipefilm").unwrap();
     let mut catalog = test_catalog(20).0;
     let mut other_entry = catalog.apps[app().id].clone();
     other_entry.repo = Some(other.repo.into());
@@ -714,7 +714,7 @@ fn review_legacy_github_hold_allows_manual_and_scheduled_catalog_after_load_or_r
 }
 
 #[test]
-fn review_legacy_migration_preserves_the_independent_persisted_artcraft_throttle() {
+fn review_legacy_migration_preserves_the_independent_persisted_snipe_throttle() {
     let (_temp, mut backend, requests) = setup();
     *backend.shared.feed_throttle.lock().unwrap() = FeedThrottle::load(&backend.paths.feed_throttle(), crate::now());
     backend.http = Some(Http::new().unwrap().without_token().with_test_transport(requests.clone(), |url, _| {
@@ -786,7 +786,7 @@ fn review_integration_activation_replay_keeps_a_conflicting_cached_listing_visib
             platform,
             0,
             Outcome::NotListed { published_at: now - 60 },
-            Origin::SnipeApi,
+            Origin::SnipeHubApi,
             &backend.shared,
             &backend.paths,
         );
@@ -833,7 +833,7 @@ fn review_integration_activation_replay_keeps_a_conflicting_cached_listing_visib
         assert_eq!(backend.shared.nightly_state.lock().unwrap().record(&key).verified_at, Some(now - 60));
         if has_listing {
             let listing = backend.shared.nightly_listings.lock().unwrap()[app().id].clone();
-            finish_nightly_result(app(), platform, 0, Outcome::Listed(Box::new(listing)), Origin::SnipeApi, &backend.shared, &backend.paths);
+            finish_nightly_result(app(), platform, 0, Outcome::Listed(Box::new(listing)), Origin::SnipeHubApi, &backend.shared, &backend.paths);
             backend.replay_nightly_status(crate::now);
             let reconciled = backend.poll();
             assert!(reconciled.iter().any(|event| matches!(event, Event::Installable { app: id, installable: true } if id == app().id)));
@@ -906,7 +906,7 @@ fn review_followup_install_rechecks_the_selection_after_its_download_turn() {
         *hook.borrow_mut() = Some(Box::new(move || {
             let listing = nightly_lookup::catalog_listing(&test_catalog(30).0, app(), None).unwrap();
             let generation = shared.nightly_state.lock().unwrap().generation;
-            finish_nightly_result(app(), platform, generation, Outcome::Listed(Box::new(listing)), Origin::SnipeApi, &shared, &paths);
+            finish_nightly_result(app(), platform, generation, Outcome::Listed(Box::new(listing)), Origin::SnipeHubApi, &shared, &paths);
         }));
     });
     assert!(backend.start_job(app().id, Work::Install(None)));
@@ -1182,7 +1182,7 @@ fn review_followup_install_offer_must_be_the_build_the_card_showed() {
                     backend.platform.unwrap(),
                     generation,
                     Outcome::Listed(Box::new(listing)),
-                    Origin::SnipeApi,
+                    Origin::SnipeHubApi,
                     &backend.shared,
                     &backend.paths,
                 );

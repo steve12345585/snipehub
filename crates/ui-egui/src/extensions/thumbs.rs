@@ -26,8 +26,8 @@ use std::collections::{HashMap, HashSet};
 use std::sync::Arc;
 use std::sync::mpsc::TryRecvError;
 
-use artcraft_launcher_core::extensions::{Listing, ThumbnailReply, picture_size, thumbnail_ok};
-use artcraft_launcher_core::protocol::Backend;
+use snipe_hub_core::extensions::{Listing, ThumbnailReply, picture_size, thumbnail_ok};
+use snipe_hub_core::protocol::Backend;
 use egui::Ui;
 
 use super::decode::{Decoded, Decoder, bytes_at};

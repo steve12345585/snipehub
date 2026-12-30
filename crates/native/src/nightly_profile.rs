@@ -47,17 +47,17 @@ impl std::fmt::Debug for Adapter {
 #[allow(non_upper_case_globals)]
 impl Adapter {
     pub(crate) const PhotoCraftWindowsV1: Self =
-        Self { app: "photocraft", name: "PhotoCraft", repository: "storytold/photocraft", platform: Platform { os: Os::Windows, arch: Arch::X64 } };
+        Self { app: "snipephoto", name: "PhotoCraft", repository: "steve12345585/snipephoto", platform: Platform { os: Os::Windows, arch: Arch::X64 } };
     pub(crate) const PhotoCraftLinuxV1: Self =
-        Self { app: "photocraft", name: "PhotoCraft", repository: "storytold/photocraft", platform: Platform { os: Os::Linux, arch: Arch::X64 } };
+        Self { app: "snipephoto", name: "PhotoCraft", repository: "steve12345585/snipephoto", platform: Platform { os: Os::Linux, arch: Arch::X64 } };
     pub(crate) const PhotoCraftMacV1: Self =
-        Self { app: "photocraft", name: "PhotoCraft", repository: "storytold/photocraft", platform: Platform { os: Os::MacOs, arch: Arch::Arm64 } };
+        Self { app: "snipephoto", name: "PhotoCraft", repository: "steve12345585/snipephoto", platform: Platform { os: Os::MacOs, arch: Arch::Arm64 } };
     #[cfg(target_os = "linux")]
     pub(crate) const BoxCraftLinuxV1: Self =
-        Self { app: "boxcraft", name: "BoxCraft", repository: "storytold/boxcraft", platform: Platform { os: Os::Linux, arch: Arch::X64 } };
+        Self { app: "boxcraft", name: "BoxCraft", repository: "steve12345585/boxcraft", platform: Platform { os: Os::Linux, arch: Arch::X64 } };
     #[cfg(unix)]
     pub(crate) const BoxCraftMacV1: Self =
-        Self { app: "boxcraft", name: "BoxCraft", repository: "storytold/boxcraft", platform: Platform { os: Os::MacOs, arch: Arch::Arm64 } };
+        Self { app: "boxcraft", name: "BoxCraft", repository: "steve12345585/boxcraft", platform: Platform { os: Os::MacOs, arch: Arch::Arm64 } };
 }
 
 /// Map a Linux nightly descriptor format string to its [`PackageKind`].
@@ -73,7 +73,7 @@ pub(crate) fn linux_format_kind(format: &str) -> Option<PackageKind> {
     }
 }
 
-/// Match craft-common-actions/scripts/nightly_feed.py: the version already contains
+/// Match snipe-common-actions/scripts/nightly_feed.py: the version already contains
 /// the nightly label for extra Linux packages; only the original tarball has -nightly.
 pub(crate) fn linux_format_suffix(kind: PackageKind) -> Option<&'static str> {
     match kind {
@@ -385,7 +385,7 @@ impl Adapter {
     /// PhotoCraft starts its Linux GUI directly, with no launcher script.
     #[cfg(any(unix, test))]
     pub(crate) fn binary(self) -> Option<PathBuf> {
-        (self.platform.os == Os::Linux && self.app != "photocraft").then(|| PathBuf::from(format!("{}-bin", self.app)))
+        (self.platform.os == Os::Linux && self.app != "snipephoto").then(|| PathBuf::from(format!("{}-bin", self.app)))
     }
 
     /// The Nightly badge the payload must carry, when the platform declares one.
@@ -406,20 +406,20 @@ impl Adapter {
 
     /// The Nightly display name (`PhotoCraft`, `CraftAnything`, `PdfCraft`), derived from the
     /// signed catalog's `name` without spaces so bundle names, plist keys and scheduling keys
-    /// match `craft-common-actions`.
+    /// match `snipe-common-actions`.
     pub(crate) fn display(self) -> String {
         self.name.replace(' ', "")
     }
 
-    /// The Nightly reverse-DNS package identifier (`ai.storyteller.<app>.nightly`).
+    /// The Nightly reverse-DNS package identifier (`com.snipebrowser.<app>.nightly`).
     pub(crate) fn package_id(self) -> String {
         craft_nightly::nightly_package_id(self.app)
     }
 
     /// The Nightly Flatpak application ID. D-Bus / Flatpak forbids hyphens in non-final
-    /// segments (so `ai.storyteller.craft-anything.nightly` becomes
-    /// `ai.storyteller.craft_anything.nightly`), matching
-    /// `craft-common-actions/scripts/nightly_app.py::flatpak_id`.
+    /// segments (so `com.snipebrowser.snipe-anything.nightly` becomes
+    /// `com.snipebrowser.snipe_anything.nightly`), matching
+    /// `snipe-common-actions/scripts/nightly_app.py::flatpak_id`.
     #[cfg(any(target_os = "linux", test))]
     pub(crate) fn flatpak_id(self) -> String {
         craft_nightly::nightly_flatpak_id(self.app)
@@ -619,18 +619,18 @@ mod tests {
         assert_eq!(new_installs_available(Platform { os: Os::Linux, arch: Arch::X64 }), cfg!(target_os = "linux"));
         assert_eq!(
             new_installs_available(Platform { os: Os::MacOs, arch: Arch::Arm64 }),
-            cfg!(target_os = "macos") && mac_team("photocraft").is_ok()
+            cfg!(target_os = "macos") && mac_team("snipephoto").is_ok()
         );
         // Without an admitted adapter (no Arm64 Windows or Linux Nightly yet) nothing is offered,
         // whatever trust the OS has.
         for platform in [Platform { os: Os::Windows, arch: Arch::Arm64 }, Platform { os: Os::Linux, arch: Arch::Arm64 }] {
-            assert!(admit_new(CraftApp::by_id("photocraft").unwrap(), platform).is_err(), "{platform:?}");
+            assert!(admit_new(CraftApp::by_id("snipephoto").unwrap(), platform).is_err(), "{platform:?}");
             assert!(!new_installs_available(platform), "{platform:?}");
         }
     }
 
     fn fixture() -> (&'static CraftApp, Release, Artifact, Platform) {
-        let app = CraftApp::by_id("photocraft").unwrap();
+        let app = CraftApp::by_id("snipephoto").unwrap();
         let release = Release {
             tag: "v1.0.0-nightly.20261120.123456.1.gabcdefabcdef".into(),
             version: snipe_hub_core::version::parse("v1.0.0-nightly.20261120.123456.1.gabcdefabcdef"),
@@ -641,13 +641,13 @@ mod tests {
             signature: None,
             target: Target { os: "windows".into(), arch: "x86_64".into(), format: "portable_zip".into() },
             asset: Download {
-                name: format!("photocraft-{}-windows-x86_64-nightly.zip", release.version.as_ref().unwrap()),
+                name: format!("snipephoto-{}-windows-x86_64-nightly.zip", release.version.as_ref().unwrap()),
                 url: "unused: caller verifies the published asset before table lookup".into(),
                 size: 1,
                 sha256: "a".repeat(64),
             },
             isolation: Isolation {
-                package_identity: "ai.storyteller.photocraft.nightly".into(),
+                package_identity: "com.snipebrowser.snipephoto.nightly".into(),
                 profile_contract: "nightly".into(),
                 profile_version: 1,
                 associations: "none".into(),
@@ -671,7 +671,7 @@ mod tests {
         other.target.format = "msi".into();
         changes.push(other);
         let mut other = good.clone();
-        other.isolation.package_identity = "ai.storyteller.photocraft".into();
+        other.isolation.package_identity = "com.snipebrowser.snipephoto".into();
         changes.push(other);
         let mut other = good.clone();
         other.isolation.profile_contract = "--new-instance".into();
@@ -683,12 +683,12 @@ mod tests {
         other.isolation.associations = "stable".into();
         changes.push(other);
         let mut other = good.clone();
-        other.asset.name = "photocraft-windows-x86_64.zip".into();
+        other.asset.name = "snipephoto-windows-x86_64.zip".into();
         changes.push(other);
         for artifact in changes {
             assert!(adapter(app, &release, &artifact, platform).is_err());
         }
-        assert!(adapter(CraftApp::by_id("filmcraft").unwrap(), &release, &good, platform).is_err());
+        assert!(adapter(CraftApp::by_id("snipefilm").unwrap(), &release, &good, platform).is_err());
         assert!(adapter(app, &release, &good, Platform { os: Os::Linux, arch: Arch::X64 }).is_err());
     }
 
@@ -715,7 +715,7 @@ mod tests {
             ),
         ] {
             artifact.target = Target { os: os.into(), arch: arch.into(), format: format.into() };
-            artifact.asset.name = format!("photocraft-{}-{suffix}", release.version.as_ref().unwrap());
+            artifact.asset.name = format!("snipephoto-{}-{suffix}", release.version.as_ref().unwrap());
             assert_eq!(adapter(app, &release, &artifact, platform), Ok(expected));
             let community = CraftApp { kind: snipe_hub_core::catalog::AppKind::Community, ..*app };
             assert!(adapter(&community, &release, &artifact, platform).is_err());
@@ -726,7 +726,7 @@ mod tests {
             };
             assert!(expected.bind_release(&release, &asset).is_ok());
             let mut changed = asset.clone();
-            changed.name = "photocraft-stable.tar.gz".into();
+            changed.name = "snipephoto-stable.tar.gz".into();
             assert!(expected.bind_release(&release, &changed).is_err());
             artifact.target.format = "dmg".into();
             assert!(adapter(app, &release, &artifact, platform).is_err());
@@ -735,13 +735,13 @@ mod tests {
 
     #[test]
     fn mac_admission_needs_the_nightly_pin_and_the_stable_signing_team() {
-        let stable = CraftApp::by_id("photocraft").unwrap().mac_team;
+        let stable = CraftApp::by_id("snipephoto").unwrap().mac_team;
         assert!(stable.is_some());
         assert!(pinned_mac_team(None, stable).is_err(), "catalog signing metadata alone does not configure the Nightly");
         assert!(pinned_mac_team(Some("OTHERTEAM1"), stable).is_err(), "a pin that drifts from stable's team is refused");
         assert!(pinned_mac_team(stable, None).is_err());
         assert_eq!(pinned_mac_team(stable, stable), Ok(stable.unwrap()));
-        assert_eq!(mac_team("photocraft"), Ok(stable.unwrap()), "the shipped pin is the stable PhotoCraft team");
+        assert_eq!(mac_team("snipephoto"), Ok(stable.unwrap()), "the shipped pin is the stable PhotoCraft team");
     }
 
     #[test]
@@ -755,7 +755,7 @@ mod tests {
         assert_eq!(NIGHTLY_V1_CONTRACT, "nightly-v1");
         assert_eq!(
             &args[..5],
-            &[LAUNCH_PROFILE_FLAG, NIGHTLY_V1_CONTRACT, PROFILE_ROOT_FLAG, paths.data.join("profiles").join("photocraft").to_str().unwrap(), "--"]
+            &[LAUNCH_PROFILE_FLAG, NIGHTLY_V1_CONTRACT, PROFILE_ROOT_FLAG, paths.data.join("profiles").join("snipephoto").to_str().unwrap(), "--"]
         );
         assert_eq!(&args[5..], files);
         assert!(!root.path().join("data").exists(), "building an argv performs no filesystem access");
@@ -847,13 +847,13 @@ mod tests {
     #[test]
     fn nightly_zip_accepts_the_optional_matching_cli_as_a_root_file() {
         let adapter = Adapter::PhotoCraftWindowsV1;
-        let gui = PathBuf::from("photocraft.exe");
+        let gui = PathBuf::from("snipephoto.exe");
         let good = vec![gui.clone(), "LICENSE-MIT".into(), "SECURITY.md".into(), "OFL-Noto.txt".into()];
         assert!(adapter.validate_layout(&good, &good).is_ok());
         let mut with_cli = good.clone();
-        with_cli.push("photocraft-cli.exe".into());
+        with_cli.push("snipephoto-cli.exe".into());
         assert!(adapter.validate_layout(&with_cli, &with_cli).is_ok());
-        for unwanted in ["portable.txt", "photocraft-cli.exe", "helper.dll", "data/preferences.json", "nested"] {
+        for unwanted in ["portable.txt", "snipephoto-cli.exe", "helper.dll", "data/preferences.json", "nested"] {
             let mut entries = good.clone();
             entries.push(unwanted.into());
             assert!(adapter.validate_layout(&good, &entries).is_err(), "{unwanted}");
@@ -861,35 +861,35 @@ mod tests {
         assert!(adapter.validate_layout(&[], &good).is_err());
     }
 
-    /// Snapshot of `storytold/craft-common-actions` `nightly-apps.json` at commit `da5ab27`, byte
+    /// Snapshot of `steve12345585/snipe-common-actions` `nightly-apps.json` at commit `da5ab27`, byte
     /// for byte. Used only to cross-check dynamic catalog derivation in tests; nothing at runtime
     /// reads it.
     const REGISTRY: &str = include_str!("../tests/fixtures/nightly-apps.json");
 
-    // Identity fields from the signed getartcraft.com/launcher-catalog.toml downloaded on
+    // Identity fields from the signed snipebrowser.com/launcher-catalog.toml downloaded on
     // 2026-12-23 (SHA-256 4d6628060465c85a2a509456fde7c55e6893974ce2a314651bb7e2eaf18fe19f),
     // limited to the official apps in the registry snapshot's scope. SUITE is generated from
     // the website at build time, and the runtime catalog can also change after the build.
     const REGISTRY_CATALOG: [(&str, &str, &str); 19] = [
-        ("anicraft", "AniCraft", "storytold/anicraft"),
-        ("cadcraft", "CADCraft", "storytold/cadcraft"),
-        ("craft-anything", "Craft Anything", "storytold/craft-anything"),
-        ("deckcraft", "DeckCraft", "storytold/deckcraft"),
-        ("designcraft", "DesignCraft", "storytold/designcraft"),
-        ("effectcraft", "EffectCraft", "storytold/effectcraft"),
-        ("figcraft", "FigCraft", "storytold/figcraft"),
-        ("filmcraft", "FilmCraft", "storytold/filmcraft"),
-        ("gridcraft", "GridCraft", "storytold/gridcraft"),
-        ("lightcraft", "LightCraft", "storytold/lightcraft"),
-        ("loopcraft", "LoopCraft", "storytold/loopcraft"),
-        ("materialcraft", "MaterialCraft", "storytold/materialcraft"),
-        ("pdfcraft", "PdfCraft", "storytold/pdfcraft"),
-        ("photocraft", "PhotoCraft", "storytold/photocraft"),
-        ("soundcraft", "SoundCraft", "storytold/soundcraft"),
-        ("stencilcraft", "StencilCraft", "storytold/stencilcraft"),
-        ("texturecraft", "TextureCraft", "storytold/texturecraft"),
-        ("vectorcraft", "VectorCraft", "storytold/vectorcraft"),
-        ("wordcraft", "WordCraft", "storytold/wordcraft"),
+        ("snipemotion", "AniCraft", "steve12345585/snipemotion"),
+        ("snipecad", "CADCraft", "steve12345585/snipecad"),
+        ("snipe-anything", "Snipe Anything", "steve12345585/snipe-anything"),
+        ("snipedeck", "DeckCraft", "steve12345585/snipedeck"),
+        ("snipedesign", "DesignCraft", "steve12345585/snipedesign"),
+        ("snipefx", "EffectCraft", "steve12345585/snipefx"),
+        ("snipefig", "FigCraft", "steve12345585/snipefig"),
+        ("snipefilm", "FilmCraft", "steve12345585/snipefilm"),
+        ("snipegrid", "GridCraft", "steve12345585/snipegrid"),
+        ("snipelight", "LightCraft", "steve12345585/snipelight"),
+        ("loopcraft", "LoopCraft", "steve12345585/loopcraft"),
+        ("snipematerial", "MaterialCraft", "steve12345585/snipematerial"),
+        ("snipepdf", "PdfCraft", "steve12345585/snipepdf"),
+        ("snipephoto", "PhotoCraft", "steve12345585/snipephoto"),
+        ("snipesound", "SoundCraft", "steve12345585/snipesound"),
+        ("stencilcraft", "StencilCraft", "steve12345585/stencilcraft"),
+        ("snipetexture", "TextureCraft", "steve12345585/snipetexture"),
+        ("snipevector", "VectorCraft", "steve12345585/snipevector"),
+        ("snipepad", "WordCraft", "steve12345585/snipepad"),
     ];
 
     /// One registry target, flattened to the values a derived `Adapter` checks.
@@ -961,22 +961,15 @@ mod tests {
             name,
             repo,
             kind: AppKind::Official,
-            ..artcraft_launcher_core::catalog::LAUNCHER
+            ..snipe_hub_core::catalog::LAUNCHER
         }));
-        catalog.push(CraftApp { id: "test-community", kind: AppKind::Community, ..artcraft_launcher_core::catalog::LAUNCHER });
+        catalog.push(CraftApp { id: "test-community", kind: AppKind::Community, ..snipe_hub_core::catalog::LAUNCHER });
         let mut derived = Vec::new();
-<<<<<<< HEAD
-        for app in snipe_hub_core::hosted_catalog::apps() {
-            for platform in platforms {
-                if app.kind == snipe_hub_core::catalog::AppKind::Official {
-                    derived.push(for_app(app, platform).unwrap_or_else(|e| panic!("{} {platform:?}: {e}", app.id)));
-=======
         for app in &catalog {
             for platform in platforms {
                 let result = for_catalog_app(app, platform, &catalog);
                 if app.kind == AppKind::Official {
                     derived.push(result.unwrap_or_else(|e| panic!("{} {platform:?}: {e}", app.id)));
->>>>>>> d790c7a1a1cd500c174106efc62ba7129b5437f8
                 } else {
                     assert!(result.is_err(), "community app {} must not get a nightly adapter", app.id);
                 }
@@ -1046,57 +1039,57 @@ mod tests {
     }
 
     #[test]
-    fn craft_anything_and_pdfcraft_derive_expected_identities_and_flatpak_id() {
+    fn snipe_anything_and_pdfcraft_derive_expected_identities_and_flatpak_id() {
         let linux = Platform { os: Os::Linux, arch: Arch::X64 };
         let windows = Platform { os: Os::Windows, arch: Arch::X64 };
         let mac = Platform { os: Os::MacOs, arch: Arch::Arm64 };
 
-        let ca = CraftApp::by_id("craft-anything").unwrap();
+        let ca = CraftApp::by_id("snipe-anything").unwrap();
         let ca_linux = for_app(ca, linux).unwrap();
         assert_eq!(ca_linux.display(), "CraftAnything");
-        assert_eq!(ca_linux.package_id(), "ai.storyteller.craft-anything.nightly");
-        assert_eq!(ca_linux.flatpak_id(), "ai.storyteller.craft_anything.nightly");
-        assert_eq!(ca_linux.linux_system_package(PackageKind::ArchPkg), "ai.storyteller.craft-anything.nightly");
-        assert_eq!(ca_linux.linux_system_package(PackageKind::Deb), "craft-anything-nightly");
-        assert_eq!(ca_linux.linux_system_package(PackageKind::Rpm), "craft-anything-nightly");
-        assert_eq!(ca_linux.linux_system_binary(), PathBuf::from("/usr/bin/craft-anything-nightly"));
-        assert_eq!(ca_linux.executable(), Path::new("craft-anything"));
-        assert_eq!(ca_linux.binary(), Some(PathBuf::from("craft-anything-bin")));
+        assert_eq!(ca_linux.package_id(), "com.snipebrowser.snipe-anything.nightly");
+        assert_eq!(ca_linux.flatpak_id(), "com.snipebrowser.snipe_anything.nightly");
+        assert_eq!(ca_linux.linux_system_package(PackageKind::ArchPkg), "com.snipebrowser.snipe-anything.nightly");
+        assert_eq!(ca_linux.linux_system_package(PackageKind::Deb), "snipe-anything-nightly");
+        assert_eq!(ca_linux.linux_system_package(PackageKind::Rpm), "snipe-anything-nightly");
+        assert_eq!(ca_linux.linux_system_binary(), PathBuf::from("/usr/bin/snipe-anything-nightly"));
+        assert_eq!(ca_linux.executable(), Path::new("snipe-anything"));
+        assert_eq!(ca_linux.binary(), Some(PathBuf::from("snipe-anything-bin")));
         assert_eq!(format!("{ca_linux:?}"), "CraftAnythingLinuxV1");
 
         let ca_win = for_app(ca, windows).unwrap();
-        assert_eq!(ca_win.executable(), Path::new("craft-anything.exe"));
+        assert_eq!(ca_win.executable(), Path::new("snipe-anything.exe"));
         assert_eq!(format!("{ca_win:?}"), "CraftAnythingWindowsV1");
 
         let ca_mac = for_app(ca, mac).unwrap();
         assert_eq!(ca_mac.executable(), Path::new("CraftAnything Nightly.app/Contents/MacOS/CraftAnything"));
-        assert_eq!(ca_mac.bundle(), Some(("CraftAnything Nightly.app".into(), "ai.storyteller.craft-anything.nightly".into())));
+        assert_eq!(ca_mac.bundle(), Some(("CraftAnything Nightly.app".into(), "com.snipebrowser.snipe-anything.nightly".into())));
         assert_eq!(format!("{ca_mac:?}"), "CraftAnythingMacV1");
 
-        let pdf = CraftApp::by_id("pdfcraft").unwrap();
+        let pdf = CraftApp::by_id("snipepdf").unwrap();
         let pdf_linux = for_app(pdf, linux).unwrap();
         assert_eq!(pdf_linux.display(), "PdfCraft");
-        assert_eq!(pdf_linux.package_id(), "ai.storyteller.pdfcraft.nightly");
-        assert_eq!(pdf_linux.flatpak_id(), "ai.storyteller.pdfcraft.nightly");
-        assert_eq!(pdf_linux.executable(), Path::new("pdfcraft"));
-        assert_eq!(pdf_linux.binary(), Some(PathBuf::from("pdfcraft-bin")));
+        assert_eq!(pdf_linux.package_id(), "com.snipebrowser.snipepdf.nightly");
+        assert_eq!(pdf_linux.flatpak_id(), "com.snipebrowser.snipepdf.nightly");
+        assert_eq!(pdf_linux.executable(), Path::new("snipepdf"));
+        assert_eq!(pdf_linux.binary(), Some(PathBuf::from("snipepdf-bin")));
         assert_eq!(format!("{pdf_linux:?}"), "PdfCraftLinuxV1");
 
         let pdf_mac = for_app(pdf, mac).unwrap();
-        assert_eq!(pdf_mac.bundle(), Some(("PdfCraft Nightly.app".into(), "ai.storyteller.pdfcraft.nightly".into())));
+        assert_eq!(pdf_mac.bundle(), Some(("PdfCraft Nightly.app".into(), "com.snipebrowser.snipepdf.nightly".into())));
         assert_eq!(format!("{pdf_mac:?}"), "PdfCraftMacV1");
 
         // Community apps and unknown IDs are refused.
         assert!(for_app(CraftApp::by_id("solidcraft").unwrap(), linux).is_err());
         assert!(for_app(CraftApp::by_id("mailcraft").unwrap(), linux).is_err());
-        let unknown = CraftApp { id: "unknown-app", repo: "storytold/unknown-app", ..*ca };
+        let unknown = CraftApp { id: "unknown-app", repo: "steve12345585/unknown-app", ..*ca };
         assert!(for_app(&unknown, linux).is_err());
         let community = CraftApp { kind: snipe_hub_core::catalog::AppKind::Community, ..*ca };
         assert!(for_app(&community, linux).is_err());
     }
 
-    fn cadcraft_fixture() -> (&'static CraftApp, Release, Artifact, Platform) {
-        let app = CraftApp::by_id("cadcraft").unwrap();
+    fn snipecad_fixture() -> (&'static CraftApp, Release, Artifact, Platform) {
+        let app = CraftApp::by_id("snipecad").unwrap();
         let release = Release {
             tag: "v1.0.0-nightly.20261120.123456.1.gabcdefabcdef".into(),
             version: snipe_hub_core::version::parse("v1.0.0-nightly.20261120.123456.1.gabcdefabcdef"),
@@ -1107,13 +1100,13 @@ mod tests {
             signature: None,
             target: Target { os: "linux".into(), arch: "x86_64".into(), format: "tar_gz".into() },
             asset: Download {
-                name: format!("cadcraft-{}-linux-x86_64-nightly.tar.gz", release.version.as_ref().unwrap()),
+                name: format!("snipecad-{}-linux-x86_64-nightly.tar.gz", release.version.as_ref().unwrap()),
                 url: "unused: caller verifies the published asset before table lookup".into(),
                 size: 1,
                 sha256: "a".repeat(64),
             },
             isolation: Isolation {
-                package_identity: "ai.storyteller.cadcraft.nightly".into(),
+                package_identity: "com.snipebrowser.snipecad.nightly".into(),
                 profile_contract: "nightly".into(),
                 profile_version: 1,
                 associations: "none".into(),
@@ -1126,30 +1119,30 @@ mod tests {
     /// format stands in, and the same payload under another app is refused.
     #[test]
     fn a_generic_app_is_admitted_only_with_its_own_payload_and_profile() {
-        let (app, release, good, platform) = cadcraft_fixture();
+        let (app, release, good, platform) = snipecad_fixture();
         let row = adapter(app, &release, &good, platform).unwrap();
         assert_eq!(Some(row), for_app(app, platform).ok());
-        assert_eq!(row.app(), "cadcraft");
+        assert_eq!(row.app(), "snipecad");
         assert_eq!(row.display(), "CADCraft");
         assert_eq!(row.os(), Os::Linux);
         assert_eq!(row.kind(), PackageKind::TarGz);
-        assert_eq!(row.executable(), Path::new("cadcraft"));
-        assert_eq!(row.binary(), Some(PathBuf::from("cadcraft-bin")));
-        assert_eq!(row.badge(), Some(PathBuf::from("cadcraft-nightly.png")));
+        assert_eq!(row.executable(), Path::new("snipecad"));
+        assert_eq!(row.binary(), Some(PathBuf::from("snipecad-bin")));
+        assert_eq!(row.badge(), Some(PathBuf::from("snipecad-nightly.png")));
         assert_eq!(row.bundle(), None);
         let version = release.version.as_ref().unwrap();
         let mut changes = Vec::new();
         for name in [
-            format!("anicraft-{version}-linux-x86_64-nightly.tar.gz"),
-            format!("photocraft-{version}-linux-x86_64-nightly.tar.gz"),
-            format!("cadcraft-{version}-linux-x86_64.zip"),
+            format!("snipemotion-{version}-linux-x86_64-nightly.tar.gz"),
+            format!("snipephoto-{version}-linux-x86_64-nightly.tar.gz"),
+            format!("snipecad-{version}-linux-x86_64.zip"),
         ] {
             let mut other = good.clone();
             other.asset.name = name;
             changes.push(other);
         }
         let mut other = good.clone();
-        other.isolation.package_identity = "ai.storyteller.anicraft.nightly".into();
+        other.isolation.package_identity = "com.snipebrowser.snipemotion.nightly".into();
         changes.push(other);
         let mut other = good.clone();
         other.isolation.profile_contract = "stable".into();
@@ -1169,8 +1162,8 @@ mod tests {
         for artifact in changes {
             assert!(adapter(app, &release, &artifact, platform).is_err(), "{:?}", artifact.asset.name);
         }
-        let photocraft = CraftApp::by_id("photocraft").unwrap();
-        assert!(adapter(photocraft, &release, &good, platform).is_err(), "PhotoCraft cannot install CADCraft's payload");
+        let snipephoto = CraftApp::by_id("snipephoto").unwrap();
+        assert!(adapter(snipephoto, &release, &good, platform).is_err(), "PhotoCraft cannot install CADCraft's payload");
         let community = CraftApp { kind: snipe_hub_core::catalog::AppKind::Community, ..*app };
         assert!(adapter(&community, &release, &good, platform).is_err(), "a community build is not the official app");
     }
@@ -1180,12 +1173,12 @@ mod tests {
     fn a_generic_app_launches_with_its_own_profile_root_and_literal_arguments() {
         let root = tempfile::tempdir().unwrap();
         let paths = Paths::under(root.path()).for_channel(snipe_hub_core::nightly::InstallChannel::Nightly);
-        let adapter = for_app(CraftApp::by_id("cadcraft").unwrap(), Platform { os: Os::Linux, arch: Arch::X64 }).unwrap();
+        let adapter = for_app(CraftApp::by_id("snipecad").unwrap(), Platform { os: Os::Linux, arch: Arch::X64 }).unwrap();
         let files = vec!["drawing.dxf".into(), PROFILE_ROOT_FLAG.into(), "--".into()];
         let args = adapter.launch_arguments(&paths, &files).unwrap();
         assert_eq!(
             &args[..5],
-            &[LAUNCH_PROFILE_FLAG, NIGHTLY_V1_CONTRACT, PROFILE_ROOT_FLAG, paths.data.join("profiles").join("cadcraft").to_str().unwrap(), "--"]
+            &[LAUNCH_PROFILE_FLAG, NIGHTLY_V1_CONTRACT, PROFILE_ROOT_FLAG, paths.data.join("profiles").join("snipecad").to_str().unwrap(), "--"]
         );
         assert_eq!(&args[5..], files.as_slice());
         for app in snipe_hub_core::hosted_catalog::apps().iter().filter(|a| a.has_separate_nightly_channel()) {
@@ -1205,14 +1198,14 @@ mod tests {
 
     #[test]
     fn linux_formats_map_to_expected_kinds_suffixes_and_package_identities() {
-        let (app, release, mut artifact, platform) = cadcraft_fixture();
+        let (app, release, mut artifact, platform) = snipecad_fixture();
         let version = release.version.as_ref().unwrap();
         let row = for_app(app, platform).unwrap();
-        assert_eq!(row.package_id(), "ai.storyteller.cadcraft.nightly");
-        assert_eq!(row.linux_system_package(PackageKind::Deb), "cadcraft-nightly");
-        assert_eq!(row.linux_system_package(PackageKind::Rpm), "cadcraft-nightly");
-        assert_eq!(row.linux_system_package(PackageKind::ArchPkg), "ai.storyteller.cadcraft.nightly");
-        assert_eq!(row.linux_system_binary(), PathBuf::from("/usr/bin/cadcraft-nightly"));
+        assert_eq!(row.package_id(), "com.snipebrowser.snipecad.nightly");
+        assert_eq!(row.linux_system_package(PackageKind::Deb), "snipecad-nightly");
+        assert_eq!(row.linux_system_package(PackageKind::Rpm), "snipecad-nightly");
+        assert_eq!(row.linux_system_package(PackageKind::ArchPkg), "com.snipebrowser.snipecad.nightly");
+        assert_eq!(row.linux_system_binary(), PathBuf::from("/usr/bin/snipecad-nightly"));
         for (format, expected_kind, suffix) in [
             ("flatpak", PackageKind::Flatpak, "linux-x86_64.flatpak"),
             ("deb", PackageKind::Deb, "linux-x86_64.deb"),
@@ -1224,7 +1217,7 @@ mod tests {
             assert_eq!(linux_format_kind(format), Some(expected_kind));
             assert_eq!(linux_format_suffix(expected_kind), Some(suffix));
             artifact.target.format = format.into();
-            artifact.asset.name = format!("cadcraft-{version}-{suffix}");
+            artifact.asset.name = format!("snipecad-{version}-{suffix}");
             assert_eq!(adapter_for_artifact(app, &release, &artifact, platform), Ok((row, expected_kind)));
             let asset = snipe_hub_core::Asset {
                 name: artifact.asset.name.clone(),
@@ -1233,14 +1226,14 @@ mod tests {
             };
             assert!(row.bind_release_for_kind(expected_kind, &release, &asset).is_ok());
             // Mismatched format/suffix is refused.
-            artifact.asset.name = format!("cadcraft-{version}-linux-x86_64-nightly.zip");
+            artifact.asset.name = format!("snipecad-{version}-linux-x86_64-nightly.zip");
             assert!(adapter_for_artifact(app, &release, &artifact, platform).is_err());
         }
         assert_eq!(linux_format_kind("msi"), None);
         assert_eq!(linux_format_suffix(PackageKind::Msi), None);
-        assert_eq!(row.appimage_name(), "cadcraft-nightly.AppImage");
-        assert_eq!(row.record_executable(PackageKind::AppImage), PathBuf::from("cadcraft-nightly.AppImage"));
-        assert_eq!(row.record_executable(PackageKind::TarGz), PathBuf::from("cadcraft"));
+        assert_eq!(row.appimage_name(), "snipecad-nightly.AppImage");
+        assert_eq!(row.record_executable(PackageKind::AppImage), PathBuf::from("snipecad-nightly.AppImage"));
+        assert_eq!(row.record_executable(PackageKind::TarGz), PathBuf::from("snipecad"));
         assert!(Adapter::PhotoCraftWindowsV1.supports_kind(PackageKind::PortableZip));
         assert!(!Adapter::PhotoCraftWindowsV1.supports_kind(PackageKind::Flatpak));
     }
@@ -1257,7 +1250,7 @@ mod tests {
         let flatpak = crate::manifest::Record {
             version: version.into(),
             kind: PackageKind::Flatpak,
-            path: PathBuf::from("ai.storyteller.photocraft.nightly"),
+            path: PathBuf::from("com.snipebrowser.snipephoto.nightly"),
             installed_at: 1,
             files: Vec::new(),
             needs_root: false,
@@ -1265,23 +1258,23 @@ mod tests {
         assert!(row.validate_record(&paths, &flatpak).is_ok());
         assert!(row.validate_record(&paths, &crate::manifest::Record { needs_root: true, ..flatpak.clone() }).is_err());
         assert!(
-            row.validate_record(&paths, &crate::manifest::Record { path: PathBuf::from("ai.storyteller.photocraft"), ..flatpak.clone() }).is_err()
+            row.validate_record(&paths, &crate::manifest::Record { path: PathBuf::from("com.snipebrowser.snipephoto"), ..flatpak.clone() }).is_err()
         );
         assert!(row.validate_record(&paths, &crate::manifest::Record { files: vec![PathBuf::from("/tmp/x")], ..flatpak }).is_err());
 
         // Hyphenated app IDs use the underscore-sanitized Flatpak application ID.
-        let ca = for_app(CraftApp::by_id("craft-anything").unwrap(), Platform { os: Os::Linux, arch: Arch::X64 }).unwrap();
+        let ca = for_app(CraftApp::by_id("snipe-anything").unwrap(), Platform { os: Os::Linux, arch: Arch::X64 }).unwrap();
         let ca_flatpak = crate::manifest::Record {
             version: version.into(),
             kind: PackageKind::Flatpak,
-            path: PathBuf::from("ai.storyteller.craft_anything.nightly"),
+            path: PathBuf::from("com.snipebrowser.snipe_anything.nightly"),
             installed_at: 1,
             files: Vec::new(),
             needs_root: false,
         };
         assert!(ca.validate_record(&paths, &ca_flatpak).is_ok());
         assert!(
-            ca.validate_record(&paths, &crate::manifest::Record { path: PathBuf::from("ai.storyteller.craft-anything.nightly"), ..ca_flatpak })
+            ca.validate_record(&paths, &crate::manifest::Record { path: PathBuf::from("com.snipebrowser.snipe-anything.nightly"), ..ca_flatpak })
                 .is_err()
         );
 
@@ -1290,7 +1283,7 @@ mod tests {
             let sys = crate::manifest::Record {
                 version: version.into(),
                 kind,
-                path: PathBuf::from("/usr/bin/photocraft-nightly"),
+                path: PathBuf::from("/usr/bin/snipephoto-nightly"),
                 installed_at: 1,
                 files: Vec::new(),
                 needs_root: true,
@@ -1298,11 +1291,11 @@ mod tests {
             assert!(row.validate_record(&paths, &sys).is_ok(), "{kind:?}");
             assert!(row.validate_record(&paths, &crate::manifest::Record { needs_root: false, ..sys.clone() }).is_err(), "{kind:?}");
             assert!(
-                row.validate_record(&paths, &crate::manifest::Record { path: PathBuf::from("/usr/bin/photocraft"), ..sys.clone() }).is_err(),
+                row.validate_record(&paths, &crate::manifest::Record { path: PathBuf::from("/usr/bin/snipephoto"), ..sys.clone() }).is_err(),
                 "{kind:?}"
             );
             assert!(
-                row.validate_record(&paths, &crate::manifest::Record { files: vec![PathBuf::from("/usr/bin/photocraft-nightly")], ..sys }).is_err()
+                row.validate_record(&paths, &crate::manifest::Record { files: vec![PathBuf::from("/usr/bin/snipephoto-nightly")], ..sys }).is_err()
             );
         }
 
@@ -1310,7 +1303,7 @@ mod tests {
         let bad_appimage = crate::manifest::Record {
             version: version.into(),
             kind: PackageKind::AppImage,
-            path: paths.apps().join("photocraft/photocraft-nightly.AppImage"),
+            path: paths.apps().join("snipephoto/snipephoto-nightly.AppImage"),
             installed_at: 1,
             files: Vec::new(),
             needs_root: true,

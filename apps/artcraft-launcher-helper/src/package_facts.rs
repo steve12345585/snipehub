@@ -11,7 +11,7 @@
 use std::os::windows::ffi::OsStrExt;
 use std::path::Path;
 
-use artcraft_launcher_native::install::identity::PackageFacts;
+use snipe_hub_native::install::identity::PackageFacts;
 use sha2::{Digest, Sha256};
 
 /// Reads a package's facts through WinTrust and Windows Installer.
@@ -23,7 +23,7 @@ impl PackageFacts for WindowsFacts {
     }
 
     fn check_revocation(&self, file: &Path) -> Result<(), String> {
-        artcraft_launcher_native::install::revocation::check_cached(file)
+        snipe_hub_native::install::revocation::check_cached(file)
     }
 
     fn upgrade_code(&self, file: &Path) -> Result<String, String> {
@@ -198,7 +198,7 @@ mod tests {
     /// A file with no signature fails, rather than giving some root.
     #[test]
     fn an_unsigned_file_has_no_signing_root() {
-        let file = std::env::temp_dir().join(format!("artcraft-helper-unsigned-{}.msi", std::process::id()));
+        let file = std::env::temp_dir().join(format!("snipe-helper-unsigned-{}.msi", std::process::id()));
         let _ = std::fs::write(&file, b"not a package");
         assert!(signing_root(&file).is_err());
         assert!(WindowsFacts.check_revocation(&file).is_err(), "the provider must actually verify the cached signature");
@@ -206,14 +206,14 @@ mod tests {
         let _ = std::fs::remove_file(&file);
     }
 
-    /// Real packages, when given (`ARTCRAFT_HELPER_REAL_MSI` = a Trusted Signing-signed Craft MSI,
-    /// `ARTCRAFT_HELPER_REAL_UPGRADE` = its UpgradeCode). Not in CI, which has no such package.
+    /// Real packages, when given (`SNIPEHUB_HELPER_REAL_MSI` = a Trusted Signing-signed Craft MSI,
+    /// `SNIPEHUB_HELPER_REAL_UPGRADE` = its UpgradeCode). Not in CI, which has no such package.
     #[test]
-    #[ignore = "needs a real signed package: set ARTCRAFT_HELPER_REAL_MSI and ARTCRAFT_HELPER_REAL_UPGRADE"]
+    #[ignore = "needs a real signed package: set SNIPEHUB_HELPER_REAL_MSI and SNIPEHUB_HELPER_REAL_UPGRADE"]
     fn a_real_package_chains_to_the_pinned_root_and_names_its_product() {
-        let file = std::path::PathBuf::from(std::env::var_os("ARTCRAFT_HELPER_REAL_MSI").unwrap_or_default());
-        let upgrade = std::env::var("ARTCRAFT_HELPER_REAL_UPGRADE").unwrap_or_default();
-        assert_eq!(signing_root(&file).as_deref(), Ok(artcraft_launcher_native::install::identity::SIGNING_ROOT_SHA256));
+        let file = std::path::PathBuf::from(std::env::var_os("SNIPEHUB_HELPER_REAL_MSI").unwrap_or_default());
+        let upgrade = std::env::var("SNIPEHUB_HELPER_REAL_UPGRADE").unwrap_or_default();
+        assert_eq!(signing_root(&file).as_deref(), Ok(snipe_hub_native::install::identity::SIGNING_ROOT_SHA256));
         assert_eq!(WindowsFacts.check_revocation(&file), Ok(()));
         assert_eq!(upgrade_code(&file).map(|u| u.to_ascii_uppercase()), Ok(upgrade.to_ascii_uppercase()));
     }

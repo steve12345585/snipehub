@@ -1,8 +1,8 @@
-//! [`Command::SwitchFormat`](artcraft_launcher_core::protocol::Command::SwitchFormat): the backend
+//! [`Command::SwitchFormat`](snipe_hub_core::protocol::Command::SwitchFormat): the backend
 //! side of moving an installed Linux app to another package format ([`crate::format_switch`]).
 //!
 //! Every refusal happens before anything is downloaded: the switch must be on offer
-//! ([`artcraft_launcher_core::format_switch::format_switch`]), this system must install the new
+//! ([`snipe_hub_core::format_switch::format_switch`]), this system must install the new
 //! format, the old copy must be one the launcher removes itself, and it must not be running.
 //! Then the new package is downloaded, checked and installed like a fresh install of that
 //! format, looked for, and only then is the old copy removed the way Uninstall removes it.
@@ -11,10 +11,10 @@ use std::path::Path;
 use std::sync::PoisonError;
 use std::time::{Duration, Instant};
 
-use artcraft_launcher_core::format_switch::format_switch;
-use artcraft_launcher_core::platform::pick_asset;
-use artcraft_launcher_core::protocol::{BackendOptions, Event, InstallLocations, JobPhase, VersionTrack};
-use artcraft_launcher_core::{CraftApp, InstallSource, Installed, Os, PackageKind, Platform};
+use snipe_hub_core::format_switch::format_switch;
+use snipe_hub_core::platform::pick_asset;
+use snipe_hub_core::protocol::{BackendOptions, Event, InstallLocations, JobPhase, VersionTrack};
+use snipe_hub_core::{CraftApp, InstallSource, Installed, Os, PackageKind, Platform};
 
 use super::{Shared, commit_record, release_matches_track, update_manifest};
 use crate::format_switch::{Names, Steps, Stopped, carry_out, finished_text};
@@ -167,8 +167,8 @@ struct Switch<'a, 'j> {
     paths: &'a Paths,
     existing: &'a Installed,
     record: Option<&'a Record>,
-    release: &'a artcraft_launcher_core::Release,
-    asset: &'a artcraft_launcher_core::Asset,
+    release: &'a snipe_hub_core::Release,
+    asset: &'a snipe_hub_core::Asset,
     to: PackageKind,
     job: Job<'j>,
     /// The new AppImage's record, saved once it is in place.
@@ -235,13 +235,13 @@ mod tests {
     /// Flatpak failed. An AppImage still goes in the chosen folder.
     #[test]
     fn a_custom_install_folder_does_not_stop_a_switch_to_a_flatpak() {
-        let app = &artcraft_launcher_core::SUITE[0];
+        let app = &snipe_hub_core::SUITE[0];
         let dir = tempfile::tempdir().unwrap();
         let paths = Paths::under(dir.path());
         let folder = dir.path().join("apps").display().to_string();
         let chosen = InstallLocations { root: Some(folder.clone()), ..Default::default() };
         let asset =
-            artcraft_launcher_core::Asset { name: format!("{}-1.0.0-linux-x86_64.flatpak", app.id), size: 1, url: String::new(), sha256: None };
+            snipe_hub_core::Asset { name: format!("{}-1.0.0-linux-x86_64.flatpak", app.id), size: 1, url: String::new(), sha256: None };
         assert!(install::occupied(app, &asset, PackageKind::Flatpak, None, None, &chosen, &paths).is_err(), "the folder alone refuses a Flatpak");
         assert_eq!(
             install::occupied(app, &asset, PackageKind::Flatpak, None, None, &switch_locations(PackageKind::Flatpak, &chosen), &paths),

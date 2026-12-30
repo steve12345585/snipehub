@@ -8,7 +8,7 @@
 //! and gaps come from the Density setting (`density.rs`).
 
 // shortcut: one skin for every theme, because the suite theme format has no keys for type or button
-// style yet. Build it from the resolved theme once storytold/craft-libs#9114 adds them.
+// style yet. Build it from the resolved theme once steve12345585/snipe-libs#9114 adds them.
 
 use egui::{Color32, FontFamily};
 

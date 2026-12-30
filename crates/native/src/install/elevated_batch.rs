@@ -20,7 +20,7 @@
 use std::ffi::OsString;
 use std::path::{Path, PathBuf};
 
-use artcraft_launcher_core::catalog::CraftApp;
+use snipe_hub_core::catalog::CraftApp;
 
 #[cfg(windows)]
 use super::{AppKind, LOCK, NotStarted, Staged, new_run, run_dir, runs_base, signed_like, stage, start, wait};
@@ -159,7 +159,7 @@ fn fitting(members: Vec<(usize, Member)>, max: usize) -> (Vec<(usize, Member)>, 
 /// outcome, [`ALONE`] when it is to install by itself.
 #[cfg(windows)]
 pub(in crate::install) fn call(_command: &[OsString], targets: &[OsString]) -> Vec<Result<(), String>> {
-    use artcraft_launcher_core::protocol::CANCELLED;
+    use snipe_hub_core::protocol::CANCELLED;
 
     let alone = || Err(ALONE.to_string());
     let mut outcomes: Vec<Result<(), String>> = targets.iter().map(|_| alone()).collect();

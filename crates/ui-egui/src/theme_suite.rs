@@ -5,7 +5,7 @@
 //! - [`ThemeSource`] (Settings > Appearance > Theme) either follows the suite or pins one of the
 //!   launcher's own themes.
 //! - The launcher's palettes are theme files (`themes/*.json`): ThemeCraft can import and copy them.
-//!   With nothing chosen in the suite, the launcher shows its own ArtCraft theme.
+//!   With nothing chosen in the suite, the launcher shows its own SnipeHub theme.
 //! - Mode, Density and Text size stay the launcher's settings: Density resolves as the suite Size and
 //!   Text size as the suite text size.
 //! - The Theme page's builder (`theme_builder`, [`crate::theme_draft`]) previews a draft here before
@@ -29,16 +29,16 @@ use serde::{Deserialize, Serialize};
 use crate::theme::{Palette, Tokens};
 
 /// The launcher's id in theme files' `apps` blocks.
-pub const APP_ID: &str = "artcraft-launcher";
+pub const APP_ID: &str = "snipe-hub";
 
-const ARTCRAFT_FILE: &[u8] = include_bytes!("../themes/artcraft-launcher.artcraft.json");
+const SNIPEHUB_FILE: &[u8] = include_bytes!("../themes/artcraft-launcher.artcraft.json");
 const LEGACY_FILE: &[u8] = include_bytes!("../themes/artcraft-launcher.legacy.json");
 
 /// Where the launcher takes its colours from. Settings > Appearance > Theme.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
 pub enum ThemeSource {
-    /// The launcher's own ArtCraft theme, whatever the suite shows.
-    ArtCraft,
+    /// The launcher's own SnipeHub theme, whatever the suite shows.
+    SnipeHub,
     /// The launcher's colours before the design system ([`crate::theme_legacy`]).
     Legacy,
     /// A library theme saved from the Theme page's editor for the launcher only
@@ -52,12 +52,12 @@ pub enum ThemeSource {
 }
 
 impl ThemeSource {
-    pub const ALL: [Self; 3] = [Self::Suite, Self::ArtCraft, Self::Legacy];
+    pub const ALL: [Self; 3] = [Self::Suite, Self::SnipeHub, Self::Legacy];
 
     /// The source the launcher draws and the Theme page marks as chosen: Match suite only while
     /// the launcher `follows_suite` (the ThemeCraft sync flag), else the launcher's own Modern.
     pub fn shown(self, follows_suite: bool) -> Self {
-        if self == Self::Suite && !follows_suite { Self::ArtCraft } else { self }
+        if self == Self::Suite && !follows_suite { Self::SnipeHub } else { self }
     }
 
     /// [`Self::shown`] for the setting as it is kept. My theme with no theme chosen (`has_own`)
@@ -68,12 +68,12 @@ impl ThemeSource {
         source.shown(follows_suite)
     }
 
-    /// The name in the Theme picker. ArtCraft shows as Modern and Legacy as Classic, the names of
+    /// The name in the Theme picker. SnipeHub shows as Modern and Legacy as Classic, the names of
     /// the card styles they bring; the identifiers stay, as saved settings hold them.
     pub fn label(self) -> &'static str {
         match self {
             Self::Suite => crate::i18n::t("Match suite"),
-            Self::ArtCraft => crate::i18n::t("Modern"),
+            Self::SnipeHub => crate::i18n::t("Modern"),
             Self::Legacy => crate::i18n::t("Classic"),
             Self::Mine => crate::i18n::t("My theme"),
         }
@@ -84,13 +84,13 @@ fn parse(file: &[u8]) -> Option<ThemeDef> {
     format::parse(file).map(|parsed| parsed.theme).map_err(|error| log::error!("a built-in launcher theme does not parse: {error}")).ok()
 }
 
-static OWN: LazyLock<[Option<ThemeDef>; 2]> = LazyLock::new(|| [parse(ARTCRAFT_FILE), parse(LEGACY_FILE)]);
+static OWN: LazyLock<[Option<ThemeDef>; 2]> = LazyLock::new(|| [parse(SNIPEHUB_FILE), parse(LEGACY_FILE)]);
 
 /// The launcher's own theme drawn in `palette`'s colours, as ThemeCraft reads it.
 pub fn own_theme(palette: Palette) -> Option<&'static ThemeDef> {
-    let [artcraft, legacy] = &*OWN;
+    let [snipe, legacy] = &*OWN;
     match palette {
-        Palette::ArtCraft => artcraft.as_ref(),
+        Palette::SnipeHub => snipe.as_ref(),
         Palette::Legacy => legacy.as_ref(),
     }
 }
@@ -98,7 +98,7 @@ pub fn own_theme(palette: Palette) -> Option<&'static ThemeDef> {
 /// The theme file of `palette`, byte for byte, to import into ThemeCraft.
 pub fn own_theme_file(palette: Palette) -> &'static [u8] {
     match palette {
-        Palette::ArtCraft => ARTCRAFT_FILE,
+        Palette::SnipeHub => SNIPEHUB_FILE,
         Palette::Legacy => LEGACY_FILE,
     }
 }
@@ -111,8 +111,8 @@ fn own_id(palette: Palette) -> ThemeId {
 fn own_palette(id: &ThemeId) -> Option<Palette> {
     if *id == own_id(Palette::Legacy) {
         Some(Palette::Legacy)
-    } else if *id == own_id(Palette::ArtCraft) || *id == ThemeId::suite_default() {
-        Some(Palette::ArtCraft)
+    } else if *id == own_id(Palette::SnipeHub) || *id == ThemeId::suite_default() {
+        Some(Palette::SnipeHub)
     } else {
         None
     }
@@ -122,12 +122,12 @@ fn app_id() -> Option<AppId> {
     AppId::parse(APP_ID).ok()
 }
 
-/// The suite default `craft.artcraft` with the launcher's ArtCraft colours as its launcher block, so
+/// The suite default `craft.snipe` with the launcher's SnipeHub colours as its launcher block, so
 /// the suite default draws the launcher as it always has.
-// shortcut: the block is added here, not in craft-libs' artcraft.json; drop this once that file
-// carries `apps.artcraft-launcher` (proposed with the type and button keys).
+// shortcut: the block is added here, not in snipe-libs' snipe.json; drop this once that file
+// carries `apps.snipe-hub` (proposed with the type and button keys).
 pub(crate) fn with_launcher_block(mut theme: ThemeDef) -> ThemeDef {
-    if let (Some(app), Some(own)) = (app_id(), own_theme(Palette::ArtCraft)) {
+    if let (Some(app), Some(own)) = (app_id(), own_theme(Palette::SnipeHub)) {
         theme.apps.entry(app).or_insert_with(|| AppOverrides {
             pins: own.pins.clone(),
             high_contrast: own.high_contrast.clone(),
@@ -156,7 +156,7 @@ pub struct Look {
     pub dark: Tokens,
     pub light: Tokens,
     /// The palette that fills the launcher colours the suite has no token for: Legacy when both
-    /// modes show the Legacy theme, else ArtCraft. Type and button style are the same in every
+    /// modes show the Legacy theme, else SnipeHub. Type and button style are the same in every
     /// theme ([`crate::skin`]).
     pub palette: Palette,
     /// The themes shown in the light and the dark mode, for the craft-ui pages.
@@ -222,7 +222,7 @@ impl Wanted {
 /// suite's themes. Pure.
 pub fn resolve(wanted: &Wanted, chosen: &SuiteChoice, draft: Option<&ThemeDef>, suite: &dyn Fn(&ThemeId) -> Option<ThemeDef>) -> Look {
     let defaults = AppDefaults {
-        theme: ThemePair::same(own_id(Palette::ArtCraft)),
+        theme: ThemePair::same(own_id(Palette::SnipeHub)),
         mode: ModeChoice::System,
         size: size(wanted.compact),
         sizes: Default::default(),
@@ -233,7 +233,7 @@ pub fn resolve(wanted: &Wanted, chosen: &SuiteChoice, draft: Option<&ThemeDef>, 
     selection.text_size = text_size(wanted.text_percent);
     match wanted.source {
         ThemeSource::Suite => {}
-        ThemeSource::ArtCraft => selection.theme = ThemePair::same(own_id(Palette::ArtCraft)),
+        ThemeSource::SnipeHub => selection.theme = ThemePair::same(own_id(Palette::SnipeHub)),
         ThemeSource::Legacy => selection.theme = ThemePair::same(own_id(Palette::Legacy)),
         ThemeSource::Mine => {
             if let Some(id) = wanted.own_theme() {
@@ -255,7 +255,7 @@ pub fn resolve(wanted: &Wanted, chosen: &SuiteChoice, draft: Option<&ThemeDef>, 
     });
     let skin = match shown.each_ref().map(|s| own_palette(&s.theme)) {
         [Some(Palette::Legacy), Some(Palette::Legacy)] => Palette::Legacy,
-        _ => Palette::ArtCraft,
+        _ => Palette::SnipeHub,
     };
     let themes = shown.each_ref().map(|s| lookup(&s.theme).map(Arc::new));
     let ([light, dark], [light_theme, dark_theme]) = (&shown, &themes);
@@ -367,12 +367,12 @@ impl SuiteTheme {
     }
 
     /// Follows the suite folder this machine shares with the other Craft apps
-    /// (`%LOCALAPPDATA%\ArtCraft\themes` on Windows, or `CRAFT_SUITE_DIR`). `wake` asks for a frame
+    /// (`%LOCALAPPDATA%\SnipeHub\themes` on Windows, or `CRAFT_SUITE_DIR`). `wake` asks for a frame
     /// when another app changes the selection.
     #[cfg(not(target_arch = "wasm32"))]
     pub fn open(&mut self, wake: impl Fn() + Send + Sync + 'static) {
         use craft_theme_store::{StoreOptions, SuiteDir};
-        let options = StoreOptions::new(concat!("artcraft-launcher ", env!("CARGO_PKG_VERSION")));
+        let options = StoreOptions::new(concat!("snipe-hub ", env!("CARGO_PKG_VERSION")));
         self.client = SuiteClient::new(craft_theme_store::SuiteWatch::open(&SuiteDir::resolve(false), options, wake));
         self.resolved = None;
         self.saving = None;

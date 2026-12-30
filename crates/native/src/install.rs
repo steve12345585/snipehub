@@ -526,7 +526,10 @@ fn install_at_with_profile(
                 ),
                 None => crate::portable::install(app, &file, &version, previous, job.paths, destination.as_deref(), job.replace, &mut accept),
             }
-            .map(Some)
+            .map(|record| {
+                windows::start_menu_link(app, &record);
+                Some(record)
+            })
         }
         #[cfg(target_os = "linux")]
         PackageKind::Deb | PackageKind::Rpm | PackageKind::ArchPkg | PackageKind::Flatpak => Checked::new(&file, &sha256)
@@ -3095,6 +3098,33 @@ pub mod windows {
     /// which any program of theirs can set.
     pub(super) fn msiexec() -> PathBuf {
         winsafe::GetSystemDirectory().map_or_else(|_| PathBuf::from(r"C:\Windows\System32"), PathBuf::from).join("msiexec.exe")
+    }
+
+    /// Runs an MSI with a progress window and no restart. Windows asks for permission itself.
+    /// `%APPDATA%\Microsoft\Windows\Start Menu\Programs\<App>.lnk`: where the per-user Start
+    /// Menu entry lives, named as the MSI packages name theirs.
+    pub(crate) fn start_menu_link_path(app: &CraftApp) -> Option<PathBuf> {
+        std::env::var_os("APPDATA").map(|roaming| PathBuf::from(roaming).join(r"Microsoft\Windows\Start Menu\Programs").join(format!("{}.lnk", app.name)))
+    }
+
+    /// The Start Menu entry a portable install gets, per-user like the
+    /// `%LOCALAPPDATA%\Programs\Snipe` folder it points at. Written as bytes — no COM, no script
+    /// interpreter (craft-launcher#974). It is deliberately not in the install record: recorded
+    /// files must sit under the app's own folder, so removal deletes this link by name
+    /// ([`crate::portable::remove`]). Best effort: a failed write never fails the install.
+    pub(crate) fn start_menu_link(app: &CraftApp, record: &crate::manifest::Record) {
+        let Some(link) = start_menu_link_path(app) else { return };
+        let Some(dir) = link.parent() else { return };
+        if std::fs::create_dir_all(dir).is_err() {
+            return;
+        }
+        let exe = dunce::simplified(&record.path).to_string_lossy().to_string();
+        let working = record.path.parent().map(|p| dunce::simplified(p).to_string_lossy().to_string()).unwrap_or_default();
+        let bytes = crate::shortcut_lnk::create(&exe, &working);
+        if std::fs::read(&link).ok().as_deref() == Some(bytes.as_slice()) {
+            return;
+        }
+        let _ = std::fs::write(&link, bytes);
     }
 
     /// Runs an MSI with a progress window and no restart. Windows asks for permission itself.

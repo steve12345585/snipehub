@@ -154,7 +154,7 @@
         <File Id="SnipeHubNotice" Source="$(var.BinDir)\NOTICE" KeyPath="no" />
         <File Id="SnipeHubExe" Source="$(var.BinDir)\snipe-hub.exe" KeyPath="no" />
         <!-- The installer helper: the only program the launcher starts elevated (install/elevated.rs). -->
-        <File Id="SnipeHubHelperExe" Source="$(var.BinDir)\artcraft-launcher-helper.exe" KeyPath="no" />
+        <File Id="SnipeHubHelperExe" Source="$(var.BinDir)\snipe-hub-helper.exe" KeyPath="no" />
         <!-- The snipe-ai-mcp gateway the launcher ships (Settings › AI agents). Every upgrade is a major
              upgrade, so a file added to this component is installed and removed with it. -->
         <File Id="SnipeHubMcpGatewayExe" Source="$(var.BinDir)\snipe-ai-mcp.exe" KeyPath="no" />

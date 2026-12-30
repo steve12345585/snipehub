@@ -13,7 +13,7 @@
 //! as a copy, and the suite's theme store checks it.
 // shortcut: Installed is the launcher's own record (`Settings::installed_themes`), because a theme
 // file has no field for where it came from. A theme added in ThemeCraft shows under Yours. Read
-// the origin from the file once craft-libs carries one.
+// the origin from the file once snipe-libs carries one.
 
 use egui::{Rect, Ui, pos2, vec2};
 

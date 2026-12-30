@@ -27,7 +27,7 @@ pub(super) const NOT_COPIED: i32 = 73;
 /// `< "$file"` the shell would do the waiting, outside the limit. The download's path can be a
 /// relative one that starts with `-`, so `--` comes before it. Every other path is absolute.
 const COPY_CHECKED: &str = r#"umask 022
-dir=$(mktemp -d /var/tmp/artcraft-launcher.XXXXXX) || exit 73
+dir=$(mktemp -d /var/tmp/snipe-hub.XXXXXX) || exit 73
 trap 'rm -rf "$dir"' EXIT
 trap 'exit 1' HUP INT TERM
 count=$1
@@ -268,14 +268,14 @@ exit "$code"
 
     #[test]
     fn a_checked_tarball_is_installed_with_a_list_the_uninstall_trusts() {
-        let app = CraftApp::by_id("wordcraft").unwrap();
+        let app = CraftApp::by_id("snipepad").unwrap();
         let desktop = format!("share/applications/{}.desktop", app.bundle_id());
-        let flat = ["top/wordcraft".to_string(), format!("top/{}.desktop", app.bundle_id()), "top/README".into()];
-        let laid_out = ["top/bin/wordcraft".to_string(), format!("top/{desktop}")];
-        let at_root = ["bin/wordcraft".to_string(), desktop.clone()];
+        let flat = ["top/snipepad".to_string(), format!("top/{}.desktop", app.bundle_id()), "top/README".into()];
+        let laid_out = ["top/bin/snipepad".to_string(), format!("top/{desktop}")];
+        let at_root = ["bin/snipepad".to_string(), desktop.clone()];
         for entries in [&flat[..], &laid_out[..], &at_root[..]] {
             let dir = tempfile::tempdir().unwrap();
-            let file = dir.path().join("wordcraft.tar.gz");
+            let file = dir.path().join("snipepad.tar.gz");
             super::super::tests::tarball(&file, &entries.iter().map(String::as_str).collect::<Vec<_>>());
             let download = checked(&file);
             let staging = dir.path().join("staging");
@@ -314,7 +314,7 @@ exit "$code"
         let mut header = tar::Header::new_gnu();
         header.set_size(2);
         header.set_mode(0o755);
-        archive.append_data(&mut header, "bin/wordcraft", &b"hi"[..]).unwrap();
+        archive.append_data(&mut header, "bin/snipepad", &b"hi"[..]).unwrap();
         let mut header = tar::Header::new_gnu();
         header.set_entry_type(tar::EntryType::Symlink);
         header.set_size(0);

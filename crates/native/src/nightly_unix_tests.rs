@@ -7,8 +7,8 @@ fn adapter(app: &str, os: Os, arch: Arch) -> Adapter {
     crate::nightly_profile::for_app(CraftApp::by_id(app).unwrap(), Platform { os, arch }).unwrap()
 }
 
-fn cadcraft_linux() -> Adapter {
-    adapter("cadcraft", Os::Linux, Arch::X64)
+fn snipecad_linux() -> Adapter {
+    adapter("snipecad", Os::Linux, Arch::X64)
 }
 fn same_directory(path: &Path, identity: &std::fs::Metadata) -> bool {
     std::fs::symlink_metadata(path)
@@ -23,7 +23,7 @@ fn install(package: Package<'_>, commit: &mut dyn FnMut(&Record) -> Result<(), S
     super::install(package, &mut |record| {
         commit(record)?;
         let mut manifest = crate::nightly_transaction::stored_manifest(&paths)?;
-        manifest.apps.insert("photocraft".into(), record.clone());
+        manifest.apps.insert("snipephoto".into(), record.clone());
         manifest.save(&paths.manifest())
     })
 }
@@ -52,13 +52,13 @@ pub(crate) fn archive(path: &Path, entries: &[(&str, &[u8], u32)]) {
         tar.append_data(&mut header, name, *bytes).unwrap();
     }
     // Synthetic resource, not a qualified or user-approved visual badge.
-    if entries.iter().any(|(name, _, _)| *name == "photocraft") {
+    if entries.iter().any(|(name, _, _)| *name == "snipephoto") {
         let bytes = b"synthetic badge fixture";
         let mut header = tar::Header::new_gnu();
         header.set_size(bytes.len() as u64);
         header.set_mode(0o600);
         header.set_cksum();
-        tar.append_data(&mut header, "photocraft-nightly.png", &bytes[..]).unwrap();
+        tar.append_data(&mut header, "snipephoto-nightly.png", &bytes[..]).unwrap();
     }
     tar.into_inner().unwrap().finish().unwrap();
 }
@@ -78,7 +78,7 @@ pub(crate) fn package<'a>(file: &'a Path, paths: &'a Paths, previous: Option<&'a
         && !paths.manifest().exists()
     {
         let mut manifest = crate::manifest::Manifest::default();
-        manifest.apps.insert("photocraft".into(), record.clone());
+        manifest.apps.insert("snipephoto".into(), record.clone());
         manifest.save(&paths.manifest()).unwrap();
     }
     Package {
@@ -96,21 +96,21 @@ pub(crate) fn package<'a>(file: &'a Path, paths: &'a Paths, previous: Option<&'a
 #[test]
 fn installing_updating_and_removing_the_nightly_cli_preserves_the_stable_cli() {
     let temp = tempfile::tempdir().unwrap();
-    let stable_root = Paths::under(temp.path()).apps().join("photocraft");
+    let stable_root = Paths::under(temp.path()).apps().join("snipephoto");
     std::fs::create_dir_all(&stable_root).unwrap();
-    let stable_cli = stable_root.join("photocraft-cli");
+    let stable_cli = stable_root.join("snipephoto-cli");
     std::fs::write(&stable_cli, b"stable CLI").unwrap();
 
     let paths = paths(temp.path());
     let file = temp.path().join("nightly.tar.gz");
     let mut cli = program();
-    archive(&file, &[("photocraft", &program(), 0o755), ("photocraft-cli", &cli, 0o755)]);
+    archive(&file, &[("snipephoto", &program(), 0o755), ("snipephoto-cli", &cli, 0o755)]);
     let first = install(package(&file, &paths, None), &mut |_| Ok(())).unwrap();
-    let nightly_cli = paths.apps().join("photocraft/photocraft-cli");
+    let nightly_cli = paths.apps().join("snipephoto/snipephoto-cli");
     assert!(first.files.contains(&nightly_cli));
     assert_eq!(std::fs::read(&nightly_cli).unwrap(), cli);
     cli.extend_from_slice(b"new build");
-    archive(&file, &[("photocraft", &program(), 0o755), ("photocraft-cli", &cli, 0o755)]);
+    archive(&file, &[("snipephoto", &program(), 0o755), ("snipephoto-cli", &cli, 0o755)]);
     let updated = install(package(&file, &paths, Some(&first)), &mut |_| Ok(())).unwrap();
     assert_eq!(std::fs::read(&nightly_cli).unwrap(), cli);
     remove(Adapter::PhotoCraftLinuxV1, &updated, &paths).unwrap();
@@ -124,8 +124,8 @@ fn root_replacement_before_first_copy_is_refused() {
     let temp = tempfile::tempdir().unwrap();
     let paths = paths(temp.path());
     let file = temp.path().join("nightly.tar.gz");
-    archive(&file, &[("photocraft", &program(), 0o755)]);
-    let root = paths.apps().join("photocraft");
+    archive(&file, &[("snipephoto", &program(), 0o755)]);
+    let root = paths.apps().join("snipephoto");
     let moved = temp.path().join("reserved-root-moved-away");
     let mut committed = false;
     let mut foreign_identity = None;
@@ -154,7 +154,7 @@ fn root_replacement_before_first_copy_is_refused() {
     assert_eq!(std::fs::read_dir(moved).unwrap().count(), 0);
     let error = result.unwrap_err();
     let recovery = Path::new(error.split("Recovery files: ").nth(1).unwrap());
-    assert_eq!(std::fs::read(recovery.join("unpacked/photocraft")).unwrap(), program());
+    assert_eq!(std::fs::read(recovery.join("unpacked/snipephoto")).unwrap(), program());
 }
 
 #[cfg(target_os = "linux")]
@@ -165,12 +165,12 @@ fn replacement_after_backup_keeps_old_bytes_and_never_restores_into_foreign_root
     let file = temp.path().join("nightly.tar.gz");
     let mut old_program = program();
     old_program.extend_from_slice(b"old program");
-    archive(&file, &[("photocraft", &old_program, 0o755), ("NOTICE", b"old notice", 0o644)]);
+    archive(&file, &[("snipephoto", &old_program, 0o755), ("NOTICE", b"old notice", 0o644)]);
     let previous = install(package(&file, &paths, None), &mut |_| Ok(())).unwrap();
-    let root = paths.apps().join("photocraft");
+    let root = paths.apps().join("snipephoto");
     let moved = temp.path().join("backed-up-root-moved-away");
     std::fs::write(root.join("user.txt"), b"existing foreign data").unwrap();
-    archive(&file, &[("photocraft", &program(), 0o755), ("NOTICE", b"new notice", 0o644)]);
+    archive(&file, &[("snipephoto", &program(), 0o755), ("NOTICE", b"new notice", 0o644)]);
     let mut committed = false;
     let mut foreign_identity = None;
     let error = install_with_checkpoints(
@@ -196,7 +196,7 @@ fn replacement_after_backup_keeps_old_bytes_and_never_restores_into_foreign_root
     assert_eq!(std::fs::read_dir(&root).unwrap().count(), 1);
     assert_eq!(std::fs::read(moved.join("user.txt")).unwrap(), b"existing foreign data");
     let recovery = Path::new(error.split("Recovery files: ").nth(1).unwrap());
-    assert_eq!(std::fs::read(moved.join("photocraft")).unwrap(), old_program);
+    assert_eq!(std::fs::read(moved.join("snipephoto")).unwrap(), old_program);
     assert_eq!(std::fs::read(moved.join("NOTICE")).unwrap(), b"old notice");
     // Restore is fd-relative into the held original root, never the arriving directory.
     assert_eq!(std::fs::read(recovery.join("unpacked/NOTICE")).unwrap(), b"new notice");
@@ -208,8 +208,8 @@ fn root_replacement_at_final_checkpoint_never_calls_commit() {
     let temp = tempfile::tempdir().unwrap();
     let paths = paths(temp.path());
     let file = temp.path().join("nightly.tar.gz");
-    archive(&file, &[("photocraft", &program(), 0o755)]);
-    let root = paths.apps().join("photocraft");
+    archive(&file, &[("snipephoto", &program(), 0o755)]);
+    let root = paths.apps().join("snipephoto");
     let moved = temp.path().join("copied-root-moved-away");
     let mut committed = false;
     let result = install_with_checkpoints(
@@ -232,7 +232,7 @@ fn root_replacement_at_final_checkpoint_never_calls_commit() {
     assert_eq!(std::fs::read_dir(&moved).unwrap().count(), 0);
     let error = result.unwrap_err();
     let recovery = Path::new(error.split("Recovery files: ").nth(1).unwrap());
-    assert_eq!(std::fs::read(recovery.join("unpacked/photocraft")).unwrap(), program());
+    assert_eq!(std::fs::read(recovery.join("unpacked/snipephoto")).unwrap(), program());
 }
 
 #[test]
@@ -258,8 +258,8 @@ fn failed_fresh_commit_is_retryable_and_never_removes_an_unowned_directory() {
     let temp = tempfile::tempdir().unwrap();
     let paths = paths(temp.path());
     let file = temp.path().join("nightly.tar.gz");
-    archive(&file, &[("photocraft", &program(), 0o755)]);
-    let root = paths.apps().join("photocraft");
+    archive(&file, &[("snipephoto", &program(), 0o755)]);
+    let root = paths.apps().join("snipephoto");
     assert!(install(package(&file, &paths, None), &mut |_| Err("manifest failed".into())).is_err());
     assert!(!root.exists(), "rollback must release the newly-created empty folder for a retry");
     let record = install(package(&file, &paths, None), &mut |_| Ok(())).unwrap();
@@ -276,11 +276,11 @@ fn update_failure_restores_owned_bytes_modes_and_keeps_foreign_files_and_profile
     let temp = tempfile::tempdir().unwrap();
     let paths = paths(temp.path());
     let file = temp.path().join("nightly.tar.gz");
-    archive(&file, &[("photocraft", &program(), 0o755), ("NOTICE", b"old notice", 0o644)]);
+    archive(&file, &[("snipephoto", &program(), 0o755), ("NOTICE", b"old notice", 0o644)]);
     let record = install(package(&file, &paths, None), &mut |_| Ok(())).unwrap();
     std::fs::set_permissions(&record.path, std::fs::Permissions::from_mode(0o751)).unwrap();
     let old_program = std::fs::read(&record.path).unwrap();
-    let root = paths.apps().join("photocraft");
+    let root = paths.apps().join("snipephoto");
     let foreign = root.join("user.txt");
     std::fs::write(&foreign, b"foreign").unwrap();
     let profile = Adapter::PhotoCraftLinuxV1.profile_root(&paths).unwrap();
@@ -288,7 +288,7 @@ fn update_failure_restores_owned_bytes_modes_and_keeps_foreign_files_and_profile
     std::fs::write(profile.join("preferences"), b"user preferences").unwrap();
     let mut changed = program();
     changed.extend_from_slice(b"different replacement executable");
-    archive(&file, &[("photocraft", &changed, 0o755), ("NOTICE", b"new notice", 0o644)]);
+    archive(&file, &[("snipephoto", &changed, 0o755), ("NOTICE", b"new notice", 0o644)]);
     assert!(install(package(&file, &paths, Some(&record)), &mut |_| Err("commit failed".into())).is_err());
     assert_eq!(std::fs::read(root.join("NOTICE")).unwrap(), b"old notice");
     assert_eq!(std::fs::read(&record.path).unwrap(), old_program);
@@ -305,8 +305,8 @@ fn failed_commit_preserves_arriving_files_in_a_fresh_owned_directory() {
     let temp = tempfile::tempdir().unwrap();
     let paths = paths(temp.path());
     let file = temp.path().join("nightly.tar.gz");
-    archive(&file, &[("photocraft", &program(), 0o755)]);
-    let arriving = paths.apps().join("photocraft/arriving.txt");
+    archive(&file, &[("snipephoto", &program(), 0o755)]);
+    let arriving = paths.apps().join("snipephoto/arriving.txt");
     assert!(
         install(package(&file, &paths, None), &mut |_| {
             std::fs::write(&arriving, b"arrived").unwrap();
@@ -323,8 +323,8 @@ fn failed_fresh_commit_never_removes_an_arriving_empty_program_directory() {
     let temp = tempfile::tempdir().unwrap();
     let paths = paths(temp.path());
     let file = temp.path().join("nightly.tar.gz");
-    archive(&file, &[("photocraft", &program(), 0o755)]);
-    let program_root = paths.apps().join("photocraft");
+    archive(&file, &[("snipephoto", &program(), 0o755)]);
+    let program_root = paths.apps().join("snipephoto");
     let moved = temp.path().join("moved-program");
     let mut arriving_identity = None;
     let error = install(package(&file, &paths, None), &mut |_| {
@@ -339,7 +339,7 @@ fn failed_fresh_commit_never_removes_an_arriving_empty_program_directory() {
     assert_eq!(std::fs::read_dir(program_root).unwrap().count(), 0);
     assert_eq!(std::fs::read_dir(&moved).unwrap().count(), 0);
     let recovery = Path::new(error.split("Recovery files: ").nth(1).unwrap());
-    assert_eq!(std::fs::read(recovery.join("unpacked/photocraft")).unwrap(), program());
+    assert_eq!(std::fs::read(recovery.join("unpacked/snipephoto")).unwrap(), program());
 }
 
 #[cfg(target_os = "linux")]
@@ -348,7 +348,7 @@ fn rollback_does_not_truncate_a_file_that_arrived_in_place_of_a_new_program() {
     let temp = tempfile::tempdir().unwrap();
     let paths = paths(temp.path());
     let file = temp.path().join("nightly.tar.gz");
-    archive(&file, &[("photocraft", &program(), 0o755)]);
+    archive(&file, &[("snipephoto", &program(), 0o755)]);
     let record = install(package(&file, &paths, None), &mut |_| Ok(())).unwrap();
     let elsewhere = temp.path().join("new-program");
     let error = install(package(&file, &paths, Some(&record)), &mut |new| {
@@ -360,7 +360,7 @@ fn rollback_does_not_truncate_a_file_that_arrived_in_place_of_a_new_program() {
     assert!(error.contains("Recovery files:"), "{error}");
     assert_eq!(std::fs::read(&record.path).unwrap(), b"arriving foreign data");
     let recovery = error.split("Recovery files: ").nth(1).unwrap();
-    assert_eq!(std::fs::read(Path::new(recovery).join("backup/photocraft")).unwrap(), program());
+    assert_eq!(std::fs::read(Path::new(recovery).join("backup/snipephoto")).unwrap(), program());
 }
 
 #[cfg(target_os = "linux")]
@@ -369,11 +369,11 @@ fn unrecorded_collisions_hardlinks_and_changed_parent_aliases_refuse_before_repl
     let temp = tempfile::tempdir().unwrap();
     let paths = paths(temp.path());
     let file = temp.path().join("nightly.tar.gz");
-    archive(&file, &[("photocraft", &program(), 0o755)]);
+    archive(&file, &[("snipephoto", &program(), 0o755)]);
     let record = install(package(&file, &paths, None), &mut |_| Ok(())).unwrap();
-    let foreign = paths.apps().join("photocraft/NOTICE");
+    let foreign = paths.apps().join("snipephoto/NOTICE");
     std::fs::write(&foreign, b"foreign notice").unwrap();
-    archive(&file, &[("photocraft", &program(), 0o755), ("NOTICE", b"payload notice", 0o644)]);
+    archive(&file, &[("snipephoto", &program(), 0o755), ("NOTICE", b"payload notice", 0o644)]);
     assert!(install(package(&file, &paths, Some(&record)), &mut |_| Ok(())).is_err());
     assert_eq!(std::fs::read(&foreign).unwrap(), b"foreign notice");
     let link = temp.path().join("stable-hardlink");
@@ -381,10 +381,10 @@ fn unrecorded_collisions_hardlinks_and_changed_parent_aliases_refuse_before_repl
     assert!(Adapter::PhotoCraftLinuxV1.validate_record(&paths, &record).is_err());
     std::fs::remove_file(&link).unwrap();
     let moved = temp.path().join("moved-program");
-    std::fs::rename(paths.apps().join("photocraft"), &moved).unwrap();
-    std::os::unix::fs::symlink(&moved, paths.apps().join("photocraft")).unwrap();
+    std::fs::rename(paths.apps().join("snipephoto"), &moved).unwrap();
+    std::os::unix::fs::symlink(&moved, paths.apps().join("snipephoto")).unwrap();
     assert!(Adapter::PhotoCraftLinuxV1.validate_record(&paths, &record).is_err());
-    assert_eq!(std::fs::read(moved.join("photocraft")).unwrap(), program());
+    assert_eq!(std::fs::read(moved.join("snipephoto")).unwrap(), program());
 }
 
 // Setup failures (such as platform admission) must fail the test, never count as a rejection.
@@ -414,7 +414,7 @@ fn archive_rejects_traversal_links_special_files_aliases_duplicates_and_size_bom
         header.set_mode(0o644);
         header.set_entry_type(kind);
         header.set_cksum();
-        tar.append_data(&mut header, "photocraft", &b""[..]).unwrap();
+        tar.append_data(&mut header, "snipephoto", &b""[..]).unwrap();
         tar.into_inner().unwrap().finish().unwrap();
         assert!(extract_rejected(&file, &out).is_err());
     }
@@ -445,22 +445,22 @@ fn archive_rejects_traversal_links_special_files_aliases_duplicates_and_size_bom
         assert!(safe_relative(Path::new(unsafe_path)).is_err(), "{unsafe_path}");
     }
     let mut inventory = Inventory::new();
-    inventory.add("photocraft".into(), 1, false).unwrap();
+    inventory.add("snipephoto".into(), 1, false).unwrap();
     assert!(inventory.add("PhotoCraft".into(), 1, false).is_err());
     assert!(Inventory::new().add("bomb".into(), MAX_BYTES + 1, false).is_err());
     assert!(
         layout(
             Adapter::PhotoCraftLinuxV1,
-            &["photocraft".into(), "photocraft-nightly.png".into()],
-            &["photocraft".into(), "photocraft-nightly.png".into(), "photocraft-cli".into()]
+            &["snipephoto".into(), "snipephoto-nightly.png".into()],
+            &["snipephoto".into(), "snipephoto-nightly.png".into(), "snipephoto-cli".into()]
         )
         .is_err()
     );
     assert!(
         layout(
             Adapter::PhotoCraftLinuxV1,
-            &["photocraft".into(), "photocraft-nightly.png".into()],
-            &["photocraft".into(), "photocraft-nightly.png".into(), "portable.txt".into()]
+            &["snipephoto".into(), "snipephoto-nightly.png".into()],
+            &["snipephoto".into(), "snipephoto-nightly.png".into(), "portable.txt".into()]
         )
         .is_err()
     );
@@ -471,7 +471,7 @@ fn app_specific_stable_roots_refuse_ancestors_descendants_and_aliases_but_allow_
     let temp = tempfile::tempdir().unwrap();
     let root = temp.path().canonicalize().unwrap();
     let shared = root.join(".local/share");
-    let stable = shared.join("photocraft");
+    let stable = shared.join("snipephoto");
     std::fs::create_dir_all(&stable).unwrap();
     std::fs::write(stable.join("sentinel"), b"stable").unwrap();
     for candidate in [&stable, &stable.join("nested"), &shared] {
@@ -512,7 +512,7 @@ fn a_custom_stable_install_record_is_a_read_only_fence_before_nightly_extraction
     let stable_manifest = Paths::under(temp.path()).manifest();
     let mut manifest = crate::manifest::Manifest::default();
     manifest.apps.insert(
-        "photocraft".into(),
+        "snipephoto".into(),
         Record {
             version: "1.0.0".into(),
             kind: snipe_hub_core::PackageKind::AppImage,
@@ -546,7 +546,7 @@ fn archive_mutation_after_extraction_refuses_before_old_program_or_records_move(
     let temp = tempfile::tempdir().unwrap();
     let paths = paths(temp.path());
     let file = temp.path().join("new-signed-successor.tar.gz");
-    archive(&file, &[("photocraft", &program(), 0o755)]);
+    archive(&file, &[("snipephoto", &program(), 0o755)]);
     let old = install(package(&file, &paths, None), &mut |_| Ok(())).unwrap();
     let before = std::fs::read(&old.path).unwrap();
     let profile = Adapter::PhotoCraftLinuxV1.profile_root(&paths).unwrap();
@@ -554,12 +554,12 @@ fn archive_mutation_after_extraction_refuses_before_old_program_or_records_move(
     let personal = profile.join("private.txt");
     std::fs::write(&personal, b"do not change").unwrap();
     let mut manifest = crate::manifest::Manifest::default();
-    manifest.apps.insert("photocraft".into(), old.clone());
+    manifest.apps.insert("snipephoto".into(), old.clone());
     manifest.save(&paths.manifest()).unwrap();
     let manifest_before = std::fs::read(paths.manifest()).unwrap();
     let mut replacement = program();
     replacement.extend_from_slice(b"new executable");
-    archive(&file, &[("photocraft", &replacement, 0o755)]);
+    archive(&file, &[("snipephoto", &replacement, 0o755)]);
     let mut committed = false;
     let result = install_with_checkpoints(
         package(&file, &paths, Some(&old)),
@@ -585,7 +585,7 @@ fn archive_mutation_after_extraction_refuses_before_old_program_or_records_move(
 fn mac_layout_accepts_a_stapled_notarization_ticket_but_no_other_bundle_additions() {
     let contents = Path::new("PhotoCraft Nightly.app/Contents");
     let mut files: Vec<PathBuf> =
-        ["MacOS/PhotoCraft", "Info.plist", "Resources/photocraft-nightly.icns", "_CodeSignature/CodeResources", "CodeResources"]
+        ["MacOS/PhotoCraft", "Info.plist", "Resources/snipephoto-nightly.icns", "_CodeSignature/CodeResources", "CodeResources"]
             .iter()
             .map(|file| contents.join(file))
             .collect();
@@ -616,8 +616,8 @@ fn mac_nightly_requires_the_pinned_team_its_own_identifier_and_notarization() {
     .unwrap();
     let identity = calls.iter().flatten().find(|arg| arg.contains("subject.OU")).unwrap();
     assert!(identity.contains(crate::nightly_trust::MAC_TEAM.unwrap()));
-    assert!(identity.contains("identifier \"ai.storyteller.photocraft.nightly\""));
-    assert!(!identity.contains("identifier \"ai.storyteller.photocraft\""), "the stable identifier cannot stand in for the Nightly");
+    assert!(identity.contains("identifier \"com.snipebrowser.snipephoto.nightly\""));
+    assert!(!identity.contains("identifier \"com.snipebrowser.snipephoto\""), "the stable identifier cannot stand in for the Nightly");
     assert!(calls.iter().any(|args| args.iter().any(|arg| arg == "--check-notarization")));
     assert!(calls.iter().any(|args| args.iter().any(|arg| arg == "--assess")));
     let refused = verify_mac_signature(Adapter::PhotoCraftMacV1, bundle, |_, args, _| {
@@ -630,111 +630,111 @@ fn mac_nightly_requires_the_pinned_team_its_own_identifier_and_notarization() {
     assert!(refused.unwrap_err().contains("not notarized"));
 }
 
-/// cadcraft's Linux flavor is its launcher script, the program beside it, its badge and notices:
+/// snipecad's Linux flavor is its launcher script, the program beside it, its badge and notices:
 /// the matching CLI is optional, and PhotoCraft's badge is not its own.
 #[test]
-fn cadcraft_linux_layout_requires_its_script_and_binary_and_refuses_other_content() {
-    let cadcraft = cadcraft_linux();
+fn snipecad_linux_layout_requires_its_script_and_binary_and_refuses_other_content() {
+    let snipecad = snipecad_linux();
     let files = |extra: &[&str]| {
-        let mut files = vec![PathBuf::from("cadcraft"), PathBuf::from("cadcraft-bin")];
-        files.extend(cadcraft.badge());
+        let mut files = vec![PathBuf::from("snipecad"), PathBuf::from("snipecad-bin")];
+        files.extend(snipecad.badge());
         files.push(PathBuf::from("LICENSE"));
         files.extend(extra.iter().map(PathBuf::from));
         files
     };
-    assert_eq!(validate_layout(cadcraft, &files(&[])), Ok(()));
-    assert!(validate_layout(cadcraft, &files(&["cadcraft-cli"])).is_ok());
-    assert!(validate_layout(cadcraft, &files(&["photocraft-cli"])).is_err());
+    assert_eq!(validate_layout(snipecad, &files(&[])), Ok(()));
+    assert!(validate_layout(snipecad, &files(&["snipecad-cli"])).is_ok());
+    assert!(validate_layout(snipecad, &files(&["snipephoto-cli"])).is_err());
     let missing = |drop: &str| {
         let kept: Vec<PathBuf> = files(&[]).into_iter().filter(|file| file != Path::new(drop)).collect();
-        validate_layout(cadcraft, &kept)
+        validate_layout(snipecad, &kept)
     };
-    assert!(missing("cadcraft-bin").is_err(), "missing the program the launcher script starts");
-    assert!(missing("cadcraft").is_err(), "missing the entrypoint the Launcher opens");
-    if let Some(badge) = cadcraft.badge() {
+    assert!(missing("snipecad-bin").is_err(), "missing the program the launcher script starts");
+    assert!(missing("snipecad").is_err(), "missing the entrypoint the Launcher opens");
+    if let Some(badge) = snipecad.badge() {
         assert!(files(&[]).iter().any(|file| file == &badge));
         assert!(missing(badge.to_str().unwrap()).is_err(), "missing the declared badge");
     }
-    for unwanted in ["helper", "sub/cadcraft", "photocraft-nightly.png", "portable.txt"] {
+    for unwanted in ["helper", "sub/snipecad", "snipephoto-nightly.png", "portable.txt"] {
         assert!(!files(&[]).iter().any(|file| file == Path::new(unwanted)), "{unwanted} is not this row's own content");
-        assert!(validate_layout(cadcraft, &files(&[unwanted])).is_err(), "{unwanted}");
+        assert!(validate_layout(snipecad, &files(&[unwanted])).is_err(), "{unwanted}");
     }
     assert!(
-        layout(cadcraft, &files(&[]), &[PathBuf::from("bin"), PathBuf::from("bin/cadcraft")]).is_err(),
+        layout(snipecad, &files(&[]), &[PathBuf::from("bin"), PathBuf::from("bin/snipecad")]).is_err(),
         "a nested directory entry is not this flat flavor"
     );
     // PhotoCraft keeps its own badge, and the Windows row is still not a Unix flavor.
-    assert!(validate_layout(Adapter::PhotoCraftLinuxV1, &[PathBuf::from("photocraft")]).is_err());
-    assert!(layout(Adapter::PhotoCraftLinuxV1, &["photocraft".into(), "photocraft-nightly.png".into()], &[]).is_ok());
-    assert!(validate_layout(Adapter::PhotoCraftWindowsV1, &[PathBuf::from("photocraft.exe")]).is_err());
+    assert!(validate_layout(Adapter::PhotoCraftLinuxV1, &[PathBuf::from("snipephoto")]).is_err());
+    assert!(layout(Adapter::PhotoCraftLinuxV1, &["snipephoto".into(), "snipephoto-nightly.png".into()], &[]).is_ok());
+    assert!(validate_layout(Adapter::PhotoCraftWindowsV1, &[PathBuf::from("snipephoto.exe")]).is_err());
 }
 
 /// Only the entrypoint, its GUI binary, and the matching CLI may be executable.
 #[test]
-fn cadcraft_linux_content_refuses_a_second_executable() {
+fn snipecad_linux_content_refuses_a_second_executable() {
     let temp = tempfile::tempdir().unwrap();
     let root = temp.path().canonicalize().unwrap();
-    let cadcraft = cadcraft_linux();
-    for (name, mode) in [("cadcraft", 0o755), ("cadcraft-bin", 0o755), ("cadcraft-nightly.png", 0o644), ("LICENSE", 0o644)] {
+    let snipecad = snipecad_linux();
+    for (name, mode) in [("snipecad", 0o755), ("snipecad-bin", 0o755), ("snipecad-nightly.png", 0o644), ("LICENSE", 0o644)] {
         std::fs::write(root.join(name), b"fixture").unwrap();
         std::fs::set_permissions(root.join(name), std::fs::Permissions::from_mode(mode)).unwrap();
     }
-    let files: Vec<PathBuf> = ["cadcraft", "cadcraft-bin", "cadcraft-nightly.png", "LICENSE"].iter().map(PathBuf::from).collect();
-    assert_eq!(verify_content(cadcraft, &root, &files), Ok(()));
+    let files: Vec<PathBuf> = ["snipecad", "snipecad-bin", "snipecad-nightly.png", "LICENSE"].iter().map(PathBuf::from).collect();
+    assert_eq!(verify_content(snipecad, &root, &files), Ok(()));
     std::fs::set_permissions(root.join("LICENSE"), std::fs::Permissions::from_mode(0o755)).unwrap();
-    assert!(verify_content(cadcraft, &root, &files).is_err());
+    assert!(verify_content(snipecad, &root, &files).is_err());
 }
 
 /// A row with its own binary ships a launcher script: it starts the x86_64 ELF beside it and is
 /// itself an ELF or a `#!` program. Anything else refuses, and PhotoCraft still needs its ELF.
 #[test]
-fn cadcraft_linux_structure_accepts_a_shebang_script_beside_its_elf_and_refuses_anything_else() {
+fn snipecad_linux_structure_accepts_a_shebang_script_beside_its_elf_and_refuses_anything_else() {
     let temp = tempfile::tempdir().unwrap();
     let root = temp.path().canonicalize().unwrap();
-    let cadcraft = cadcraft_linux();
-    let script = root.join("cadcraft");
-    let binary = root.join("cadcraft-bin");
+    let snipecad = snipecad_linux();
+    let script = root.join("snipecad");
+    let binary = root.join("snipecad-bin");
     let elf = |path: &Path| {
         std::fs::write(path, program()).unwrap();
         std::fs::set_permissions(path, std::fs::Permissions::from_mode(0o755)).unwrap();
     };
     elf(&binary);
-    std::fs::write(&script, b"exec ./cadcraft-bin \"$@\"\n").unwrap();
+    std::fs::write(&script, b"exec ./snipecad-bin \"$@\"\n").unwrap();
     std::fs::set_permissions(&script, std::fs::Permissions::from_mode(0o755)).unwrap();
-    assert!(verify_linux_structure(cadcraft, &root, &script).is_err(), "a launcher script without a shebang");
-    std::fs::write(&script, b"#!/bin/sh\nexec \"$(dirname \"$0\")/cadcraft-bin\" \"$@\"\n").unwrap();
-    assert_eq!(verify_linux_structure(cadcraft, &root, &script), Ok(()));
+    assert!(verify_linux_structure(snipecad, &root, &script).is_err(), "a launcher script without a shebang");
+    std::fs::write(&script, b"#!/bin/sh\nexec \"$(dirname \"$0\")/snipecad-bin\" \"$@\"\n").unwrap();
+    assert_eq!(verify_linux_structure(snipecad, &root, &script), Ok(()));
     elf(&script);
-    assert_eq!(verify_linux_structure(cadcraft, &root, &script), Ok(()), "an ELF entrypoint is also a launcher");
+    assert_eq!(verify_linux_structure(snipecad, &root, &script), Ok(()), "an ELF entrypoint is also a launcher");
     std::fs::write(&binary, b"#!/bin/sh\n").unwrap();
     std::fs::set_permissions(&binary, std::fs::Permissions::from_mode(0o755)).unwrap();
-    assert!(verify_linux_structure(cadcraft, &root, &script).is_err(), "the binary must be an x86_64 ELF");
+    assert!(verify_linux_structure(snipecad, &root, &script).is_err(), "the binary must be an x86_64 ELF");
     elf(&binary);
     std::fs::set_permissions(&binary, std::fs::Permissions::from_mode(0o644)).unwrap();
-    assert!(verify_linux_structure(cadcraft, &root, &script).is_err(), "a non-executable binary");
+    assert!(verify_linux_structure(snipecad, &root, &script).is_err(), "a non-executable binary");
     std::fs::remove_file(&binary).unwrap();
-    assert!(verify_linux_structure(cadcraft, &root, &script).is_err(), "a missing binary");
+    assert!(verify_linux_structure(snipecad, &root, &script).is_err(), "a missing binary");
 }
 
-/// The os() dispatch keeps PhotoCraft's Linux entrypoint an ELF and routes cadcraft's script row
+/// The os() dispatch keeps PhotoCraft's Linux entrypoint an ELF and routes snipecad's script row
 /// to the same Linux check on this platform.
 #[cfg(target_os = "linux")]
 #[test]
 fn linux_dispatch_keeps_photocrafts_elf_entrypoint_and_accepts_cadcrafts_script_row() {
     let temp = tempfile::tempdir().unwrap();
     let root = temp.path().canonicalize().unwrap();
-    let entrypoint = root.join("photocraft");
+    let entrypoint = root.join("snipephoto");
     std::fs::write(&entrypoint, b"#!/bin/sh\n").unwrap();
     std::fs::set_permissions(&entrypoint, std::fs::Permissions::from_mode(0o755)).unwrap();
     assert!(verify_structure(Adapter::PhotoCraftLinuxV1, &root, VERSION).is_err(), "PhotoCraft has no script in between");
     std::fs::write(&entrypoint, program()).unwrap();
     assert_eq!(verify_structure(Adapter::PhotoCraftLinuxV1, &root, VERSION), Ok(()));
-    let cadcraft = cadcraft_linux();
-    std::fs::write(root.join("cadcraft"), b"#!/bin/sh\n").unwrap();
-    std::fs::set_permissions(root.join("cadcraft"), std::fs::Permissions::from_mode(0o755)).unwrap();
-    std::fs::write(root.join("cadcraft-bin"), program()).unwrap();
-    std::fs::set_permissions(root.join("cadcraft-bin"), std::fs::Permissions::from_mode(0o755)).unwrap();
-    assert_eq!(verify_structure(cadcraft, &root, VERSION), Ok(()));
+    let snipecad = snipecad_linux();
+    std::fs::write(root.join("snipecad"), b"#!/bin/sh\n").unwrap();
+    std::fs::set_permissions(root.join("snipecad"), std::fs::Permissions::from_mode(0o755)).unwrap();
+    std::fs::write(root.join("snipecad-bin"), program()).unwrap();
+    std::fs::set_permissions(root.join("snipecad-bin"), std::fs::Permissions::from_mode(0o755)).unwrap();
+    assert_eq!(verify_structure(snipecad, &root, VERSION), Ok(()));
 }
 
 /// The Linux fence names the row's own app: the XDG roots and system install paths for it, so a
@@ -743,18 +743,18 @@ fn linux_dispatch_keeps_photocrafts_elf_entrypoint_and_accepts_cadcrafts_script_
 fn linux_stable_fence_uses_the_rows_app_and_refuses_overlapping_nightly_data() {
     let temp = tempfile::tempdir().unwrap();
     let home = temp.path().canonicalize().unwrap();
-    let cadcraft = cadcraft_linux();
+    let snipecad = snipecad_linux();
     let config = home.join("config");
-    std::fs::create_dir_all(config.join("cadcraft")).unwrap();
-    let protected = linux_stable_paths(cadcraft, &home, [Some(config.clone().into_os_string()), None, None, None]).unwrap();
-    for expected in [config.join("cadcraft"), home.join(".local/share/cadcraft"), home.join(".cache/cadcraft"), home.join(".local/state/cadcraft")] {
+    std::fs::create_dir_all(config.join("snipecad")).unwrap();
+    let protected = linux_stable_paths(snipecad, &home, [Some(config.clone().into_os_string()), None, None, None]).unwrap();
+    for expected in [config.join("snipecad"), home.join(".local/share/snipecad"), home.join(".cache/snipecad"), home.join(".local/state/snipecad")] {
         assert!(protected.contains(&expected), "{expected:?}");
     }
-    for system in ["/usr/bin/cadcraft", "/usr/local/bin/cadcraft", "/opt/cadcraft"] {
+    for system in ["/usr/bin/snipecad", "/usr/local/bin/snipecad", "/opt/snipecad"] {
         assert!(protected.contains(&PathBuf::from(system)), "{system}");
     }
-    assert!(!protected.iter().any(|path| path.to_string_lossy().contains("photocraft")));
-    let inside = config.join("cadcraft/nightly");
+    assert!(!protected.iter().any(|path| path.to_string_lossy().contains("snipephoto")));
+    let inside = config.join("snipecad/nightly");
     std::fs::create_dir_all(&inside).unwrap();
     assert!(disjoint(std::slice::from_ref(&inside), &protected).is_err());
     let elsewhere = home.join(".local/share/snipe-hub/pre-release/v1/data");
@@ -763,48 +763,48 @@ fn linux_stable_fence_uses_the_rows_app_and_refuses_overlapping_nightly_data() {
 }
 
 /// The macOS fence keeps every path main already protected for PhotoCraft, and another app's
-/// names come from its own row (`CADCraft`, `Cadcraft`, `ai.storyteller.cadcraft`), never borrowed.
+/// names come from its own row (`CADCraft`, `SnipeCAD`, `com.snipebrowser.snipecad`), never borrowed.
 #[test]
 fn mac_stable_fence_keeps_photo_crafts_old_list_and_uses_each_apps_own_names() {
     let home = Path::new("/Users/someone");
     let photo = mac_stable_paths(Adapter::PhotoCraftMacV1, home);
     for old in [
-        "Library/Application Support/Photocraft",
+        "Library/Application Support/SnipePhoto",
         "Library/Application Support/PhotoCraft",
-        "Library/Caches/Photocraft",
-        "Library/Caches/ai.storyteller.photocraft",
+        "Library/Caches/SnipePhoto",
+        "Library/Caches/com.snipebrowser.snipephoto",
         "Library/Caches/PhotoCraft",
-        "Library/Preferences/Photocraft",
-        "Library/Preferences/ai.storyteller.photocraft.plist",
-        "Library/Saved Application State/ai.storyteller.photocraft.savedState",
-        "Library/WebKit/ai.storyteller.photocraft",
-        "Library/HTTPStorages/ai.storyteller.photocraft",
+        "Library/Preferences/SnipePhoto",
+        "Library/Preferences/com.snipebrowser.snipephoto.plist",
+        "Library/Saved Application State/com.snipebrowser.snipephoto.savedState",
+        "Library/WebKit/com.snipebrowser.snipephoto",
+        "Library/HTTPStorages/com.snipebrowser.snipephoto",
         "Applications/PhotoCraft.app",
     ] {
         assert!(photo.contains(&home.join(old)), "{old}");
     }
     assert!(photo.contains(&PathBuf::from("/Applications/PhotoCraft.app")));
-    let cadcraft = mac_stable_paths_for("cadcraft", "CADCraft", "ai.storyteller.cadcraft", home);
+    let snipecad = mac_stable_paths_for("snipecad", "CADCraft", "com.snipebrowser.snipecad", home);
     for expected in [
         "Library/Application Support/CADCraft",
-        "Library/Application Support/Cadcraft",
-        "Library/Caches/Cadcraft",
-        "Library/Caches/ai.storyteller.cadcraft",
-        "Library/Preferences/Cadcraft",
-        "Library/Preferences/ai.storyteller.cadcraft.plist",
-        "Library/Saved Application State/ai.storyteller.cadcraft.savedState",
-        "Library/WebKit/ai.storyteller.cadcraft",
-        "Library/HTTPStorages/ai.storyteller.cadcraft",
+        "Library/Application Support/SnipeCAD",
+        "Library/Caches/SnipeCAD",
+        "Library/Caches/com.snipebrowser.snipecad",
+        "Library/Preferences/SnipeCAD",
+        "Library/Preferences/com.snipebrowser.snipecad.plist",
+        "Library/Saved Application State/com.snipebrowser.snipecad.savedState",
+        "Library/WebKit/com.snipebrowser.snipecad",
+        "Library/HTTPStorages/com.snipebrowser.snipecad",
         "Applications/CADCraft.app",
     ] {
-        assert!(cadcraft.contains(&home.join(expected)), "{expected}");
+        assert!(snipecad.contains(&home.join(expected)), "{expected}");
     }
-    assert!(cadcraft.contains(&PathBuf::from("/Applications/CADCraft.app")));
-    assert!(!cadcraft.iter().any(|path| path.to_string_lossy().contains("hotocraft")));
+    assert!(snipecad.contains(&PathBuf::from("/Applications/CADCraft.app")));
+    assert!(!snipecad.iter().any(|path| path.to_string_lossy().contains("hotocraft")));
     // Its own row admits it on macOS, under its own bundle and display name, and the plist key
     // stays derived from that name rather than guessed per app.
-    let cad = crate::nightly_profile::for_app(CraftApp::by_id("cadcraft").unwrap(), Platform { os: Os::MacOs, arch: Arch::Arm64 }).unwrap();
-    assert_eq!(cad.bundle(), Some(("CADCraft Nightly.app".into(), "ai.storyteller.cadcraft.nightly".into())));
+    let cad = crate::nightly_profile::for_app(CraftApp::by_id("snipecad").unwrap(), Platform { os: Os::MacOs, arch: Arch::Arm64 }).unwrap();
+    assert_eq!(cad.bundle(), Some(("CADCraft Nightly.app".into(), "com.snipebrowser.snipecad.nightly".into())));
     assert_eq!(mac_version_key("PhotoCraft"), "PhotoCraftVersion");
     assert_eq!(mac_version_key("CADCraft"), "CADCraftVersion");
 }
@@ -841,7 +841,7 @@ fn nightly_appimage_install_update_validate_approve_and_remove_transact_cleanly(
     let sha_v1 = crate::http::sha256_file(&src_v1).unwrap();
     let sha_v2 = crate::http::sha256_file(&src_v2).unwrap();
 
-    // Fresh install commits the single private AppImage under paths.apps().join("photocraft").
+    // Fresh install commits the single private AppImage under paths.apps().join("snipephoto").
     let lease = crate::nightly_transaction::Lease::acquire(&paths, adapter).unwrap();
     let rec_v1 = install_appimage(
         Package { adapter, file: &src_v1, version: v1, previous: None, paths: &paths, archive_sha256: sha_v1.clone(), lease: Some(&lease) },
@@ -849,12 +849,12 @@ fn nightly_appimage_install_update_validate_approve_and_remove_transact_cleanly(
     )
     .unwrap();
     assert_eq!(rec_v1.kind, snipe_hub_core::PackageKind::AppImage);
-    assert_eq!(rec_v1.path, paths.apps().join("photocraft/photocraft-nightly.AppImage"));
+    assert_eq!(rec_v1.path, paths.apps().join("snipephoto/snipephoto-nightly.AppImage"));
     assert_eq!(rec_v1.files, vec![rec_v1.path.clone()]);
     assert_eq!(std::fs::read(&rec_v1.path).unwrap(), elf_v1);
     assert!(validate_record(adapter, &paths, &rec_v1).is_ok());
     assert!(approve(adapter, &paths, &rec_v1).is_ok());
-    assert!(validate_layout_for_kind(adapter, snipe_hub_core::PackageKind::AppImage, &[PathBuf::from("photocraft-nightly.AppImage")]).is_ok());
+    assert!(validate_layout_for_kind(adapter, snipe_hub_core::PackageKind::AppImage, &[PathBuf::from("snipephoto-nightly.AppImage")]).is_ok());
     assert!(validate_layout_for_kind(adapter, snipe_hub_core::PackageKind::AppImage, &[PathBuf::from("other.AppImage")]).is_err());
 
     // Update replaces the AppImage in place using the existing record.
@@ -872,7 +872,7 @@ fn nightly_appimage_install_update_validate_approve_and_remove_transact_cleanly(
     assert!(approve(adapter, &paths, &rec_v2).is_err());
     std::fs::set_permissions(&rec_v2.path, std::fs::Permissions::from_mode(0o755)).unwrap();
     let mut bad_files = rec_v2.clone();
-    bad_files.files.push(paths.apps().join("photocraft/extra"));
+    bad_files.files.push(paths.apps().join("snipephoto/extra"));
     assert!(validate_record(adapter, &paths, &bad_files).is_err());
 
     // Error paths: empty file, non-ELF file, and non-Linux adapter are refused cleanly.
@@ -1017,11 +1017,11 @@ fn boxcraft_macos_layout_admits_vz_helper_security_doc_and_runtime_payloads_and_
     assert!(verify_content(boxcraft, root, &files).is_err());
 
     // Other apps still refuse boxcraft-vz and BoxCraft's resource directories.
-    let cad = adapter("cadcraft", Os::MacOs, Arch::Arm64);
+    let cad = adapter("snipecad", Os::MacOs, Arch::Arm64);
     let cad_base: Vec<PathBuf> = [
         "CADCraft Nightly.app/Contents/Info.plist",
         "CADCraft Nightly.app/Contents/MacOS/CADCraft",
-        "CADCraft Nightly.app/Contents/Resources/cadcraft-nightly.icns",
+        "CADCraft Nightly.app/Contents/Resources/snipecad-nightly.icns",
         "CADCraft Nightly.app/Contents/Resources/docs/SECURITY.md",
     ]
     .into_iter()
@@ -1210,8 +1210,8 @@ fn boxcraft_linux_tarball_installs_runtime_payloads_strips_exec_bits_and_enforce
     assert!(!blnsvr.exists());
 
     // Other Linux apps still refuse BoxCraft payload directories.
-    let cad = cadcraft_linux();
+    let cad = snipecad_linux();
     let cad_files: Vec<PathBuf> =
-        ["cadcraft", "cadcraft-bin", "cadcraft-nightly.png", "osinfo-db/db.tar.xz"].into_iter().map(PathBuf::from).collect();
+        ["snipecad", "snipecad-bin", "snipecad-nightly.png", "osinfo-db/db.tar.xz"].into_iter().map(PathBuf::from).collect();
     assert!(layout(cad, &cad_files, &cad_files).is_err());
 }

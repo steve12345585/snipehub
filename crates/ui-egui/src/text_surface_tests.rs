@@ -69,7 +69,7 @@ fn text_is_fitted_to_what_is_painted_under_it() {
 #[test]
 fn an_apps_icon_is_never_changed() {
     use crate::theme_draft::{Part, copy_named, set_part};
-    let theme = crate::theme_suite::own_theme(crate::theme::Palette::ArtCraft).expect("the Modern theme");
+    let theme = crate::theme_suite::own_theme(crate::theme::Palette::SnipeHub).expect("the Modern theme");
     let white = craft_theme::Rgba::rgb(255, 255, 255);
     let copy = copy_named(theme, "Copy").expect("a copy");
     let picked = [Part::Cards, Part::Text, Part::Muted].into_iter().try_fold(copy, |theme, part| set_part(&theme, part, white)).expect("valid");

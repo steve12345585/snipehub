@@ -12,7 +12,7 @@ mod linux {
     use snipe_hub_core::nightly::{Download, MAX_SIGNATURE_BYTES};
 
     const GPG: &str = "/usr/bin/gpg";
-    const NOT_SIGNED_BY_ARTCRAFT: &str = "This Nightly download isn't signed by Snipe's release key, so it wasn't installed.";
+    const NOT_SIGNED_BY_SNIPEHUB: &str = "This Nightly download isn't signed by Snipe's release key, so it wasn't installed.";
     const MAX_PUBLIC_KEY: usize = 128 * 1024;
     const MAX_ARCHIVE: u64 = 4 * 1024 * 1024 * 1024;
 
@@ -81,7 +81,7 @@ mod linux {
             // Only the pinned key is imported, so a signature by any other key can't be checked:
             // say so plainly rather than as a verifier failure.
             if reported("NO_PUBKEY") || errsig("9") {
-                return Err(refused(NOT_SIGNED_BY_ARTCRAFT));
+                return Err(refused(NOT_SIGNED_BY_SNIPEHUB));
             }
             if reported("BADSIG") {
                 return Err(refused("This Nightly download doesn't match Snipe's signature for it, so it wasn't installed."));
@@ -539,7 +539,7 @@ mod tests {
         let native = "a".repeat(64);
         let evidence = json!({"subject":expected,"valid":true,"timestamp":true,"embedded":true,"thumbprint":native,
             "chained":true,"root":root,"root_sha256":root_sha256,"ekus":["1.3.6.1.5.5.7.3.3","1.3.6.1.4.1.311.97.1.0",identity]});
-        let path = Path::new("owned-photocraft.exe");
+        let path = Path::new("owned-snipephoto.exe");
         let check = |value: &serde_json::Value, pin: Option<&str>| {
             let pinned = pin.map(|subject| WindowsPublisher { subject, ..publisher });
             windows_metadata_with(path, pinned.as_ref(), &native, |_| Ok(value.to_string()))
@@ -593,13 +593,13 @@ mod tests {
         let (subject, root, root_sha256) = (publisher.subject, publisher.root, publisher.root_sha256);
         let identity = "1.3.6.1.4.1.311.97.627281783.214399755.66947568.492752054";
         assert!(publisher.ekus.contains(&identity) && publisher.ekus.contains(&crate::nightly_trust::CODE_SIGNING_EKU));
-        let path = Path::new("owned-photocraft.exe");
+        let path = Path::new("owned-snipephoto.exe");
         let evidence = |thumbprint: &str, subject: &str, chained: bool, root: &str, root_sha256: &str, ekus: &[&str]| {
             json!({"subject":subject,"valid":true,"timestamp":true,"embedded":true,"thumbprint":thumbprint,
                 "chained":chained,"root":root,"root_sha256":root_sha256,"ekus":ekus})
         };
         let check = |value: serde_json::Value, native: &str| windows_metadata_with(path, Some(publisher), native, |_| Ok(value.to_string()));
-        // PhotoCraft v0.23.1's photocraft.exe as a Windows 11 guest read it.
+        // PhotoCraft v0.23.1's snipephoto.exe as a Windows 11 guest read it.
         let all = ["1.3.6.1.4.1.311.97.1.0", "1.3.6.1.5.5.7.3.3", identity];
         // Each signing run has a new leaf: any thumbprint is accepted while it is WinVerifyTrust's own.
         for leaf in ["a", "b"] {
@@ -654,7 +654,7 @@ mod tests {
             rows += 1;
             assert_eq!(adapter.executable(), std::path::Path::new(&format!("{}.exe", app.id)), "the Windows row names the app's own exe");
             let signed = adapter.executable();
-            let other_program = std::path::PathBuf::from(if adapter.app() == "photocraft" { "cadcraft.exe" } else { "photocraft.exe" });
+            let other_program = std::path::PathBuf::from(if adapter.app() == "snipephoto" { "snipecad.exe" } else { "snipephoto.exe" });
             let files = vec![signed.clone(), adapter.cli(), std::path::PathBuf::from("LICENSE-MIT"), other_program.clone()];
             let (executable, notices) = windows_payload(adapter, &files);
             assert_eq!(executable, [signed, adapter.cli()], "{adapter:?}");
@@ -761,7 +761,7 @@ mod tests {
     }
 
     /// The production publisher check on executables supplied by a Windows guest run:
-    /// CRAFT_NIGHTLY_PRODUCTION_EXE (a released PhotoCraft photocraft.exe) must pass, and
+    /// CRAFT_NIGHTLY_PRODUCTION_EXE (a released PhotoCraft snipephoto.exe) must pass, and
     /// CRAFT_NIGHTLY_FOREIGN_EXE must be refused by the publisher pin itself. The foreign file
     /// must therefore be validly signed by someone else (pwsh.exe, say): a test-signed or
     /// unsigned file is refused earlier by WinVerifyTrust and fails this test, as do a timeout

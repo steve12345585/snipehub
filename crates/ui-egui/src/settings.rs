@@ -136,7 +136,7 @@ pub struct Settings {
     pub update_look: crate::update_look::UpdateLook,
     /// The light mode's own, where it has one (`ThemeLayout::update_light`).
     pub update_light: Option<crate::update_look::UpdateLook>,
-    /// How the ArtCraft logo is drawn in the header.
+    /// How the SnipeHub logo is drawn in the header.
     pub logo: crate::brand::LogoStyle,
     pub text_scale_pct: Option<u16>,
     /// Also show a custom app icon on the person's own desktop and menu shortcuts to the app.
@@ -231,7 +231,7 @@ pub struct Settings {
     pub hide_community_apps: bool,
     /// The Extensions page's featured stage is put away (Hide in its heading row).
     pub hide_featured_extensions: bool,
-    /// Catalog ids of apps hidden from the main lists (`photocraft`, …).
+    /// Catalog ids of apps hidden from the main lists (`snipephoto`, …).
     pub hidden: std::collections::BTreeSet<String>,
     /// The one-time notice that closing the window keeps the launcher in the tray has been shown.
     pub tray_hint_shown: bool,
@@ -530,14 +530,14 @@ mod tests {
     #[test]
     fn pin_appends_once_and_unpin_removes() {
         let mut s = Settings::default();
-        s.pin_app("photocraft");
-        s.pin_app("photocraft");
-        s.pin_app("filmcraft");
-        assert_eq!(s.pinned, vec!["photocraft", "filmcraft"]);
-        s.unpin_app("photocraft");
-        assert_eq!(s.pinned, vec!["filmcraft"]);
+        s.pin_app("snipephoto");
+        s.pin_app("snipephoto");
+        s.pin_app("snipefilm");
+        assert_eq!(s.pinned, vec!["snipephoto", "snipefilm"]);
+        s.unpin_app("snipephoto");
+        assert_eq!(s.pinned, vec!["snipefilm"]);
         s.unpin_app("missing");
-        assert_eq!(s.pinned, vec!["filmcraft"]);
+        assert_eq!(s.pinned, vec!["snipefilm"]);
     }
 
     #[test]
@@ -591,18 +591,18 @@ mod tests {
         for photo in [VersionTrack::Nightly, VersionTrack::Pinned("v1.0.0-dev.nightly.1".into())] {
             for legacy in [VersionTrack::Nightly, VersionTrack::Pinned("v1.0.0-dev.nightly.1".into())] {
                 let mut original = Settings { nightly_enabled: false, prereleases: true, launcher_version: legacy.clone(), ..Default::default() };
-                original.versions.insert("photocraft".into(), photo.clone());
+                original.versions.insert("snipephoto".into(), photo.clone());
                 original.versions.insert("solidcraft".into(), legacy.clone());
-                original.versions.insert("filmcraft".into(), legacy.clone());
-                original.versions.insert("pdfcraft".into(), VersionTrack::Pinned("v0.7.0".into()));
-                original.launch_flags.insert("photocraft".into(), "--user-owned-flags".into());
+                original.versions.insert("snipefilm".into(), legacy.clone());
+                original.versions.insert("snipepdf".into(), VersionTrack::Pinned("v0.7.0".into()));
+                original.launch_flags.insert("snipephoto".into(), "--user-owned-flags".into());
                 let saved = serde_json::to_vec(&original).unwrap();
                 let mut loaded: Settings = serde_json::from_slice(&saved).unwrap();
                 loaded.migrate();
                 let mut expected = original.clone();
                 // Every app with its own Nightly channel migrates now, not just PhotoCraft.
-                expected.versions.remove("photocraft");
-                expected.versions.remove("filmcraft");
+                expected.versions.remove("snipephoto");
+                expected.versions.remove("snipefilm");
                 assert_eq!(
                     loaded, expected,
                     "invalid ordinary Nightly tracks of roster apps migrate; consent, Launcher, community apps, stable pins and unrelated settings survive"

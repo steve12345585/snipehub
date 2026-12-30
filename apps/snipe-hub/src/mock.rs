@@ -542,7 +542,7 @@ fn run(path: &Path, route: Option<String>, capture: Option<PathBuf>) -> Result<(
         apps: installed_count,
         access: Default::default(),
         workspace: McpWorkspace { folder: MOCK_WORKSPACE.into(), custom: false, per_app: true, problem: None },
-        gateway: Some("craft-ai-mcp".into()),
+        gateway: Some("snipe-ai-mcp".into()),
         clients: [
             (McpClient::ClaudeDesktop, "Claude"),
             (McpClient::ClaudeCode, "Claude Code"),

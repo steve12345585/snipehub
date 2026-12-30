@@ -1113,6 +1113,10 @@ impl Host for DesktopHost {
         snipe_hub_native::process::discord_url()
     }
 
+    fn facebook_url(&self) -> &'static str {
+        snipe_hub_core::catalog::FACEBOOK_URL
+    }
+
     fn runtime(&self) -> Option<snipe_hub_ui_egui::Runtime> {
         self.runtime.clone()
     }

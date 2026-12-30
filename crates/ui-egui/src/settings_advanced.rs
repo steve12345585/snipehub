@@ -286,15 +286,15 @@ mod tests {
 
     /// A backend with nothing to report: the card under test asks it for the platform only.
     struct Quiet;
-    impl artcraft_launcher_core::protocol::Backend for Quiet {
-        fn send(&mut self, _command: artcraft_launcher_core::protocol::Command) {}
-        fn poll(&mut self) -> Vec<artcraft_launcher_core::protocol::Event> {
+    impl snipe_hub_core::protocol::Backend for Quiet {
+        fn send(&mut self, _command: snipe_hub_core::protocol::Command) {}
+        fn poll(&mut self) -> Vec<snipe_hub_core::protocol::Event> {
             Vec::new()
         }
-        fn capabilities(&self) -> artcraft_launcher_core::protocol::Capabilities {
-            artcraft_launcher_core::protocol::Capabilities { manage_apps: false, reveal_label: "Show", self_update: false, desktop_shortcuts: false }
+        fn capabilities(&self) -> snipe_hub_core::protocol::Capabilities {
+            snipe_hub_core::protocol::Capabilities { manage_apps: false, reveal_label: "Show", self_update: false, desktop_shortcuts: false }
         }
-        fn platform(&self) -> Option<artcraft_launcher_core::Platform> {
+        fn platform(&self) -> Option<snipe_hub_core::Platform> {
             None
         }
         fn now(&self) -> i64 {

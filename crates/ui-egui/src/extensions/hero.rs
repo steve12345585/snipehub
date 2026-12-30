@@ -16,7 +16,7 @@
 //! time is zero, see `motion::apply`) it never turns by itself and a turn lands at once. The name
 //! of the listing in front is a polite live region while the stage is not turning by itself, so a
 //! turn the user makes is announced and the turns nobody asked for are not.
-use artcraft_launcher_core::extensions::Listing;
+use snipe_hub_core::extensions::Listing;
 use egui::{Rect, Ui, pos2, vec2};
 
 use super::orbit::{self, Orbit};
@@ -391,7 +391,7 @@ fn foot(ui: &mut Ui, scene: &Scene<'_>, state: &mut Stage, detail: &mut Option<(
 mod tests {
     use std::time::Duration;
 
-    use artcraft_launcher_core::extensions::{Listing, Publisher};
+    use snipe_hub_core::extensions::{Listing, Publisher};
     use egui::{Event, Pos2, RawInput, Rect, ViewportId, pos2, vec2};
 
     use super::super::thumbs::Thumbs;

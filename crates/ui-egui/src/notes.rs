@@ -437,8 +437,8 @@ mod tests {
     fn reads_githubs_generated_notes() {
         assert_eq!(classify("## What's Changed"), Line::Heading("What's Changed"));
         assert_eq!(
-            classify("* Add the Patch tool (#213) by @a in https://github.com/steve12345585/photocraft/pull/381"),
-            Line::Bullet("Add the Patch tool (#213) by @a", Some("https://github.com/steve12345585/photocraft/pull/381"))
+            classify("* Add the Patch tool (#213) by @a in https://github.com/steve12345585/snipephoto/pull/381"),
+            Line::Bullet("Add the Patch tool (#213) by @a", Some("https://github.com/steve12345585/snipephoto/pull/381"))
         );
         assert_eq!(classify("- plain bullet"), Line::Bullet("plain bullet", None));
         assert_eq!(classify("   "), Line::Blank);
@@ -516,7 +516,7 @@ mod tests {
     fn parsed_notes_cache_reuses_identical_structure_across_repeated_frames() {
         let sample = "## What's Changed\n\
 <!-- draft note -->\n\
-* Fix **bold** `code` by @dev in https://github.com/steve12345585/photocraft/pull/42\n\
+* Fix **bold** `code` by @dev in https://github.com/steve12345585/snipephoto/pull/42\n\
 * Change 2\n\
 * Change 3\n\
 * Change 4\n\
@@ -529,7 +529,7 @@ mod tests {
 # kept literal\n\
 ```\n\
 ---\n\
-**Full Changelog**: https://github.com/steve12345585/photocraft/compare/v0.4.0...v0.5.0";
+**Full Changelog**: https://github.com/steve12345585/snipephoto/compare/v0.4.0...v0.5.0";
         let ctx = egui::Context::default();
         crate::framework::install_headless(&ctx);
         for frame in 0..3 {
@@ -553,7 +553,7 @@ mod tests {
         assert!(first.starts_with_whats_changed);
         assert_eq!(first.bullets, 8);
         assert_eq!(first.fold_at, Some(7));
-        assert_eq!(first.changelogs, vec!["https://github.com/steve12345585/photocraft/compare/v0.4.0...v0.5.0"]);
+        assert_eq!(first.changelogs, vec!["https://github.com/steve12345585/snipephoto/compare/v0.4.0...v0.5.0"]);
         let entry_count = ctx.data(|d| d.get_temp::<NotesCache>(notes_cache_id()).map_or(0, |c| c.entries.len()));
         assert_eq!(entry_count, 1, "one unique markdown string occupies one cache slot");
     }

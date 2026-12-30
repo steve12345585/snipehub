@@ -93,11 +93,11 @@ mod tests {
     /// stays visible on the card.
     #[test]
     fn dark_slider_thumb_is_outlined_on_light_cards() {
-        let own = crate::theme_suite::own_theme(crate::theme::Palette::ArtCraft).expect("the Modern theme");
+        let own = crate::theme_suite::own_theme(crate::theme::Palette::SnipeHub).expect("the Modern theme");
         let picked = crate::theme_draft::set_part(own, crate::theme_draft::Part::Cards, craft_theme::Rgba::rgb(255, 255, 255)).expect("valid");
         let [dark, light] = crate::theme_suite::tests::drafted(&picked);
         let look = crate::theme_suite::Look {
-            palette: crate::theme::Palette::ArtCraft,
+            palette: crate::theme::Palette::SnipeHub,
             dark,
             light,
             themes: [None, None],

@@ -466,7 +466,7 @@ fn resolve(
 
 /// Asks `query`'s repo, and its former repo when that has no release: `UCSLabs/mailcraft` doesn't
 /// exist until the owner's rename, and afterwards the former name only redirects
-/// (storytold/craft-launcher#1593). An error is never retried under the other name.
+/// (steve12345585/craft-launcher#1593). An error is never retried under the other name.
 fn with_former<T>(query: &ReleaseQuery, ask: impl Fn(&ReleaseQuery) -> T, no_release: impl Fn(&T) -> bool) -> T {
     let answer = ask(query);
     match query.former() {
@@ -610,7 +610,7 @@ mod tests {
         ReleaseQuery { repo: repo.into(), separate_nightly: repo == REPO, former_repo: None, priority: Default::default() }
     }
 
-    const REPO: &str = "storytold/photocraft";
+    const REPO: &str = "steve12345585/snipephoto";
     /// What a blocked `api.github.com` leaves behind, and what github.com then says in turn.
     const NO_API: &str = "couldn't reach GitHub (io: connection refused)";
     const NO_PAGES: &str = "couldn't reach github.com (io: connection refused)";
@@ -714,13 +714,13 @@ mod tests {
         // github.com sends a repo without releases to its release list. A sign-in page from a
         // captive portal or a filtering proxy must not be read the same way: the saved answer is
         // better than a confident "Coming soon" on every card.
-        assert!(is_release_list("https://github.com/storytold/photocraft/releases", REPO));
-        assert!(is_release_list("https://github.com/storytold/photocraft/releases/", REPO));
+        assert!(is_release_list("https://github.com/steve12345585/snipephoto/releases", REPO));
+        assert!(is_release_list("https://github.com/steve12345585/snipephoto/releases/", REPO));
         for elsewhere in [
-            "https://github.com/storytold/photocraft/releases/tag/v0.6.0",
-            "https://github.com/storytold/photocraft/releases/latest",
-            "https://github.com/storytold/photocraft",
-            "https://github.com/someone-else/photocraft/releases",
+            "https://github.com/steve12345585/snipephoto/releases/tag/v0.6.0",
+            "https://github.com/steve12345585/snipephoto/releases/latest",
+            "https://github.com/steve12345585/snipephoto",
+            "https://github.com/someone-else/snipephoto/releases",
             "http://portal.example/login?continue=github.com",
         ] {
             assert!(!is_release_list(elsewhere, REPO), "{elsewhere}");
@@ -783,7 +783,7 @@ mod tests {
         assert_eq!(source.rate_limited_until(), Some(until), "the footer can say when GitHub is next asked");
         assert!(!source.limited(), "a more urgent request still goes to the budget");
         // A budget of nothing never reaches the network.
-        let refused = source.http.get_api_as("https://api.github.com/repos/storytold/wordcraft/releases/latest", None, Default::default());
+        let refused = source.http.get_api_as("https://api.github.com/repos/steve12345585/snipepad/releases/latest", None, Default::default());
         assert!(matches!(refused, Ok(Fetched::OverBudget { .. })), "{refused:?}");
     }
 
@@ -958,7 +958,7 @@ mod tests {
     fn shared_selection_legacy_nightly_cache_and_etag_replay_never_offer_a_nightly_on_the_ordinary_track() {
         // Main kept a third-party app's saved Nightly as an ordinary answer; no app is offered a
         // Nightly on its ordinary track now, so the same cache is neither served nor replayable.
-        for id in ["solidcraft", "filmcraft"] {
+        for id in ["solidcraft", "snipefilm"] {
             let repo = snipe_hub_core::CraftApp::by_id(id).unwrap().repo;
             let (_temp, source, _release) = shared_selection_saved_source(repo, "v1.0.0-dev.nightly.1");
             assert_eq!(source.cached(&q(repo), true), None, "{id}: a Nightly is not an ordinary answer");
@@ -1040,7 +1040,7 @@ mod tests {
     fn a_nightly_only_first_page_still_reaches_the_ordinary_release_for_any_app() {
         // PhotoCraft has its own channel and solidcraft does not; since no app offers a Nightly on
         // its ordinary track, both must look past a page of them rather than cache "no release".
-        for id in ["solidcraft", "filmcraft"] {
+        for id in ["solidcraft", "snipefilm"] {
             let repo = snipe_hub_core::CraftApp::by_id(id).unwrap().repo;
             let (_temp, source) = fresh_source();
             let mut asked = 0;
@@ -1111,13 +1111,13 @@ mod tests {
 
     #[test]
     fn a_feed_repo_rename_keeps_photocraft_nightlies_out_of_the_ordinary_lookup_and_cache() {
-        // benandez's case: the unsigned feed renames storytold/photocraft; the policy follows the app.
-        let app = snipe_hub_core::CraftApp::by_id("photocraft").unwrap();
+        // benandez's case: the unsigned feed renames steve12345585/snipephoto; the policy follows the app.
+        let app = snipe_hub_core::CraftApp::by_id("snipephoto").unwrap();
         let feed =
-            snipe_hub_core::feed::Feed::parse(r#"{"repo_renames":[{"old_name":"storytold/photocraft","new_name":"storytold/photocraft-studio"}]}"#)
+            snipe_hub_core::feed::Feed::parse(r#"{"repo_renames":[{"old_name":"steve12345585/snipephoto","new_name":"steve12345585/snipephoto-studio"}]}"#)
                 .unwrap();
         let renamed = ReleaseQuery::for_app(app, feed.repo_for(app));
-        assert_eq!(renamed.repo, "storytold/photocraft-studio");
+        assert_eq!(renamed.repo, "steve12345585/snipephoto-studio");
         let (_temp, source, _) = shared_selection_saved_source(&renamed.repo, "v1.0.0-dev.nightly.1");
         assert!(source.cached(&renamed, true).is_none(), "a saved nightly under the renamed repo is not replayed");
         let mut sent_etag = Some("not asked".to_string());

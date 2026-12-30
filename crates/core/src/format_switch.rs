@@ -111,7 +111,7 @@ mod tests {
         let offered = format_switch(app, &appimage, &release("0.0.30", &["AppImage", "flatpak"]), LINUX, &flatpak);
         assert_eq!(offered, Some(FormatSwitch { from: PackageKind::AppImage, to: PackageKind::Flatpak }));
         // And back again, for a Flatpak installed from a bundle when AppImage is preferred.
-        let bundle = copy(InstallSource::Flatpak, "ai.storyteller.app", "0.0.30");
+        let bundle = copy(InstallSource::Flatpak, "com.snipebrowser.app", "0.0.30");
         let back = format_switch(app, &bundle, &release("0.0.30", &["AppImage", "flatpak"]), LINUX, &[PackageKind::AppImage]);
         assert_eq!(back, Some(FormatSwitch { from: PackageKind::Flatpak, to: PackageKind::AppImage }));
     }
@@ -126,7 +126,7 @@ mod tests {
         assert_eq!(format_switch(app, &appimage, &both, LINUX, &[PackageKind::Deb]), None);
         assert_eq!(format_switch(app, &appimage, &both, LINUX, &[]), None);
         // A repository's Flatpak, a system package and the launcher's tarball are not switched.
-        let repo = Installed { externally_managed: true, ..copy(InstallSource::Flatpak, "ai.storyteller.app", "1.0.0") };
+        let repo = Installed { externally_managed: true, ..copy(InstallSource::Flatpak, "com.snipebrowser.app", "1.0.0") };
         assert_eq!(format_switch(app, &repo, &both, LINUX, &[PackageKind::AppImage]), None);
         assert_eq!(format_switch(app, &copy(InstallSource::Deb, "/usr/bin/app", "1.0.0"), &both, LINUX, &[PackageKind::Flatpak]), None);
         assert_eq!(

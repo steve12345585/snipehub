@@ -7,7 +7,7 @@ use super::*;
 use crate::theme::Palette;
 
 fn own() -> ThemeDef {
-    crate::theme_suite::own_theme(Palette::ArtCraft).cloned().unwrap_or_else(|| panic!("the ArtCraft theme does not parse"))
+    crate::theme_suite::own_theme(Palette::SnipeHub).cloned().unwrap_or_else(|| panic!("the SnipeHub theme does not parse"))
 }
 
 /// The suite colour each seed shows most plainly.
@@ -99,7 +99,7 @@ fn exact_colours_draw_the_picked_colours() {
 }
 
 /// The suite default as the launcher finds it: its own shape and colours in a launcher block
-/// (`theme_suite::with_launcher_block`), the launcher's ArtCraft theme's square shape among them.
+/// (`theme_suite::with_launcher_block`), the launcher's SnipeHub theme's square shape among them.
 fn suite_default_for_the_launcher() -> ThemeDef {
     let mut theme = builtins().iter().find(|theme| theme.id == ThemeId::suite_default()).cloned().unwrap_or_else(|| panic!("no suite default"));
     let own = own();

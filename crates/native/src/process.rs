@@ -3,6 +3,7 @@
 use std::ffi::OsStr;
 use std::path::{Path, PathBuf};
 use std::process::{Command, Stdio};
+use std::sync::atomic::{AtomicBool, Ordering};
 use std::time::{Duration, Instant};
 
 /// A `Command` that won't flash a console window on Windows, and clears AppImage-injected
@@ -384,7 +385,7 @@ mod observed_startup_tests {
     #[test]
     fn missing_libraries_are_read_from_both_ldd_formats() {
         let glibc = "\tlinux-vdso.so.1 (0x00007ffd)\n\tlibasound.so.2 => not found\n\tlibm.so.6 => /lib64/libm.so.6 (0x7f)\n";
-        let freebsd = "/usr/local/bin/deckcraft:\n\tlibasound.so.2 => not found (0)\n\tlibvulkan.so.1 => not found (0)\n\tlibc.so.7 => /lib/libc.so.7 (0x8000)\n";
+        let freebsd = "/usr/local/bin/snipedeck:\n\tlibasound.so.2 => not found (0)\n\tlibvulkan.so.1 => not found (0)\n\tlibc.so.7 => /lib/libc.so.7 (0x8000)\n";
         let found = not_found_libraries(&format!("{glibc}{freebsd}"));
         assert!(found.contains(&"libasound.so.2".to_string()) && found.contains(&"libvulkan.so.1".to_string()), "{found:?}");
         assert!(!found.iter().any(|l| l.starts_with("libm") || l.starts_with("libc") || l.starts_with("linux-vdso")), "{found:?}");
@@ -502,6 +503,133 @@ pub fn is_flatpak_available() -> bool {
         which("flatpak").is_some()
     }
 }
+static DISCORD_HANDLER_DETECTED: AtomicBool = AtomicBool::new(false);
+static DETECTION_STARTED: AtomicBool = AtomicBool::new(false);
+
+/// Starts asynchronous detection of a registered Discord URL scheme handler in the background.
+pub fn ensure_discord_detection_started() {
+    if !DETECTION_STARTED.swap(true, Ordering::Relaxed) {
+        let _ = std::thread::Builder::new().name("discord-detect".into()).spawn(|| {
+            let detected = detect_discord_scheme_handler();
+            DISCORD_HANDLER_DETECTED.store(detected, Ordering::Relaxed);
+        });
+    }
+}
+
+/// Whether a registered Discord scheme handler has been detected on this machine.
+///
+/// Triggers background detection if not yet started, and returns immediately without
+/// blocking the calling thread.
+pub fn is_discord_installed() -> bool {
+    ensure_discord_detection_started();
+    DISCORD_HANDLER_DETECTED.load(Ordering::Relaxed)
+}
+
+/// The URL to use for Discord links: deep-links to the app if a handler is registered,
+/// else the web invite. Non-blocking (detection runs in the background).
+pub fn discord_url() -> &'static str {
+    if is_discord_installed() { snipe_hub_core::catalog::DISCORD_APP_URL } else { snipe_hub_core::catalog::DISCORD_URL }
+}
+
+#[cfg(windows)]
+fn detect_discord_scheme_handler() -> bool {
+    use winreg::RegKey;
+    use winreg::enums::{HKEY_CLASSES_ROOT, HKEY_CURRENT_USER, HKEY_LOCAL_MACHINE, KEY_READ};
+
+    for hive in [HKEY_CURRENT_USER, HKEY_CLASSES_ROOT, HKEY_LOCAL_MACHINE] {
+        let subkey = if hive == HKEY_CLASSES_ROOT { r"discord\shell\open\command" } else { r"Software\Classes\discord\shell\open\command" };
+        if let Ok(key) = RegKey::predef(hive).open_subkey_with_flags(subkey, KEY_READ)
+            && let Ok(val) = key.get_value::<String, _>("")
+            && !val.trim().is_empty()
+        {
+            return true;
+        }
+    }
+    false
+}
+
+#[cfg(target_os = "macos")]
+fn detect_discord_scheme_handler() -> bool {
+    macos_discord_candidates(dirs::home_dir().as_deref()).iter().any(|app_dir| {
+        let plist_path = app_dir.join("Contents/Info.plist");
+        if let Ok(content) = std::fs::read_to_string(&plist_path) { content.contains("<string>discord</string>") } else { false }
+    })
+}
+
+#[cfg(any(target_os = "macos", test))]
+fn macos_discord_candidates(home: Option<&Path>) -> Vec<std::path::PathBuf> {
+    let apps = ["Discord.app", "Discord Canary.app", "Discord PTB.app", "Discord Development.app"];
+    let mut dirs = vec![std::path::PathBuf::from("/Applications")];
+    if let Some(home) = home {
+        dirs.push(home.join("Applications"));
+    }
+    let mut out = Vec::new();
+    for dir in dirs {
+        for app in apps {
+            out.push(dir.join(app));
+        }
+    }
+    out
+}
+
+#[cfg(target_os = "linux")]
+fn detect_discord_scheme_handler() -> bool {
+    // 1. Query xdg-mime for the registered scheme handler (on host or in flatpak sandbox).
+    let mime_query = if in_sandbox() {
+        capture("flatpak-spawn", &["--host", "xdg-mime", "query", "default", "x-scheme-handler/discord"], Duration::from_millis(800))
+    } else {
+        capture("xdg-mime", &["query", "default", "x-scheme-handler/discord"], Duration::from_millis(800))
+    };
+    if let Some(out) = mime_query {
+        let trimmed = out.trim();
+        if !trimmed.is_empty() && trimmed.ends_with(".desktop") {
+            return true;
+        }
+    }
+
+    // 2. Fall back to inspecting installed desktop files to ensure MimeType includes
+    // x-scheme-handler/discord (preventing silent failures as in Arch FS#76847).
+    for path in linux_discord_candidates(dirs::home_dir().as_deref()) {
+        if path.extension().is_some_and(|ext| ext == "desktop")
+            && let Ok(content) = std::fs::read_to_string(&path)
+            && content.lines().any(|line| {
+                let line = line.trim();
+                line.starts_with("MimeType=") && line.contains("x-scheme-handler/discord")
+            })
+        {
+            return true;
+        }
+    }
+
+    false
+}
+
+#[cfg(any(target_os = "linux", test))]
+fn linux_discord_candidates(home: Option<&Path>) -> Vec<std::path::PathBuf> {
+    let mut files = vec![
+        std::path::PathBuf::from("/usr/share/applications/discord.desktop"),
+        std::path::PathBuf::from("/usr/share/applications/discord-canary.desktop"),
+        std::path::PathBuf::from("/usr/share/applications/discord-ptb.desktop"),
+        std::path::PathBuf::from("/var/lib/flatpak/exports/share/applications/com.discordapp.Discord.desktop"),
+        std::path::PathBuf::from("/var/lib/flatpak/exports/share/applications/com.discordapp.DiscordCanary.desktop"),
+        std::path::PathBuf::from("/var/lib/snapd/desktop/applications/discord_discord.desktop"),
+        std::path::PathBuf::from("/snap/bin/discord"),
+    ];
+    if let Some(home) = home {
+        files.push(home.join(".local/share/applications/discord.desktop"));
+        files.push(home.join(".local/share/applications/discord-canary.desktop"));
+        files.push(home.join(".local/share/applications/discord-ptb.desktop"));
+        files.push(home.join(".local/share/flatpak/exports/share/applications/com.discordapp.Discord.desktop"));
+        files.push(home.join(".local/share/flatpak/exports/share/applications/com.discordapp.DiscordCanary.desktop"));
+    }
+    files
+}
+
+#[cfg(not(any(windows, target_os = "macos", target_os = "linux")))]
+fn detect_discord_scheme_handler() -> bool {
+    false
+}
+
 
 /// Finds a program on `PATH`. The path returned is absolute: a relative `PATH` entry (`.`, `bin`)
 /// is taken from the working folder, as the shell does, so the result still names the same file
@@ -607,6 +735,59 @@ fn opener(target: &std::ffi::OsStr) -> Result<Command, String> {
     };
     cmd.arg(target);
     Ok(cmd)
+}
+
+/// Opens `primary_url` with the system's default handler. If opening fails (for example,
+/// if a custom scheme handler is not found or fails to execute), falls back to `fallback_url`.
+pub fn open_url_with_fallback(primary_url: &str, fallback_url: &str) {
+    let primary = primary_url.to_string();
+    let fallback = fallback_url.to_string();
+    std::thread::spawn(move || {
+        if !open_and_wait_success(&primary, Duration::from_millis(1500)) {
+            log::warn!("couldn't open {primary}; falling back to {fallback}");
+            let _ = open(std::ffi::OsStr::new(&fallback));
+        }
+    });
+}
+
+/// Starts the default system opener for `target` and returns `true` unless it fails to start
+/// or exits in error within `timeout`. An opener still running after `timeout` counts as
+/// success and is reaped in the background.
+///
+/// `explorer` exits with an error status even when it opens the target, so on Windows only a
+/// failure to start counts; the registry check in `detect_discord_scheme_handler` covers the rest.
+fn open_and_wait_success(target: &str, timeout: Duration) -> bool {
+    let mut cmd = match opener(std::ffi::OsStr::new(target)) {
+        Ok(cmd) => cmd,
+        Err(error) => {
+            log::warn!("couldn't resolve the system opener for {target}: {error}");
+            return false;
+        }
+    };
+    if cfg!(windows) {
+        return spawn_detached(cmd).is_ok();
+    }
+    let mut child = match cmd.stdin(Stdio::null()).stdout(Stdio::null()).stderr(Stdio::null()).spawn() {
+        Ok(c) => c,
+        Err(e) => {
+            log::warn!("couldn't start the opener for {target}: {e}");
+            return false;
+        }
+    };
+    let start = Instant::now();
+    loop {
+        match child.try_wait() {
+            Ok(Some(status)) => return status.success(),
+            Ok(None) if start.elapsed() < timeout => std::thread::sleep(Duration::from_millis(25)),
+            Ok(None) => {
+                std::thread::spawn(move || {
+                    let _ = child.wait();
+                });
+                return true;
+            }
+            Err(_) => return false,
+        }
+    }
 }
 
 /// Shows `path` selected in the file manager.
@@ -1014,6 +1195,32 @@ mod env_tests {
     use super::*;
 
     #[test]
+    fn linux_candidates_include_flatpak_and_system_paths() {
+        let fake_home = Path::new("/home/testuser");
+        let candidates = linux_discord_candidates(Some(fake_home));
+        assert!(candidates.iter().any(|p| p.ends_with("com.discordapp.Discord.desktop")));
+        assert!(candidates.iter().any(|p| p == Path::new("/home/testuser/.local/share/applications/discord.desktop")));
+        assert!(candidates.iter().any(|p| p == Path::new("/usr/share/applications/discord.desktop")));
+        assert!(candidates.iter().any(|p| p == Path::new("/snap/bin/discord")));
+    }
+
+    #[test]
+    fn macos_candidates_include_standard_apps() {
+        let fake_home = Path::new("/Users/testuser");
+        let candidates = macos_discord_candidates(Some(fake_home));
+        assert!(candidates.iter().any(|p| p == Path::new("/Applications/Discord.app")));
+        assert!(candidates.iter().any(|p| p == Path::new("/Users/testuser/Applications/Discord.app")));
+        assert!(candidates.iter().any(|p| p == Path::new("/Applications/Discord Canary.app")));
+    }
+
+    #[test]
+    fn discord_url_gives_app_or_web_url() {
+        use snipe_hub_core::catalog::{DISCORD_APP_URL, DISCORD_URL};
+        let url = discord_url();
+        assert!(url == DISCORD_URL || url == DISCORD_APP_URL);
+    }
+
+    #[test]
     fn commands_do_not_pass_the_launchers_github_token_on() {
         let cmd = command("x");
         assert!(cmd.get_envs().any(|(name, value)| name == crate::http::GITHUB_TOKEN_ENV && value.is_none()));
@@ -1042,15 +1249,15 @@ mod tests {
     fn which_makes_a_relative_path_entry_absolute() {
         let dir = tempfile::tempdir().unwrap();
         std::fs::create_dir(dir.path().join("bin")).unwrap();
-        std::fs::write(dir.path().join("bin").join("wordcraft"), b"").unwrap();
+        std::fs::write(dir.path().join("bin").join("snipepad"), b"").unwrap();
         let path = std::env::join_paths([Path::new("bin"), Path::new("other")]).unwrap();
-        let found = which_in(&path, Some(dir.path()), "wordcraft").unwrap();
+        let found = which_in(&path, Some(dir.path()), "snipepad").unwrap();
         assert!(found.is_absolute() && found.is_file(), "{found:?}");
-        assert_eq!(found, dir.path().join("bin").join("wordcraft"));
+        assert_eq!(found, dir.path().join("bin").join("snipepad"));
         // An absolute entry is used as it is; without a working folder a relative one is skipped.
         let abs = std::env::join_paths([dir.path().join("bin")]).unwrap();
-        assert_eq!(which_in(&abs, None, "wordcraft"), Some(dir.path().join("bin").join("wordcraft")));
-        assert_eq!(which_in(&path, None, "wordcraft"), None);
+        assert_eq!(which_in(&abs, None, "snipepad"), Some(dir.path().join("bin").join("snipepad")));
+        assert_eq!(which_in(&path, None, "snipepad"), None);
         assert_eq!(which_in(&path, Some(dir.path()), "missing"), None);
     }
 
@@ -1102,7 +1309,7 @@ mod tests {
     /// the host's pgrep runs, so a process carrying the pattern must not count as the app.
     #[test]
     fn a_process_carrying_the_pattern_is_not_the_app() {
-        let root = format!("/tmp/artcraft-launcher-process-self-match-{}", std::process::id());
+        let root = format!("/tmp/snipe-hub-process-self-match-{}", std::process::id());
         for path in ["dotless/WordCraft", "dotted/WordCraft.AppImage"] {
             let path = format!("{root}/{path}");
             let _spawner = RunningProbe::start(&pgrep_pattern(&path));
@@ -1206,21 +1413,21 @@ mod explorer_tests {
 
     #[test]
     fn explorer_select_quotes_only_the_path() {
-        let arg = explorer_select_arg(Path::new(r"C:\Program Files\PhotoCraft\photocraft.exe"));
-        assert_eq!(arg.unwrap(), r#"/select,"C:\Program Files\PhotoCraft\photocraft.exe""#);
+        let arg = explorer_select_arg(Path::new(r"C:\Program Files\PhotoCraft\snipephoto.exe"));
+        assert_eq!(arg.unwrap(), r#"/select,"C:\Program Files\PhotoCraft\snipephoto.exe""#);
     }
 
     #[test]
     fn explorer_select_without_spaces() {
-        let arg = explorer_select_arg(Path::new(r"C:\Apps\photocraft.exe"));
-        assert_eq!(arg.unwrap(), r#"/select,"C:\Apps\photocraft.exe""#);
+        let arg = explorer_select_arg(Path::new(r"C:\Apps\snipephoto.exe"));
+        assert_eq!(arg.unwrap(), r#"/select,"C:\Apps\snipephoto.exe""#);
         assert_eq!(explorer_select_arg(Path::new(r#"C:\Apps" /root,C:\x.exe"#)), None);
     }
 
     #[test]
     fn explorer_select_uses_backslashes() {
-        let arg = explorer_select_arg(Path::new("C:/Users/A B/AppData/Local/SnipeHub/apps/photocraft.exe"));
-        assert_eq!(arg.unwrap(), r#"/select,"C:\Users\A B\AppData\Local\SnipeHub\apps\photocraft.exe""#);
+        let arg = explorer_select_arg(Path::new("C:/Users/A B/AppData/Local/SnipeHub/apps/snipephoto.exe"));
+        assert_eq!(arg.unwrap(), r#"/select,"C:\Users\A B\AppData\Local\SnipeHub\apps\snipephoto.exe""#);
     }
 }
 
@@ -1396,14 +1603,14 @@ mod update_cancel_tests {
 
     #[test]
     fn flatpak_capture_forces_c_locale_on_host_and_in_sandbox() {
-        let (host_cmd, host_prog) = flatpak_capture_command(&["info", "--user", "ai.storyteller.anicraft"], false);
+        let (host_cmd, host_prog) = flatpak_capture_command(&["info", "--user", "com.snipebrowser.snipemotion"], false);
         assert_eq!(host_prog, "flatpak");
         assert!(host_cmd.get_envs().any(|(k, v)| k == "LC_ALL" && v == Some(std::ffi::OsStr::new("C"))), "host flatpak capture must force LC_ALL=C");
 
-        let (sandbox_cmd, sandbox_prog) = flatpak_capture_command(&["info", "--user", "ai.storyteller.anicraft"], true);
+        let (sandbox_cmd, sandbox_prog) = flatpak_capture_command(&["info", "--user", "com.snipebrowser.snipemotion"], true);
         assert_eq!(sandbox_prog, "flatpak-spawn");
         let args: Vec<_> = sandbox_cmd.get_args().collect();
-        assert_eq!(args, ["--host", "--env=LC_ALL=C", "flatpak", "info", "--user", "ai.storyteller.anicraft"]);
+        assert_eq!(args, ["--host", "--env=LC_ALL=C", "flatpak", "info", "--user", "com.snipebrowser.snipemotion"]);
     }
 
     #[test]

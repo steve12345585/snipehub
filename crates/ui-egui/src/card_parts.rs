@@ -119,10 +119,10 @@ pub(crate) fn blurb(ui: &mut Ui, text: &str, color: Color32, rows: usize) {
 /// details page. Two texts and no more: the details page's headline stays on that page, because
 /// three stacked texts read as a jumble (Jeremy, 18/12/2026). An app without a details page gives
 /// its tagline all the lines.
-pub(crate) fn description(ui: &mut Ui, app: &artcraft_launcher_core::CraftApp, color: Color32, rows: usize) {
+pub(crate) fn description(ui: &mut Ui, app: &snipe_hub_core::CraftApp, color: Color32, rows: usize) {
     let lang = crate::i18n::current();
     let tagline = crate::i18n::tr_ctx(lang, app.id, app.tagline);
-    let Some(details) = artcraft_launcher_core::details::AppDetails::by_id(app.id).filter(|_| rows > 1) else {
+    let Some(details) = snipe_hub_core::details::AppDetails::by_id(app.id).filter(|_| rows > 1) else {
         blurb(ui, tagline, color, rows);
         return;
     };
@@ -151,7 +151,7 @@ mod tests {
     use super::*;
 
     fn entry(installed: &str, latest: &str) -> AppEntry {
-        let mut e = AppEntry::new(CraftApp::by_id("photocraft").unwrap());
+        let mut e = AppEntry::new(CraftApp::by_id("snipephoto").unwrap());
         e.installed = Some(Installed {
             version: version::parse(installed),
             source: InstallSource::Msi,
@@ -282,7 +282,7 @@ fn classic_name_lines(ui: &Ui) -> (f32, f32) {
 /// rectangle they take, up to `right`, and the height of the tagline's line.
 pub(crate) fn classic_identity(
     ui: &mut Ui,
-    app: &artcraft_launcher_core::CraftApp,
+    app: &snipe_hub_core::CraftApp,
     icon_rect: egui::Rect,
     right: f32,
     badge: &str,

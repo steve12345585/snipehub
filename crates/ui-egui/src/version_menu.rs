@@ -300,7 +300,7 @@ mod tests {
     use std::cell::Cell;
     use std::rc::Rc;
 
-    use artcraft_launcher_core::protocol::VersionTrack;
+    use snipe_hub_core::protocol::VersionTrack;
     use egui_kittest::kittest::Queryable;
 
     use super::{MenuPick, Row, show_version_menu};

@@ -17,7 +17,7 @@ pub enum InstallSource {
     Deb,
     /// An RPM package.
     Rpm,
-    /// An Arch Linux package: the release's own (`ai.storyteller.<app>`), or `<app>`, `<app>-bin`
+    /// An Arch Linux package: the release's own (`com.snipebrowser.<app>`), or `<app>`, `<app>-bin`
     /// or `<app>-git` from the AUR or a repository.
     Pacman,
     /// A native FreeBSD release package.
@@ -61,7 +61,7 @@ pub struct Installed {
     pub source: InstallSource,
     /// Where it lives: the `.app`, the exe, the `AppImage`, or the binary of a package.
     pub location: String,
-    /// The package that installed it, for package-manager installs (`photocraft-bin`).
+    /// The package that installed it, for package-manager installs (`snipephoto-bin`).
     #[serde(default)]
     pub package: Option<String>,
     /// Whether this copy is managed externally (such as a Flatpak from FlatPark) and

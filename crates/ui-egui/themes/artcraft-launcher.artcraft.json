@@ -1,10 +1,10 @@
 {
   "schema": "craft-design-theme",
   "schema_version": 1,
-  "id": "artcraft-launcher.artcraft",
+  "id": "snipe-hub.snipe",
   "name": "Modern",
   "version": 1,
-  "about": "The ArtCraft Launcher's own palette: navy darks, cool greys and the launcher blue, with square corners.",
+  "about": "The SnipeHub's own palette: navy darks, cool greys and the launcher blue, with square corners.",
   "variants": "both",
   "contrast_intent": "standard",
   "seeds": {

@@ -148,6 +148,8 @@ fn snipeoffice_apps() -> Vec<App> {
             mac_bundle_name: None,
             icon_url: String::new(),
             icon_sha256: sha256_hex(icon),
+            nightly_icon_url: None,
+            nightly_icon_sha256: None,
             details: Some(snipeoffice_details(id)),
         }
     })
@@ -323,7 +325,7 @@ fn load_verified_nightly_icon(agent: &ureq::Agent, cache: &Path, app: &App) -> R
     };
     if digest.len() != 64
         || !digest.bytes().all(|b| matches!(b, b'0'..=b'9' | b'a'..=b'f'))
-        || url != format!("https://getartcraft.com/launcher-nightly-icons/{}-{digest}.png", app.id)
+        || url != format!("https://raw.githubusercontent.com/steve12345585/snipehub-assets/main/nightly-icons/{}-{digest}.png", app.id)
     {
         return Err(format!("invalid nightly icon metadata for {}", app.id).into());
     }
@@ -336,27 +338,38 @@ fn load_verified_nightly_icon(agent: &ureq::Agent, cache: &Path, app: &App) -> R
         return Ok(Some(bytes));
     }
 
-    if let Ok(override_dir) = env::var("ARTCRAFT_CATALOG_DIR")
+    if let Ok(override_dir) = env::var("SNIPE_HUB_CATALOG_DIR")
         && !override_dir.trim().is_empty()
     {
-        let candidate = PathBuf::from(override_dir).join("launcher-nightly-icons").join(format!("{}-{digest}.png", app.id));
-        match fs::read(&candidate) {
-            Ok(bytes) => {
-                if sha256_hex(&bytes) != digest {
-                    return Err(format!("nightly icon SHA-256 mismatch for {} from {}", app.id, candidate.display()).into());
+        // The assets repository calls the folder `nightly-icons`; the older upstream layout
+        // `launcher-nightly-icons` is still accepted for pinned snapshots.
+        let candidates = ["nightly-icons", "launcher-nightly-icons"]
+            .into_iter()
+            .map(|d| PathBuf::from(&override_dir).join(d).join(format!("{}-{digest}.png", app.id)));
+        let mut missing = None;
+        for candidate in candidates {
+            match fs::read(&candidate) {
+                Ok(bytes) => {
+                    if sha256_hex(&bytes) != digest {
+                        return Err(format!("nightly icon SHA-256 mismatch for {} from {}", app.id, candidate.display()).into());
+                    }
+                    return Ok(Some(bytes));
                 }
-                return Ok(Some(bytes));
+                Err(err) if err.kind() == std::io::ErrorKind::NotFound => {
+                    missing = Some(candidate);
+                    continue;
+                }
+                Err(err) => return Err(err.into()),
             }
-            Err(err) if err.kind() == std::io::ErrorKind::NotFound => {
-                println!(
-                    "cargo:warning=Nightly icon not found in ARTCRAFT_CATALOG_DIR for {} ({}); falling back to static assets.",
-                    app.id,
-                    candidate.display()
-                );
-                return Ok(None);
-            }
-            Err(err) => return Err(err.into()),
         }
+        if let Some(candidate) = missing {
+            println!(
+                "cargo:warning=Nightly icon not found in SNIPE_HUB_CATALOG_DIR for {} ({}); falling back to static assets.",
+                app.id,
+                candidate.display()
+            );
+        }
+        return Ok(None);
     }
 
     match fetch_bytes(agent, url, MAX_ICON_BYTES) {

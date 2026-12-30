@@ -136,7 +136,7 @@ impl AppEntry {
                     None => true,
                     Some(inst) if inst.externally_managed => false,
                     Some(inst) => {
-                        r.version.as_ref().zip(inst.version.as_ref()).is_some_and(|(l, i)| artcraft_launcher_core::version::is_update(l, i))
+                        r.version.as_ref().zip(inst.version.as_ref()).is_some_and(|(l, i)| snipe_hub_core::version::is_update(l, i))
                     }
                 };
                 Latest::Found { version: r.version.as_ref(), has_asset: needs_asset && self.installs_here(platform) }
@@ -229,13 +229,13 @@ pub fn status_rank(status: &AppStatus) -> u8 {
 
 #[cfg(test)]
 mod tests {
-    use artcraft_launcher_core::{Arch, InstallSource, Os, version};
+    use snipe_hub_core::{Arch, InstallSource, Os, version};
 
     use super::*;
 
     #[test]
     fn installed_and_nightly_only_shortcuts_match_full_status() {
-        let app = CraftApp::by_id("photocraft").unwrap();
+        let app = CraftApp::by_id("snipephoto").unwrap();
         let platform = Some(Platform { os: Os::Windows, arch: Arch::X64 });
         let installed_copy = Installed {
             version: version::parse("0.5.0"),

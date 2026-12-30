@@ -1,6 +1,6 @@
 [package]
-name = "artcraft-launcher-helper"
-description = "ArtCraft Launcher's installer helper: the only part of the launcher that runs elevated"
+name = "snipe-hub-helper"
+description = "SnipeHub's installer helper: the only part of the launcher that runs elevated"
 version.workspace = true
 edition.workspace = true
 license.workspace = true
@@ -22,7 +22,7 @@ dbg_macro = "warn"
 todo = "warn"
 
 [dependencies]
-artcraft-launcher-native = { workspace = true }
+snipe-hub-native = { workspace = true }
 log = { workspace = true }
 
 # Windows calls with no safe wrapper: `SetDefaultDllDirectories` (main.rs), and WinTrust's chain

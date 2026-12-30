@@ -1,11 +1,11 @@
 //! Windows only: load the helper's own imports from System32 only, and embed its icon and
 //! version info. Nothing on other targets. A missing resource compiler is a warning unless
-//! `ARTCRAFT_LAUNCHER_REQUIRE_WINRES=1` (set by the release packaging).
+//! `SNIPE_HUB_REQUIRE_WINRES=1` (set by the release packaging).
 
 fn main() {
     println!("cargo:rerun-if-changed=build.rs");
-    println!("cargo:rerun-if-changed=../../assets/app-icon/artcraft-launcher.ico");
-    println!("cargo:rerun-if-env-changed=ARTCRAFT_LAUNCHER_REQUIRE_WINRES");
+    println!("cargo:rerun-if-changed=../../assets/app-icon/snipe-hub.ico");
+    println!("cargo:rerun-if-env-changed=SNIPE_HUB_REQUIRE_WINRES");
     if std::env::var("CARGO_CFG_TARGET_OS").as_deref() != Ok("windows") {
         return;
     }
@@ -21,18 +21,18 @@ fn main() {
         println!("cargo:rustc-link-arg-bins=delayimp.lib");
     }
     let mut res = winresource::WindowsResource::new();
-    res.set_icon("../../assets/app-icon/artcraft-launcher.ico")
-        .set("ProductName", "ArtCraft Launcher")
-        .set("FileDescription", "ArtCraft Launcher installer helper")
-        .set("CompanyName", "Learning Machines LLC")
-        .set("LegalCopyright", "Copyright (c) the ArtCraft Launcher authors. MIT OR Apache-2.0.")
-        .set("OriginalFilename", "artcraft-launcher-helper.exe")
-        .set("InternalName", "artcraft-launcher-helper");
+    res.set_icon("../../assets/app-icon/snipe-hub.ico")
+        .set("ProductName", "SnipeHub")
+        .set("FileDescription", "SnipeHub installer helper")
+        .set("CompanyName", "Snipe Group Limited")
+        .set("LegalCopyright", "Copyright (c) the SnipeHub authors. MIT OR Apache-2.0.")
+        .set("OriginalFilename", "snipe-hub-helper.exe")
+        .set("InternalName", "snipe-hub-helper");
     if let Err(e) = res.compile() {
-        if std::env::var_os("ARTCRAFT_LAUNCHER_REQUIRE_WINRES").is_some() {
+        if std::env::var_os("SNIPE_HUB_REQUIRE_WINRES").is_some() {
             println!("cargo:warning=embedding Windows resources failed: {e}");
             std::process::exit(1);
         }
-        println!("cargo:warning=artcraft-launcher-helper.exe built without icon/version resources: {e}");
+        println!("cargo:warning=snipe-hub-helper.exe built without icon/version resources: {e}");
     }
 }

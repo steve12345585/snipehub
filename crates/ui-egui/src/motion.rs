@@ -15,7 +15,7 @@ pub(crate) const RECHECK_EVERY: f64 = 1.0;
 const SOFTWARE_TICK: Duration = Duration::from_millis(250);
 
 fn software_id() -> egui::Id {
-    egui::Id::unique("artcraft-launcher-software-rendering")
+    egui::Id::unique("snipe-hub-software-rendering")
 }
 
 pub(crate) fn set_software(ctx: &egui::Context, on: bool) {

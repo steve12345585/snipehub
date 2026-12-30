@@ -4,11 +4,11 @@ use super::*;
 
 #[test]
 fn desktop_icon_is_set_replaced_and_removed_in_its_group_only() {
-    let entry = "[Desktop Entry]\nName=PhotoCraft\nIcon=ai.storyteller.photocraft\nExec=p\n[Desktop Action new]\nIcon=other\n";
+    let entry = "[Desktop Entry]\nName=PhotoCraft\nIcon=com.snipebrowser.snipephoto\nExec=p\n[Desktop Action new]\nIcon=other\n";
     let custom = with_desktop_icon(entry, Some("/home/ana/.config/icon.png"));
     assert_eq!(desktop_icon(&custom), Some("/home/ana/.config/icon.png"));
     assert!(custom.ends_with("[Desktop Action new]\nIcon=other\n"), "{custom}");
-    assert_eq!(with_desktop_icon(&custom, Some("ai.storyteller.photocraft")), entry, "restoring gives the first text back");
+    assert_eq!(with_desktop_icon(&custom, Some("com.snipebrowser.snipephoto")), entry, "restoring gives the first text back");
 
     let bare = "[Desktop Entry]\nName=WordCraft\nExec=w\n";
     let added = with_desktop_icon(bare, Some("/i.png"));
@@ -23,7 +23,7 @@ fn finds_named_files_to_the_given_depth() {
     let root = tempfile::tempdir().unwrap();
     let deep = root.path().join("Snipe").join("More");
     std::fs::create_dir_all(&deep).unwrap();
-    for file in [root.path().join("photocraft.LNK"), root.path().join("Snipe").join("PhotoCraft.lnk"), deep.join("PhotoCraft.lnk")] {
+    for file in [root.path().join("snipephoto.LNK"), root.path().join("Snipe").join("PhotoCraft.lnk"), deep.join("PhotoCraft.lnk")] {
         std::fs::write(file, b"x").unwrap();
     }
     std::fs::create_dir(root.path().join("Other.lnk")).unwrap();
@@ -41,7 +41,7 @@ fn finds_named_files_to_the_given_depth() {
 fn the_first_bytes_are_kept_until_the_shortcut_is_someone_elses_again() {
     let root = tempfile::tempdir().unwrap();
     let (backups, shortcut) = (root.path().join("backups"), root.path().join("PhotoCraft.lnk"));
-    let app = CraftApp::by_id("photocraft").unwrap();
+    let app = CraftApp::by_id("snipephoto").unwrap();
     let kept = || std::fs::read(backup_path(&backups, app, &shortcut)).unwrap();
 
     keep_backup(&backups, app, &shortcut, b"first", b"ours 1").unwrap();
@@ -105,7 +105,7 @@ mod windows {
             desktop: at("Desktop"),
             shared: at("Shared"),
             backups: at("backups"),
-            exe: at("app").join("photocraft.exe"),
+            exe: at("app").join("snipephoto.exe"),
             icon: at("mine.ico"),
             _root: root,
         };
@@ -113,7 +113,7 @@ mod windows {
             std::fs::create_dir_all(folder).unwrap();
         }
         std::fs::write(&fixture.exe, b"MZ").unwrap();
-        (fixture, CraftApp::by_id("photocraft").unwrap())
+        (fixture, CraftApp::by_id("snipephoto").unwrap())
     }
 
     #[test]
@@ -202,7 +202,7 @@ mod windows {
     fn a_moved_apps_launcher_made_shortcut_follows_it_and_others_stay() {
         let (f, app) = fixture();
         let (own, _) = f.folders();
-        let moved = f.exe.parent().unwrap().with_file_name("moved").join("photocraft.exe");
+        let moved = f.exe.parent().unwrap().with_file_name("moved").join("snipephoto.exe");
         std::fs::create_dir_all(moved.parent().unwrap()).unwrap();
         std::fs::write(&moved, b"MZ").unwrap();
         crate::process::create_desktop_shortcut_in(&f.desktop, app.name, &f.exe).unwrap();
@@ -217,7 +217,7 @@ mod windows {
 
         // A folder with a letter outside ASCII: the writer stores that name another way, and the
         // shortcut it makes must still be known as the launcher's at the next move.
-        let far = moved.parent().unwrap().with_file_name("Zoë").join("photocraft.exe");
+        let far = moved.parent().unwrap().with_file_name("Zoë").join("snipephoto.exe");
         std::fs::create_dir_all(far.parent().unwrap()).unwrap();
         std::fs::write(&far, b"MZ").unwrap();
         let far = std::fs::canonicalize(&far).unwrap();
@@ -260,30 +260,30 @@ mod linux_tests {
     #[test]
     fn apply_linux_ignores_stale_appimage_entries_and_reports_shared_flatpak_exports() {
         let root = tempfile::tempdir().unwrap();
-        let app = CraftApp::by_id("photocraft").unwrap();
-        let old_appimage = root.path().join("photocraft-old.AppImage");
-        let current_appimage = root.path().join("photocraft-new.AppImage");
+        let app = CraftApp::by_id("snipephoto").unwrap();
+        let old_appimage = root.path().join("snipephoto-old.AppImage");
+        let current_appimage = root.path().join("snipephoto-new.AppImage");
         std::fs::write(&old_appimage, b"").unwrap();
         std::fs::write(&current_appimage, b"").unwrap();
 
-        let own = root.path().join("applications/ai.storyteller.photocraft.desktop");
+        let own = root.path().join("applications/com.snipebrowser.snipephoto.desktop");
         std::fs::create_dir_all(own.parent().unwrap()).unwrap();
         let entry = crate::desktop_entry::render(app, &old_appimage, true).unwrap();
         std::fs::write(&own, &entry).unwrap();
 
-        let icon = root.path().join("photocraft-abc.png");
+        let icon = root.path().join("snipephoto-abc.png");
         let backups = root.path().join("backups");
 
         // Installed app is a Flatpak (bare ID) or a different binary: stale AppImage entry is not edited.
-        assert_eq!(apply_linux(Some(&own), &[], app, Path::new("ai.storyteller.photocraft"), &icon, &backups), Ok(Outcome::NoneFound));
+        assert_eq!(apply_linux(Some(&own), &[], app, Path::new("com.snipebrowser.snipephoto"), &icon, &backups), Ok(Outcome::NoneFound));
         assert_eq!(std::fs::read_to_string(&own).unwrap(), entry);
 
         // When a system Flatpak export exists, report Shared rather than NoneFound.
-        let shared_flatpak = root.path().join("flatpak-shared/ai.storyteller.photocraft.desktop");
+        let shared_flatpak = root.path().join("flatpak-shared/com.snipebrowser.snipephoto.desktop");
         std::fs::create_dir_all(shared_flatpak.parent().unwrap()).unwrap();
         std::fs::write(&shared_flatpak, "[Desktop Entry]\nName=PhotoCraft\n").unwrap();
         assert_eq!(
-            apply_linux(Some(&own), std::slice::from_ref(&shared_flatpak), app, Path::new("ai.storyteller.photocraft"), &icon, &backups),
+            apply_linux(Some(&own), std::slice::from_ref(&shared_flatpak), app, Path::new("com.snipebrowser.snipephoto"), &icon, &backups),
             Ok(Outcome::Shared)
         );
 

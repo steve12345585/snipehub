@@ -8,9 +8,6 @@ use std::sync::Arc;
 
 use snipe_hub_core::CraftApp;
 
-use snipe_hub_core::details::AppDetails;
-use snipe_hub_core::platform::pick_asset;
-use snipe_hub_core::protocol::Command;
 use egui::{CornerRadius, Id, Margin, Order, Rect, RichText, Sense, Stroke, Ui, emath::easing, pos2, vec2};
 use snipe_hub_core::details::AppDetails;
 use snipe_hub_core::platform::pick_asset;
@@ -57,7 +54,7 @@ struct ReleaseHistoryHeights {
     heights: Vec<Option<f32>>,
 }
 
-fn release_history_fingerprint(shown: &[&artcraft_launcher_core::release::Release]) -> u64 {
+fn release_history_fingerprint(shown: &[&snipe_hub_core::release::Release]) -> u64 {
     use std::hash::{Hash, Hasher};
     let mut hasher = std::collections::hash_map::DefaultHasher::new();
     shown.len().hash(&mut hasher);
@@ -69,7 +66,7 @@ fn release_history_fingerprint(shown: &[&artcraft_launcher_core::release::Releas
     hasher.finish()
 }
 
-fn release_history_layout_key(ui: &Ui, notes_zoom: f32, shown: &[&artcraft_launcher_core::release::Release]) -> ReleaseHistoryLayoutKey {
+fn release_history_layout_key(ui: &Ui, notes_zoom: f32, shown: &[&snipe_hub_core::release::Release]) -> ReleaseHistoryLayoutKey {
     ReleaseHistoryLayoutKey {
         width: ui.available_width(),
         body_size: egui::TextStyle::Body.resolve(ui.style()).size,
@@ -90,7 +87,7 @@ fn release_history_heights_id(app_id: &str) -> Id {
     Id::unique(("details-release-history-heights", app_id))
 }
 
-fn render_release_section(ui: &mut Ui, idx: usize, release: &artcraft_launcher_core::release::Release, width: f32) -> Option<f32> {
+fn render_release_section(ui: &mut Ui, idx: usize, release: &snipe_hub_core::release::Release, width: f32) -> Option<f32> {
     let section = ui.push_id((idx, &release.tag), |ui| {
         ui.set_width(width);
         ui.heading(&release.tag);
@@ -880,9 +877,9 @@ fn arrow_button(ui: &mut Ui, rect: Rect, id: Id, left: bool, tip: &str, t: &Toke
 
 #[cfg(test)]
 mod tests {
-    use artcraft_launcher_core::protocol::{Backend, Capabilities, Command, Event};
-    use artcraft_launcher_core::release::Release;
-    use artcraft_launcher_core::version;
+    use snipe_hub_core::protocol::{Backend, Capabilities, Command, Event};
+    use snipe_hub_core::release::Release;
+    use snipe_hub_core::version;
     use egui_kittest::kittest::Queryable;
 
     use super::*;
@@ -901,7 +898,7 @@ mod tests {
         fn capabilities(&self) -> Capabilities {
             Capabilities { manage_apps: false, reveal_label: "Show", self_update: false, desktop_shortcuts: false }
         }
-        fn platform(&self) -> Option<artcraft_launcher_core::Platform> {
+        fn platform(&self) -> Option<snipe_hub_core::Platform> {
             None
         }
         fn now(&self) -> i64 {
@@ -913,7 +910,7 @@ mod tests {
         let tag = format!("v0.{index}.0");
         let mut notes = format!(
             "## What's Changed\n\
-* Improve **rendering** for release `{index}` with [details](https://example.org/r/{index}) by @dev in https://github.com/storytold/photocraft/pull/{index}\n\
+* Improve **rendering** for release `{index}` with [details](https://example.org/r/{index}) by @dev in https://github.com/steve12345585/snipephoto/pull/{index}\n\
 * Second change with enough prose to wrap across narrower widths cleanly for release {index}\n"
         );
         if extra_bullets {
@@ -939,9 +936,9 @@ mod tests {
                         let settings = Settings { language: "en".into(), notify: false, ..Settings::default() };
                         let mut launcher = LauncherUi::new(ui.ctx(), Box::new(IdleBackend), settings);
                         launcher.reduce_motion = true;
-                        launcher.version_lists.insert("photocraft".into(), Ok(releases.clone()));
-                        launcher.detail = Some("photocraft".into());
-                        launcher.detail_shown = Some("photocraft".into());
+                        launcher.version_lists.insert("snipephoto".into(), Ok(releases.clone()));
+                        launcher.detail = Some("snipephoto".into());
+                        launcher.detail_shown = Some("snipephoto".into());
                         launcher.detail_tab = DetailTab::Notes;
                         launcher
                     });
@@ -958,7 +955,7 @@ mod tests {
         let ctx = egui::Context::default();
         crate::framework::install_headless(&ctx);
         let mut launcher = LauncherUi::new(&ctx, Box::new(IdleBackend), Settings::default());
-        let entry = launcher.entry_arc("photocraft").expect("PhotoCraft");
+        let entry = launcher.entry_arc("snipephoto").expect("PhotoCraft");
         let mut releases: Vec<_> = (1..=20).map(|index| make_release(index, false)).collect();
         releases[19].notes = "a ".repeat(512);
         let draw = |launcher: &mut LauncherUi, scroll_y: f32| {
@@ -970,12 +967,12 @@ mod tests {
             .drop_without_applying_deltas();
             crate::notes::take_cached_notes(&ctx)
         };
-        launcher.version_lists.insert("photocraft".into(), Ok(releases.clone()));
+        launcher.version_lists.insert("snipephoto".into(), Ok(releases.clone()));
         let first = draw(&mut launcher, 0.0);
         let next = draw(&mut launcher, 0.0);
         assert!(!next.is_empty() && next.len() < first.len());
         assert!(!next.iter().any(|text| **text == releases[19].notes));
-        let cache = release_history_heights_id("photocraft");
+        let cache = release_history_heights_id("snipephoto");
         let state = ctx.data(|d| d.get_temp::<ReleaseHistoryHeights>(cache)).expect("measurements");
         let offset = state.heights[..19].iter().flatten().sum::<f32>() + 19.0 * state.key.expect("layout").item_spacing_y;
         let bottom = draw(&mut launcher, offset);
@@ -983,7 +980,7 @@ mod tests {
         assert!(bottom.iter().any(|text| **text == releases[19].notes));
 
         releases[19].notes.replace_range(100..200, &"a\n".repeat(50));
-        launcher.version_lists.insert("photocraft".into(), Ok(releases.clone()));
+        launcher.version_lists.insert("snipephoto".into(), Ok(releases.clone()));
         let changed = draw(&mut launcher, 0.0);
         assert!(changed.iter().any(|text| **text == releases[19].notes));
     }
@@ -992,7 +989,7 @@ mod tests {
     fn accessible_release_history_handles_scroll_width_and_zoom() {
         let count = 40;
         let mut h = release_history_harness(count);
-        let cache_id = release_history_heights_id("photocraft");
+        let cache_id = release_history_heights_id("snipephoto");
 
         // AccessKit must retain even the off-screen headings and links.
         let initial = h.ctx.data(|d| d.get_temp::<ReleaseHistoryHeights>(cache_id)).expect("release heights cached");
@@ -1076,7 +1073,7 @@ mod tests {
     #[test]
     fn returning_to_an_inflight_gallery_reuses_completed_shots_and_releases_finished_batches() {
         let ctx = egui::Context::default();
-        let photo = AppDetails::by_id("photocraft").unwrap();
+        let photo = AppDetails::by_id("snipephoto").unwrap();
         let lead = photo.shots[0].key;
         assert!(photo.shots.len() > 1);
         let mut pictures = AppPictures::default();
@@ -1102,8 +1099,8 @@ mod tests {
     #[test]
     fn switching_apps_evicts_previous_screenshots_and_forgets_their_uris() {
         let ctx = egui::Context::default();
-        let photo = AppDetails::by_id("photocraft").unwrap();
-        let vector = AppDetails::by_id("vectorcraft").unwrap();
+        let photo = AppDetails::by_id("snipephoto").unwrap();
+        let vector = AppDetails::by_id("snipevector").unwrap();
         let empty = AppDetails { id: "empty", shots: &[], ..*photo };
         let photo_key = photo.shots[0].key;
         let vector_key = vector.shots[0].key;

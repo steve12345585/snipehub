@@ -10,7 +10,7 @@
 //! its own settings, by theme ([`Settings::theme_layouts`]). Nothing here reads or writes a theme
 //! file or the suite folder, so ThemeCraft and the other Craft apps see no difference.
 // shortcut: kept in the launcher's settings, by picker choice. Once theme files carry these keys
-// (proposed for craft-libs), read them from the theme's `apps.artcraft-launcher` block first and
+// (proposed for snipe-libs), read them from the theme's `apps.snipe-hub` block first and
 // keep this map for what the person changed. Until then Match suite has one layout, whichever
 // suite theme ThemeCraft shows.
 //!
@@ -93,7 +93,7 @@ impl ThemeLayout {
     /// The layout of a built-in choice of the Theme page. `None` for a theme of the person's own.
     pub fn built_in(source: ThemeSource) -> Option<Self> {
         match source {
-            ThemeSource::Suite | ThemeSource::ArtCraft => Some(Self::MODERN),
+            ThemeSource::Suite | ThemeSource::SnipeHub => Some(Self::MODERN),
             ThemeSource::Legacy => Some(Self::CLASSIC),
             ThemeSource::Mine => None,
         }
@@ -162,7 +162,7 @@ impl ThemeLayout {
 fn key_of(source: ThemeSource, own: Option<&str>) -> String {
     match (source, own) {
         (ThemeSource::Mine, Some(id)) => id.to_owned(),
-        (ThemeSource::ArtCraft, _) => "artcraft".to_owned(),
+        (ThemeSource::SnipeHub, _) => "snipe".to_owned(),
         (ThemeSource::Legacy, _) => "legacy".to_owned(),
         (ThemeSource::Suite | ThemeSource::Mine, _) => "suite".to_owned(),
     }
@@ -393,11 +393,11 @@ mod tests {
 
     #[test]
     fn choosing_a_theme_applies_its_card_layout_and_logo() {
-        let mut s = on(ThemeSource::ArtCraft);
+        let mut s = on(ThemeSource::SnipeHub);
         assert_eq!(ThemeLayout::of(&s), ThemeLayout::MODERN);
         pick(&mut s, ThemeSource::Legacy);
         assert_eq!(ThemeLayout::of(&s), ThemeLayout::CLASSIC, "joined, colour on hover");
-        pick(&mut s, ThemeSource::ArtCraft);
+        pick(&mut s, ThemeSource::SnipeHub);
         assert_eq!(ThemeLayout::of(&s), ThemeLayout::MODERN);
         assert!(s.theme_layouts.is_empty(), "built-in layouts are not saved");
     }
@@ -495,20 +495,20 @@ mod tests {
     /// chosen, until Restore defaults forgets it.
     #[test]
     fn a_layout_saved_before_for_a_built_in_stays_until_restored() {
-        let old = r#"{"theme_source":"ArtCraft","layout_theme":"artcraft","card_gap_pct":40,
-            "theme_layouts":{"artcraft":{"card_shape_pct":0,"card_gap_pct":40,"card_colour_hover":false,"logo":"AccentA"}}}"#;
+        let old = r#"{"theme_source":"SnipeHub","layout_theme":"snipe","card_gap_pct":40,
+            "theme_layouts":{"snipe":{"card_shape_pct":0,"card_gap_pct":40,"card_colour_hover":false,"logo":"AccentA"}}}"#;
         let mut s: Settings = serde_json::from_str(old).unwrap();
         s.sync_theme_layout(true);
         assert_eq!(s.card_gap_pct, 40);
         pick(&mut s, ThemeSource::Legacy);
         assert_eq!(ThemeLayout::of(&s), ThemeLayout::CLASSIC);
-        pick(&mut s, ThemeSource::ArtCraft);
+        pick(&mut s, ThemeSource::SnipeHub);
         assert_eq!(s.card_gap_pct, 40, "the saved layout is not lost");
         assert!(s.theme_layout_is_overridden());
         s.restore_theme_layout(true);
         assert_eq!(ThemeLayout::of(&s), ThemeLayout::MODERN);
         pick(&mut s, ThemeSource::Legacy);
-        pick(&mut s, ThemeSource::ArtCraft);
+        pick(&mut s, ThemeSource::SnipeHub);
         assert_eq!(ThemeLayout::of(&s), ThemeLayout::MODERN, "restored, it stays the theme's own");
     }
 
@@ -520,7 +520,7 @@ mod tests {
         assert_eq!((chosen.card_gap_pct, chosen.card_look), (60, CardLook::Classic));
         assert!(!chosen.card_colour_hover);
         // And they are now that theme's: another theme and back shows them again.
-        pick(&mut chosen, ThemeSource::ArtCraft);
+        pick(&mut chosen, ThemeSource::SnipeHub);
         pick(&mut chosen, ThemeSource::Legacy);
         assert_eq!(chosen.card_gap_pct, 60);
         // Values nobody touched give way to the theme's own.
@@ -538,7 +538,7 @@ mod tests {
         let mut s: Settings = serde_json::from_str(old).unwrap();
         s.sync_theme_layout(true);
         assert_eq!(ThemeLayout::of(&s), ThemeLayout { card_minimal: true, ..ThemeLayout::CLASSIC });
-        pick(&mut s, ThemeSource::ArtCraft);
+        pick(&mut s, ThemeSource::SnipeHub);
         assert_eq!(ThemeLayout::of(&s), ThemeLayout { card_minimal: true, ..ThemeLayout::MODERN });
         s.own_theme = Some("user.mine".to_owned());
         pick(&mut s, ThemeSource::Mine);
@@ -567,7 +567,7 @@ mod tests {
         let mut s: Settings = serde_json::from_str(old).unwrap();
         s.sync_theme_layout(true);
         assert_eq!((s.card_look, s.card_gap_pct), (CardLook::Classic, 30), "the card is Classic and the gap chosen stays");
-        pick(&mut s, ThemeSource::ArtCraft);
+        pick(&mut s, ThemeSource::SnipeHub);
         assert_eq!(s.card_look, CardLook::Modern);
         pick(&mut s, ThemeSource::Legacy);
         assert_eq!((s.card_look, s.card_gap_pct), (CardLook::Classic, 30));
@@ -599,7 +599,7 @@ mod tests {
     #[test]
     fn spacing_saved_as_one_choice_stays_on_every_theme() {
         use crate::settings::IconSize;
-        let old = r#"{"theme_source":"ArtCraft","layout_theme":"artcraft","spacing_pct":140,"icon_size":"Large","card_minimal_by_theme":true}"#;
+        let old = r#"{"theme_source":"SnipeHub","layout_theme":"snipe","spacing_pct":140,"icon_size":"Large","card_minimal_by_theme":true}"#;
         let mut s: Settings = serde_json::from_str(old).unwrap();
         s.sync_theme_layout(true);
         assert_eq!(s.spacing_pct, 140);
@@ -609,11 +609,11 @@ mod tests {
         s.show_saved_theme("user.mine", ThemeLayout { spacing_pct: 60, ..ThemeLayout::MODERN }, Some("legacy"));
         s.sync_theme_layout(true);
         assert_eq!(s.spacing_pct, 60);
-        assert_eq!(s.theme_layout_of(ThemeSource::ArtCraft, None).spacing_pct, 140, "a theme not showing is read without choosing it");
-        pick(&mut s, ThemeSource::ArtCraft);
+        assert_eq!(s.theme_layout_of(ThemeSource::SnipeHub, None).spacing_pct, 140, "a theme not showing is read without choosing it");
+        pick(&mut s, ThemeSource::SnipeHub);
         assert_eq!((s.spacing_pct, s.icon_size), (140, IconSize::Large), "the icon size followed no theme");
         // An untouched spacing saves nothing.
-        let mut plain = on(ThemeSource::ArtCraft);
+        let mut plain = on(ThemeSource::SnipeHub);
         plain.sync_theme_layout(true);
         assert!(plain.theme_layouts.is_empty());
         // A theme made in ThemeCraft and never chosen here had the spacing too, showing or not.
@@ -632,7 +632,7 @@ mod tests {
         s.sync_theme_layout(true);
         let own = ThemeLayout { spacing_pct: 140, ..ThemeLayout::CLASSIC };
         assert_eq!(ThemeLayout::of(&s), own);
-        pick(&mut s, ThemeSource::ArtCraft);
+        pick(&mut s, ThemeSource::SnipeHub);
         pick(&mut s, ThemeSource::Legacy);
         assert_eq!(ThemeLayout::of(&s), own);
         // With a card value the person did choose, both stay.
@@ -648,7 +648,7 @@ mod tests {
         let mut s: Settings = serde_json::from_str(r#"{"theme_source":"Legacy","card_minimal":true}"#).unwrap();
         s.sync_theme_layout(true);
         assert_eq!(ThemeLayout::of(&s), ThemeLayout { card_minimal: true, ..ThemeLayout::CLASSIC });
-        pick(&mut s, ThemeSource::ArtCraft);
+        pick(&mut s, ThemeSource::SnipeHub);
         pick(&mut s, ThemeSource::Legacy);
         assert_eq!(ThemeLayout::of(&s), ThemeLayout { card_minimal: true, ..ThemeLayout::CLASSIC });
         // With a card value the person did choose, both stay.
