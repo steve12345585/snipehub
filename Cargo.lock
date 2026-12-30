@@ -4188,8 +4188,7 @@ dependencies = [
 [[package]]
 name = "kurbo"
 version = "0.13.1"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "4b60dfc32f652b926df6192e55525b16d186c69d47876c3ead4da5cc9f8450e2"
+source = "git+https://github.com/steve12345585/snipe-libs?rev=741a3f9e9e2cd585502ed4b3e78dafea5980ebc4#741a3f9e9e2cd585502ed4b3e78dafea5980ebc4"
 dependencies = [
  "arrayvec",
  "euclid",
@@ -4329,8 +4328,7 @@ checksum = "d4a5ff6bcca6c4867b1c4fd4ef63e4db7436ef363e0ad7531d1558856bae64f4"
 [[package]]
 name = "linesweeper"
 version = "0.5.0"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "a25df1b0c5432893f41bba817150e323703ee5f6d974f3a6808ac7fd7f046d18"
+source = "git+https://github.com/steve12345585/snipe-libs?rev=741a3f9e9e2cd585502ed4b3e78dafea5980ebc4#741a3f9e9e2cd585502ed4b3e78dafea5980ebc4"
 dependencies = [
  "arrayvec",
  "kurbo 0.13.1",
@@ -6460,8 +6458,7 @@ checksum = "e3a9fe34e3e7a50316060351f37187a3f546bce95496156754b601a5fa71b76e"
 [[package]]
 name = "simplecss"
 version = "0.2.2"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "7a9c6883ca9c3c7c90e888de77b7a5c849c779d25d74a1269b0218b14e8b136c"
+source = "git+https://github.com/steve12345585/snipe-libs?rev=741a3f9e9e2cd585502ed4b3e78dafea5980ebc4#741a3f9e9e2cd585502ed4b3e78dafea5980ebc4"
 dependencies = [
  "log",
 ]
@@ -6475,8 +6472,7 @@ checksum = "33f4fe9184a62d842c9ef383018f3306d8ba224fd9d836f56d7288308847c256"
 [[package]]
 name = "skrifa"
 version = "0.44.0"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "819ab7d62b1d3e72d9d9dea5650bac30424f9111364bb94928dbf5ecad1baa68"
+source = "git+https://github.com/steve12345585/snipe-libs?rev=741a3f9e9e2cd585502ed4b3e78dafea5980ebc4#741a3f9e9e2cd585502ed4b3e78dafea5980ebc4"
 dependencies = [
  "bytemuck",
  "read-fonts 0.41.0",
@@ -7478,8 +7474,7 @@ dependencies = [
 [[package]]
 name = "usvg"
 version = "0.48.1"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "977d0a4abdef933f424a99fe09f95576e089b90aebc6f016a3bc813762493e91"
+source = "git+https://github.com/steve12345585/snipe-libs?rev=741a3f9e9e2cd585502ed4b3e78dafea5980ebc4#741a3f9e9e2cd585502ed4b3e78dafea5980ebc4"
 dependencies = [
  "data-url",
  "imagesize 0.15.0",
@@ -8929,3 +8924,63 @@ source = "git+https://github.com/steve12345585/snipe-egui?rev=ab4d516a899375a3a1
 name = "egui_system_font_provider"
 version = "0.37.0"
 source = "git+https://github.com/steve12345585/snipe-egui?rev=ab4d516a899375a3a12f4da54898ca6749a177b6#ab4d516a899375a3a12f4da54898ca6749a177b6"
+
+[[patch.unused]]
+name = "hayro"
+version = "0.7.1"
+source = "git+https://github.com/steve12345585/snipe-libs?rev=741a3f9e9e2cd585502ed4b3e78dafea5980ebc4#741a3f9e9e2cd585502ed4b3e78dafea5980ebc4"
+
+[[patch.unused]]
+name = "hayro-cmap"
+version = "0.1.0"
+source = "git+https://github.com/steve12345585/snipe-libs?rev=741a3f9e9e2cd585502ed4b3e78dafea5980ebc4#741a3f9e9e2cd585502ed4b3e78dafea5980ebc4"
+
+[[patch.unused]]
+name = "hayro-interpret"
+version = "0.7.0"
+source = "git+https://github.com/steve12345585/snipe-libs?rev=741a3f9e9e2cd585502ed4b3e78dafea5980ebc4#741a3f9e9e2cd585502ed4b3e78dafea5980ebc4"
+
+[[patch.unused]]
+name = "hayro-postscript"
+version = "0.1.0"
+source = "git+https://github.com/steve12345585/snipe-libs?rev=741a3f9e9e2cd585502ed4b3e78dafea5980ebc4#741a3f9e9e2cd585502ed4b3e78dafea5980ebc4"
+
+[[patch.unused]]
+name = "hayro-syntax"
+version = "0.7.2"
+source = "git+https://github.com/steve12345585/snipe-libs?rev=741a3f9e9e2cd585502ed4b3e78dafea5980ebc4#741a3f9e9e2cd585502ed4b3e78dafea5980ebc4"
+
+[[patch.unused]]
+name = "jxl-color"
+version = "0.11.0"
+source = "git+https://github.com/steve12345585/snipe-libs?rev=741a3f9e9e2cd585502ed4b3e78dafea5980ebc4#741a3f9e9e2cd585502ed4b3e78dafea5980ebc4"
+
+[[patch.unused]]
+name = "jxl-frame"
+version = "0.13.3"
+source = "git+https://github.com/steve12345585/snipe-libs?rev=741a3f9e9e2cd585502ed4b3e78dafea5980ebc4#741a3f9e9e2cd585502ed4b3e78dafea5980ebc4"
+
+[[patch.unused]]
+name = "jxl-oxide"
+version = "0.12.6"
+source = "git+https://github.com/steve12345585/snipe-libs?rev=741a3f9e9e2cd585502ed4b3e78dafea5980ebc4#741a3f9e9e2cd585502ed4b3e78dafea5980ebc4"
+
+[[patch.unused]]
+name = "jxl-render"
+version = "0.12.4"
+source = "git+https://github.com/steve12345585/snipe-libs?rev=741a3f9e9e2cd585502ed4b3e78dafea5980ebc4#741a3f9e9e2cd585502ed4b3e78dafea5980ebc4"
+
+[[patch.unused]]
+name = "krilla"
+version = "0.8.2"
+source = "git+https://github.com/steve12345585/snipe-libs?rev=741a3f9e9e2cd585502ed4b3e78dafea5980ebc4#741a3f9e9e2cd585502ed4b3e78dafea5980ebc4"
+
+[[patch.unused]]
+name = "vello_common"
+version = "0.0.8"
+source = "git+https://github.com/steve12345585/snipe-libs?rev=741a3f9e9e2cd585502ed4b3e78dafea5980ebc4#741a3f9e9e2cd585502ed4b3e78dafea5980ebc4"
+
+[[patch.unused]]
+name = "vello_cpu"
+version = "0.0.8"
+source = "git+https://github.com/steve12345585/snipe-libs?rev=741a3f9e9e2cd585502ed4b3e78dafea5980ebc4#741a3f9e9e2cd585502ed4b3e78dafea5980ebc4"

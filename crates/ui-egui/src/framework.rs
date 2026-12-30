@@ -13,7 +13,7 @@ use craft_font_manager::CATALOGS;
 use craft_host::target::{Backend, ShellInfo};
 use craft_host::{AppInfo, Host, MemorySections};
 use craft_i18n::{I18n, Lang};
-use craft_theme::{ColorToken, ContrastIntent, Mode, ModePins, ModeSeeds, Pins, RadiusSet, Rgba, SeedOverrides, Seeds, ShapeSeed, Status};
+use craft_theme::{ColorToken, ContrastIntent, Mode, ModePins, ModeSeeds, Pins, RadiusSeed, Rgba, SeedOverrides, Seeds, ShapeSeed, Status};
 use craft_theme::{ThemeDef, ThemeId, Variants};
 use craft_ui::fonts::{I18nScripts, SystemFonts, UiFonts};
 use craft_ui::runtime::env::{RootEnv, Scale};
@@ -134,7 +134,7 @@ fn pins(t: &Tokens) -> Pins {
         (ColorToken::LineDivider, on_bg(t.line)),
         (ColorToken::LineBorder, on_bg(t.line)),
         (ColorToken::LineControlEdge, on_bg(t.line_strong)),
-        (ColorToken::AccentSolid, on_bg(t.accent)),
+        (ColorToken::AccentFill, on_bg(t.accent)),
         (ColorToken::AccentText, on_bg(t.accent_ink)),
     ]
     .into_iter()
@@ -158,6 +158,9 @@ fn theme() -> ThemeDef {
         id: ThemeId::parse("snipe-hub").unwrap_or_else(|_| ThemeId::suite_default()),
         name: "SnipeHub".into(),
         version: 1,
+        based_on: None,
+        author: None,
+        description: None,
         seeds: Seeds {
             neutral: solid(dark.bg),
             accent: solid(dark.accent),
@@ -165,9 +168,15 @@ fn theme() -> ThemeDef {
         },
         mode_seeds: ModeSeeds { light: seeds(&light), dark: seeds(&dark) },
         shape: Some(ShapeSeed {
-            radius: Some(RadiusSet::default()),
+            radius: Some(RadiusSeed {
+                control: Some(0.0),
+                surface: Some(0.0),
+                window: Some(0.0),
+                panel: Some(0.0),
+                button: Some(0.0),
+                pill: Some(0.0),
+            }),
             radius_offset: None,
-            button_radius: None,
             edge: None,
             knob: None,
             wells: None,
@@ -177,6 +186,7 @@ fn theme() -> ThemeDef {
         high_contrast: ModePins::default(),
         contrast_intent: ContrastIntent::Standard,
         icon_pack: None,
+        app_icons: None,
         apps: Default::default(),
     }
 }
