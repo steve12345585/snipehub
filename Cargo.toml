@@ -79,6 +79,7 @@ strip = "debuginfo"
 
 # Keep the complete egui family and native event bridge on reviewed fork commits.
 [patch.crates-io]
+hayro-jbig2 = { git = "https://github.com/steve12345585/snipe-libs", rev = "741a3f9e9e2cd585502ed4b3e78dafea5980ebc4" }
 jxl-render = { git = "https://github.com/steve12345585/snipe-libs", rev = "741a3f9e9e2cd585502ed4b3e78dafea5980ebc4" }
 jxl-oxide = { git = "https://github.com/steve12345585/snipe-libs", rev = "741a3f9e9e2cd585502ed4b3e78dafea5980ebc4" }
 jxl-frame = { git = "https://github.com/steve12345585/snipe-libs", rev = "741a3f9e9e2cd585502ed4b3e78dafea5980ebc4" }
