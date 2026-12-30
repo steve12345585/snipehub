@@ -10,7 +10,7 @@ Release asset names are fixed; the launcher's own self-update and the README rel
 | Platform | Files |
 |---|---|
 | Windows | `snipe-hub-<ver>-windows-{x64,x86,arm64}.msi`, `…-windows-{x64,x86,arm64}-portable.zip` |
-| macOS | `snipe-hub-<ver>-macos-universal.dmg` |
+| macOS | `snipe-hub-<ver>-macos-aarch64.dmg` (Apple silicon), `snipe-hub-<ver>-macos-x86_64.dmg` (Intel), and `snipe-hub-<ver>-macos-universal.dmg` during the transition |
 | Linux | `snipe-hub-<ver>-linux-{x86_64,aarch64}.{AppImage,AppImage.zsync,deb,rpm,tar.gz,flatpak}`, `snipe-hub-<ver>-linux-riscv64.{deb,rpm,tar.gz}` |
 | FreeBSD | `snipe-hub-<ver>-freebsd-x86_64.tar.gz` |
 | Web | `snipe-hub-web-<ver>.zip` |
@@ -47,18 +47,27 @@ Packaging facts the code relies on:
 
 ## Signed catalog at build and runtime
 
-For an offline or reproducible build, set `SNIPE_HUB_CATALOG_DIR` to a pinned downstream
-`snipehub-assets` checkout. The build accepts either `published/launcher-catalog.toml` with its
-detached `.sig` or a root-level signed `launcher-catalog.toml` pair, and reads content-addressed
-icons from `app-icons/` (with the older `launcher-app-icons/` layout still accepted for pinned
-snapshots). The build verifies the signature and icon digests. The default network build uses a
-verified cache under the Cargo target directory (or `SNIPE_HUB_CATALOG_CACHE_DIR`). Windows
-packaging consumes the verified icons emitted by that exact build, without a second network fetch.
-With `-SkipBuild`, pass `-CatalogOutputDir` if multiple core build outputs exist.
+For an offline or reproducible build, set `SNIPEHUB_CATALOG_DIR` to a pinned snapshot containing
+`launcher-catalog.toml`, its detached `.sig`, the `launcher-app-icons/<id>-<sha256>.png` files,
+and (optionally) the `launcher-nightly-icons/<id>-<sha256>.png` files. The build verifies the
+signature and icon digests. The default network build uses a verified cache under the Cargo target
+directory (or `SNIPEHUB_CATALOG_CACHE_DIR`).
+Windows packaging consumes the verified icons emitted by that exact build, without a second
+network fetch. With `-SkipBuild`, pass `-CatalogOutputDir` if multiple core build outputs exist.
 
-The first downstream trust-root milestone signs catalog metadata, icons, screenshots and notices,
-but does not yet reproduce upstream's static release-metadata enrichment. Apps and channels without
-signed release tables continue to use the approved GitHub release source. Automated Nightly
-installation/update checks intentionally still use the GitHub Nightly verifier, which validates the
-platform-specific descriptor and checksums and retains the existing scheduling and rollback
-protections. A signed discovery entry alone is not permission to install a Nightly.
+The signed release catalog supplies stable release and Nightly discovery information. Automated
+Nightly installation/update checks intentionally still use the GitHub Nightly verifier, which
+validates the platform-specific descriptor and checksums and retains the existing scheduling
+and rollback protections. A signed discovery entry alone is not permission to install a Nightly.
+
+## Flatpak OCI images
+
+The release run builds and signs the Flatpak OCI images but pushes no registry tag
+(`stage-flatpak-oci: true`, steve12345585/snipe-common-actions#536). Publishing the draft starts the
+Release workflow's `flatpak-oci` job, which pushes the staged images to
+`ghcr.io/steve12345585/snipehub` (`<version>-<arch>` and, for a stable version, `stable-<arch>`), so
+nothing reaches Flatpak users while the release is a draft. Publish in the GitHub UI or with `gh`
+as yourself: a release published with the workflow's `GITHUB_TOKEN` fires no `release` event. If
+the job fails, rerun it, or run the Release workflow by hand on `release` with `flatpak-oci-tag`
+set to the tag (`v1.2.3`). The staged images expire with the run's artifacts (90 days by default),
+so publish before then, or push to `release` again to rebuild the draft.

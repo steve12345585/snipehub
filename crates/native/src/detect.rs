@@ -1,7 +1,7 @@
 //! Finding Craft Apps that are already installed, however they got there.
 //!
 //! - macOS: `<App>.app` in `/Applications` or `~/Applications`, read from its `Info.plist`.
-//! - Windows: the Windows Installer's uninstall entries (`Learning Machines LLC`), and portable
+//! - Windows: the Windows Installer's uninstall entries (`Snipe Group Limited`), and portable
 //!   copies the launcher unpacked.
 //! - Linux: AppImages in `~/Applications` (where the launcher and AppImageLauncher put them),
 //!   `~/AppImages` (Gear Lever) and `~/.local/bin`, Debian/RPM packages, Flatpaks, and tarball
@@ -14,20 +14,53 @@ use snipe_hub_core::{CraftApp, InstallSource, Installed, version};
 
 use crate::manifest::Manifest;
 
-/// One look at the system, shared by every app's detection (package lists are read once).
+/// One look at the system, shared by every app's detection (package lists, AppImage folders,
+/// Flatpak remotes, and Windows Uninstall entries are read once).
 #[derive(Default)]
 pub struct Snapshot {
-    #[allow(dead_code)]
+    #[cfg(target_os = "linux")]
     packages: Vec<crate::packages::Package>,
+    /// Pre-scanned `.appimage` files across [`linux::appimage_dirs`] in folder order (sorted by
+    /// path within each folder). `None` on [`Snapshot::default`], which falls back to reading disk.
+    #[cfg(target_os = "linux")]
+    appimage_files: Option<Vec<(PathBuf, String)>>,
+    /// Cached `flatpak remotes` output keyed by installation scope argument (`--user`, `--system`,
+    /// `--installation=<name>`), populated once in [`Snapshot::take`] for installed Craft Flatpaks.
+    #[cfg(target_os = "linux")]
+    flatpak_remotes: std::collections::HashMap<String, Option<String>>,
+    /// Pre-read Windows Installer uninstall entries matching Craft apps across HKLM64, HKLM32,
+    /// and HKCU. `None` on [`Snapshot::default`], which falls back to reading the registry.
+    #[cfg(windows)]
+    uninstall_entries: Option<Vec<UninstallEntry>>,
 }
 
 impl Snapshot {
+    /// The package of `app` this snapshot found under the first manager in `order` that has one.
+    pub(crate) fn package(&self, app: &CraftApp, order: &[InstallSource]) -> Option<&crate::packages::Package> {
+        #[cfg(target_os = "linux")]
+        {
+            crate::packages::find(app, &self.packages, order)
+        }
+        #[cfg(not(target_os = "linux"))]
+        {
+            let _ = (app, order);
+            None
+        }
+    }
+
     pub fn take() -> Self {
         #[cfg(target_os = "linux")]
         {
-            Self { packages: linux::packages() }
+            let packages = linux::packages();
+            let flatpak_remotes = linux::flatpak_remotes_for(&packages);
+            let appimage_files = Some(linux::scan_appimage_dirs(&linux::appimage_dirs()));
+            Self { packages, appimage_files, flatpak_remotes }
         }
-        #[cfg(not(target_os = "linux"))]
+        #[cfg(windows)]
+        {
+            Self { uninstall_entries: Some(windows::read_uninstall_entries(None)) }
+        }
+        #[cfg(not(any(target_os = "linux", windows)))]
         {
             Self::default()
         }
@@ -37,13 +70,17 @@ impl Snapshot {
 /// What's installed of `app`, best source first.
 pub fn detect(app: &CraftApp, manifest: &Manifest, snapshot: &Snapshot) -> Option<Installed> {
     let _ = snapshot;
+    #[cfg(target_os = "freebsd")]
+    if let Some(found) = freebsd::release_package(app) {
+        return Some(found);
+    }
     if let Some(found) = from_manifest(app, manifest) {
         return Some(found);
     }
     #[cfg(target_os = "macos")]
     return macos::detect(app);
     #[cfg(windows)]
-    return windows::detect(app).map(|found| with_recorded_release(found, manifest.releases.get(app.id)));
+    return windows::detect_with_snapshot(app, snapshot).map(|found| with_recorded_release(found, manifest.releases.get(app.id)));
     #[cfg(target_os = "linux")]
     return linux::detect(app, snapshot);
     #[cfg(target_os = "freebsd")]
@@ -61,12 +98,6 @@ pub(crate) fn from_manifest(app: &CraftApp, manifest: &Manifest) -> Option<Insta
     #[cfg(target_os = "macos")]
     if rec.kind == snipe_hub_core::PackageKind::Dmg {
         return macos::read_bundle(app, &rec.path);
-    }
-    // A portable install put down before Start Menu entries existed gets its entry now;
-    // the writer is idempotent and also repairs an entry whose bytes are not its own.
-    #[cfg(windows)]
-    if rec.kind == snipe_hub_core::PackageKind::PortableZip {
-        crate::install::windows::start_menu_link(app, rec);
     }
     Some(Installed {
         version: version::parse(&rec.version),
@@ -115,8 +146,8 @@ pub(crate) fn record_describes(found: Option<&Installed>, recorded: Option<&crat
 
 /// Whether a file name is an AppImage of the app with asset stems `stems`, and the version its
 /// name gives. Matches only the names a release AppImage ends up with: the release's own
-/// (`photocraft-0.6.0-linux-x86_64.AppImage`) and the bare app name Gear Lever renames it to
-/// (`photocraft.appimage`, version unknown). The extension's case doesn't matter.
+/// (`snipephoto-0.6.0-linux-x86_64.AppImage`) and the bare app name Gear Lever renames it to
+/// (`snipephoto.appimage`, version unknown). The extension's case doesn't matter.
 #[cfg_attr(not(target_os = "linux"), allow(dead_code))]
 pub(crate) fn appimage_version(name: &str, stems: &[&str]) -> Option<Option<String>> {
     let split = name.len().checked_sub(".appimage".len())?;
@@ -134,7 +165,7 @@ pub(crate) fn appimage_version(name: &str, stems: &[&str]) -> Option<Option<Stri
 /// Who our Windows Installer packages name as their publisher. A community app's names its own
 /// ([`CraftApp::msi_publisher`]).
 #[cfg_attr(not(windows), allow(dead_code))]
-const PUBLISHER: &str = "Learning Machines LLC";
+const PUBLISHER: &str = "Snipe Group Limited";
 
 /// Whether an uninstall entry's `DisplayName` and `Publisher` are `app`'s, under any name its
 /// installers have registered.
@@ -144,7 +175,7 @@ fn is_installer_entry(app: &CraftApp, display_name: &str, publisher: &str) -> bo
 }
 
 /// Where a Windows install of `app` may keep its exe, in the order to try: the entry's
-/// `InstallLocation`, then `<App>` under each install root (the `Snipe` suite folder first, then the
+/// `InstallLocation`, then `<App>` under each install root (the `SnipeHub` suite folder first, then the
 /// root itself, for Program Files and the per-user Programs folder) for each name the app has had,
 /// and in each folder `<stem>.exe` for each stem, current first. Doesn't touch the disk.
 #[cfg_attr(not(windows), allow(dead_code))]
@@ -154,28 +185,28 @@ fn exe_candidates(app: &CraftApp, location: Option<&Path>, program_files: &[Path
     dirs.flat_map(|d| app.stems().map(move |s| d.join(format!("{s}.exe")))).collect()
 }
 
-/// The folder the launcher's own MSI installs to when it is not the display name. Upstream suite
-/// applications historically install under `Snipe\<App>` and are found through their own names.
+/// The folder under `SnipeHub` that the MSI installs to when it is not the display name: the launcher
+/// installs to `SnipeHub\Launcher`, the apps to `SnipeHub\<App>`.
 #[cfg_attr(not(windows), allow(dead_code))]
 fn suite_folders(app: &CraftApp, roots: &[PathBuf]) -> Vec<PathBuf> {
     if app.id != snipe_hub_core::catalog::LAUNCHER_ID {
         return Vec::new();
     }
-    roots.iter().map(|root| root.join("SnipeHub")).collect()
+    roots.iter().map(|root| root.join("SnipeHub").join("Launcher")).collect()
 }
 
 /// The registry keys an MSI records its install folder in (value `InstallDir`). The launcher's package
-/// keeps its own key, under its publisher name.
+/// keeps its own key, under the publisher name.
 #[cfg_attr(not(windows), allow(dead_code))]
 fn install_dir_keys(app: &CraftApp) -> Vec<String> {
     let mut keys = vec![format!(r"SOFTWARE\{}", app.name)];
     if app.id == snipe_hub_core::catalog::LAUNCHER_ID {
-        keys.push(format!(r"SOFTWARE\{}\{}", app.msi_publisher.unwrap_or(PUBLISHER), app.name));
+        keys.push(format!(r"SOFTWARE\{PUBLISHER}\{}", app.name));
     }
     keys
 }
 
-/// Version from `<app> --version` output. Binaries print the machine id (`photocraft 0.7.0`),
+/// Version from `<app> --version` output. Binaries print the machine id (`snipephoto 0.7.0`),
 /// the display name (`SoundCraft 0.5.0`), or a former id (`printcraft 0.2.1` for PdfCraft).
 #[cfg_attr(not(any(target_os = "linux", target_os = "freebsd")), allow(dead_code))]
 fn parse_cli_version(line: &str, app: &CraftApp) -> Option<version::Version> {
@@ -232,7 +263,7 @@ pub mod macos {
     pub fn read_bundle(app: &CraftApp, path: &Path) -> Option<Installed> {
         let plist = plist::Value::from_file(path.join("Contents/Info.plist")).ok()?;
         let dict = plist.as_dictionary()?;
-        // Its current bundle id or an older one (SolidCraft was ai.storyteller.solidcraft).
+        // Its current bundle id or an older one (SolidCraft was com.snipebrowser.solidcraft).
         let id = dict.get("CFBundleIdentifier")?.as_string()?;
         if !app.bundle_ids().any(|b| b == id) {
             return None;
@@ -268,14 +299,110 @@ fn newest_first(a: Option<&version::Version>, b: Option<&version::Version>) -> s
     }
 }
 
+/// Which Windows Uninstall registry root an entry came from, in scan priority order.
+#[cfg(any(windows, test))]
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub(crate) enum UninstallRoot {
+    Hklm64,
+    Hklm32,
+    Hkcu,
+}
+
+#[cfg(any(windows, test))]
+impl UninstallRoot {
+    fn scope(self) -> crate::install::MsiScope {
+        match self {
+            Self::Hkcu => crate::install::MsiScope::PerUser,
+            Self::Hklm64 | Self::Hklm32 => crate::install::MsiScope::PerMachine,
+        }
+    }
+}
+
+/// One Windows Installer uninstall row read from the registry, shared across every app in a
+/// [`Snapshot`].
+#[cfg(any(windows, test))]
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub(crate) struct UninstallEntry {
+    pub(crate) root: UninstallRoot,
+    pub(crate) product_code: String,
+    pub(crate) display_name: String,
+    pub(crate) publisher: String,
+    pub(crate) version: Option<version::Version>,
+    pub(crate) install_location: Option<PathBuf>,
+}
+
+/// The context every uninstall record of `product_code` for `app` places it in, from a pre-read
+/// uninstall list (not deduplicated, so a copy registered in both machine and user hives returns
+/// `None`).
+#[cfg(any(windows, test))]
+pub(crate) fn record_scope_from_entries(app: &CraftApp, product_code: &str, entries: &[UninstallEntry]) -> Option<crate::install::MsiScope> {
+    let scopes = entries
+        .iter()
+        .filter(|e| e.product_code.eq_ignore_ascii_case(product_code) && is_installer_entry(app, &e.display_name, &e.publisher))
+        .map(|e| e.root.scope());
+    crate::msi_context::single_scope(scopes)
+}
+
+/// Distinct uninstall rows belonging to `app`, preserving root order and keeping the first record
+/// seen for each product code.
+#[cfg(any(windows, test))]
+pub(crate) fn matching_uninstall_entries<'a>(app: &CraftApp, entries: &'a [UninstallEntry]) -> Vec<&'a UninstallEntry> {
+    let mut out: Vec<&'a UninstallEntry> = Vec::new();
+    for entry in entries {
+        if !is_installer_entry(app, &entry.display_name, &entry.publisher) || out.iter().any(|m| m.product_code == entry.product_code) {
+            continue;
+        }
+        out.push(entry);
+    }
+    out
+}
+
+/// Precomputed publisher → display-name lookup table for a single Windows Uninstall registry
+/// pass across either one app or the entire catalog (plus the launcher).
+#[cfg(any(windows, test))]
+pub(crate) struct UninstallFilters {
+    by_publisher: std::collections::HashMap<&'static str, std::collections::HashSet<&'static str>>,
+}
+
+#[cfg(any(windows, test))]
+impl UninstallFilters {
+    pub(crate) fn new(only_app: Option<&CraftApp>) -> Self {
+        let mut by_publisher: std::collections::HashMap<&'static str, std::collections::HashSet<&'static str>> = std::collections::HashMap::new();
+        let mut add = |app: &CraftApp| {
+            let publisher = app.msi_publisher.unwrap_or(PUBLISHER);
+            let names = by_publisher.entry(publisher).or_default();
+            names.extend(app.names());
+        };
+        if let Some(app) = only_app {
+            add(app);
+        } else {
+            for app in snipe_hub_core::hosted_catalog::apps().iter().chain(std::iter::once(&snipe_hub_core::catalog::LAUNCHER)) {
+                add(app);
+            }
+        }
+        Self { by_publisher }
+    }
+
+    pub(crate) fn matches_publisher(&self, publisher: &str) -> bool {
+        self.by_publisher.contains_key(publisher)
+    }
+
+    pub(crate) fn matches(&self, publisher: &str, display_name: &str) -> bool {
+        self.by_publisher.get(publisher).is_some_and(|names| names.contains(display_name))
+    }
+}
+
 #[cfg(windows)]
 pub mod windows {
-    use std::path::{Path, PathBuf};
+    use std::path::PathBuf;
 
     use winreg::enums::{HKEY_CURRENT_USER, HKEY_LOCAL_MACHINE, KEY_READ, KEY_WOW64_32KEY, KEY_WOW64_64KEY};
     use winreg::{HKEY, RegKey};
 
-    use super::{CraftApp, InstallSource, Installed, exe_candidates, install_dir_keys, is_installer_entry, suite_folders, version};
+    use super::{
+        CraftApp, InstallSource, Installed, Snapshot, UninstallEntry, UninstallFilters, UninstallRoot, exe_candidates, install_dir_keys,
+        is_installer_entry, suite_folders, version,
+    };
 
     const UNINSTALL: &str = r"SOFTWARE\Microsoft\Windows\CurrentVersion\Uninstall";
 
@@ -314,7 +441,19 @@ pub mod windows {
     }
 
     /// Where the uninstall records of an MSI are kept: the machine's (both registry views) and the account's own.
-    const UNINSTALL_ROOTS: [(HKEY, u32); 3] = [(HKEY_LOCAL_MACHINE, KEY_WOW64_64KEY), (HKEY_LOCAL_MACHINE, KEY_WOW64_32KEY), (HKEY_CURRENT_USER, 0)];
+    const UNINSTALL_ROOTS: [(UninstallRoot, HKEY, u32); 3] = [
+        (UninstallRoot::Hklm64, HKEY_LOCAL_MACHINE, KEY_WOW64_64KEY),
+        (UninstallRoot::Hklm32, HKEY_LOCAL_MACHINE, KEY_WOW64_32KEY),
+        (UninstallRoot::Hkcu, HKEY_CURRENT_USER, 0),
+    ];
+
+    fn root_hive_flags(root: UninstallRoot) -> (HKEY, u32) {
+        match root {
+            UninstallRoot::Hklm64 => (HKEY_LOCAL_MACHINE, KEY_WOW64_64KEY),
+            UninstallRoot::Hklm32 => (HKEY_LOCAL_MACHINE, KEY_WOW64_32KEY),
+            UninstallRoot::Hkcu => (HKEY_CURRENT_USER, 0),
+        }
+    }
 
     fn record_context(hive: HKEY) -> crate::install::MsiScope {
         if hive == HKEY_CURRENT_USER { crate::install::MsiScope::PerUser } else { crate::install::MsiScope::PerMachine }
@@ -348,12 +487,12 @@ pub mod windows {
     /// asked. All records are read, not the deduplicated list, so a copy registered both per-user and
     /// per-machine gives no answer and the update stops.
     pub fn record_scope(app: &CraftApp, product_code: &str) -> Option<crate::install::MsiScope> {
-        let scopes = UNINSTALL_ROOTS.into_iter().filter_map(|(hive, flags)| {
+        let scopes = UNINSTALL_ROOTS.into_iter().filter_map(|(uninstall_root, hive, flags)| {
             let root = RegKey::predef(hive).open_subkey_with_flags(UNINSTALL, KEY_READ | flags).ok()?;
             let key = root.open_subkey_with_flags(product_code, KEY_READ | flags).ok()?;
             let name: String = key.get_value("DisplayName").unwrap_or_default();
             let publisher: String = key.get_value("Publisher").unwrap_or_default();
-            is_installer_entry(app, &name, &publisher).then(|| record_context(hive))
+            is_installer_entry(app, &name, &publisher).then(|| uninstall_root.scope())
         });
         crate::msi_context::single_scope(scopes)
     }
@@ -371,34 +510,114 @@ pub mod windows {
         msi_installs(app).into_iter().find(|m| m.product_code == product_code).and_then(|m| m.exe).is_some_and(|exe| location_text(&exe) == location)
     }
 
-    /// Every Windows Installer entry for `app`, newest first.
-    pub fn msi_installs(app: &CraftApp) -> Vec<MsiInstall> {
-        let mut out = Vec::new();
-        for (hive, flags) in UNINSTALL_ROOTS {
+    fn read_uninstall_entry(
+        uninstall_root: UninstallRoot,
+        root: &RegKey,
+        flags: u32,
+        code: String,
+        filters: &UninstallFilters,
+    ) -> Option<UninstallEntry> {
+        // App-authored uninstall rows are not MSI product identities.
+        if !crate::msi_context::valid_product_code(&code) {
+            return None;
+        }
+        let key = root.open_subkey_with_flags(&code, KEY_READ | flags).ok()?;
+        let publisher: String = key.get_value("Publisher").unwrap_or_default();
+        if !filters.matches_publisher(&publisher) {
+            return None;
+        }
+        let display_name: String = key.get_value("DisplayName").unwrap_or_default();
+        if !filters.matches(&publisher, &display_name) {
+            return None;
+        }
+        let version = key.get_value::<String, _>("DisplayVersion").ok().and_then(|v| version::parse(&v));
+        let location: String = key.get_value("InstallLocation").unwrap_or_default();
+        let install_location = (!location.is_empty()).then(|| PathBuf::from(location));
+        Some(UninstallEntry { root: uninstall_root, product_code: code, display_name, publisher, version, install_location })
+    }
+
+    /// Reads matching Windows Installer uninstall rows across all three Uninstall roots in one
+    /// pass (not deduplicated, so `record_scope_from_entries` sees every registration).
+    pub(crate) fn read_uninstall_entries(only_app: Option<&CraftApp>) -> Vec<UninstallEntry> {
+        let filters = UninstallFilters::new(only_app);
+        let mut entries = Vec::new();
+        for (uninstall_root, hive, flags) in UNINSTALL_ROOTS {
             let Ok(root) = RegKey::predef(hive).open_subkey_with_flags(UNINSTALL, KEY_READ | flags) else { continue };
             for code in root.enum_keys().flatten() {
-                // App-authored uninstall rows are not MSI product identities.
-                if !crate::msi_context::valid_product_code(&code) {
-                    continue;
+                if let Some(entry) = read_uninstall_entry(uninstall_root, &root, flags, code, &filters) {
+                    entries.push(entry);
                 }
-                let Ok(key) = root.open_subkey_with_flags(&code, KEY_READ | flags) else { continue };
-                let name: String = key.get_value("DisplayName").unwrap_or_default();
-                let publisher: String = key.get_value("Publisher").unwrap_or_default();
-                if !is_installer_entry(app, &name, &publisher) || out.iter().any(|m: &MsiInstall| m.product_code == code) {
-                    continue;
-                }
-                let version = key.get_value::<String, _>("DisplayVersion").ok().and_then(|v| version::parse(&v));
-                let location: String = key.get_value("InstallLocation").unwrap_or_default();
-                // The same strict check an update uses: an answer that is missing or doubled confirms nothing.
-                let confirmed =
-                    crate::msi_context::update_scope(true, Some(&code), crate::msi_context::probe, |code| record_scope(app, code)).ok().flatten();
-                let (scope, hive, flags, location) = registered_root(confirmed, hive, flags, (!location.is_empty()).then(|| PathBuf::from(location)));
-                let exe = exe_path(app, location.or_else(|| install_dir(app, hive, flags)), hive, flags);
-                out.push(MsiInstall { product_code: code, version, exe, scope, confirmed: confirmed.is_some() });
             }
+        }
+        entries
+    }
+
+    /// Resolves every Windows Installer entry for `app` from a pre-read uninstall table, newest first.
+    fn msi_installs_from_entries(app: &CraftApp, entries: &[UninstallEntry]) -> Vec<MsiInstall> {
+        let mut out = Vec::new();
+        for entry in super::matching_uninstall_entries(app, entries) {
+            let (hive, flags) = root_hive_flags(entry.root);
+            // The same strict check an update uses: an answer that is missing or doubled confirms nothing.
+            let confirmed = crate::msi_context::update_scope(true, Some(&entry.product_code), crate::msi_context::probe, |code| {
+                super::record_scope_from_entries(app, code, entries)
+            })
+            .ok()
+            .flatten();
+            let (scope, hive, flags, location) = registered_root(confirmed, hive, flags, entry.install_location.clone());
+            let exe = exe_path(app, location.or_else(|| install_dir(app, hive, flags)), hive, flags);
+            out.push(MsiInstall {
+                product_code: entry.product_code.clone(),
+                version: entry.version.clone(),
+                exe,
+                scope,
+                confirmed: confirmed.is_some(),
+            });
         }
         out.sort_by(|a, b| super::newest_first(a.version.as_ref(), b.version.as_ref()));
         out
+    }
+
+    /// Every Windows Installer entry for `app`, newest first, reusing `snapshot`'s pre-read
+    /// uninstall rows when populated and falling back to a live registry scan otherwise.
+    pub fn msi_installs_with_snapshot(app: &CraftApp, snapshot: &Snapshot) -> Vec<MsiInstall> {
+        if let Some(entries) = snapshot.uninstall_entries.as_deref() { msi_installs_from_entries(app, entries) } else { msi_installs(app) }
+    }
+
+    /// Every Windows Installer entry for `app`, newest first.
+    pub fn msi_installs(app: &CraftApp) -> Vec<MsiInstall> {
+        let entries = read_uninstall_entries(Some(app));
+        msi_installs_from_entries(app, &entries)
+    }
+
+    /// Every all-users copy of `app` and its folder. The folder comes from the machine's registry
+    /// alone. A row in the account's own registry can only add a copy, which stops the app's shared
+    /// install and never moves it. Unlike [`msi_installs`], no folder is guessed from the disk or from environment variables, which the
+    /// person's own programs can set: the elevated installer helper installs into what this returns.
+    pub(crate) fn all_users_copies(app: &CraftApp) -> Vec<crate::install::elevated::batch::Copy> {
+        let entries = read_uninstall_entries(Some(app));
+        let mut out = Vec::new();
+        for entry in super::matching_uninstall_entries(app, &entries) {
+            let confirmed = crate::msi_context::probe(&entry.product_code).ok();
+            let (hive, flags) = root_hive_flags(entry.root);
+            let (scope, hive, flags, location) = registered_root(confirmed, hive, flags, entry.install_location.clone());
+            if scope != crate::install::MsiScope::PerMachine {
+                continue;
+            }
+            let folder = location.or_else(|| install_dir(app, hive, flags)).or_else(|| app_paths_dir(app, hive, flags));
+            // Rebuilt from its parts: the packages record it with a trailing backslash.
+            let folder = folder.filter(|f| f.is_absolute()).map(|f| f.components().collect());
+            out.push(crate::install::elevated::batch::Copy { product_code: entry.product_code.clone(), confirmed: confirmed.is_some(), folder });
+        }
+        out
+    }
+
+    /// The folder of the program `App Paths` names for `app` in one registry root.
+    fn app_paths_dir(app: &CraftApp, hive: HKEY, flags: u32) -> Option<PathBuf> {
+        app.stems().find_map(|stem| {
+            let path = format!(r"SOFTWARE\Microsoft\Windows\CurrentVersion\App Paths\{stem}.exe");
+            let exe: String = RegKey::predef(hive).open_subkey_with_flags(path, KEY_READ | flags).ok()?.get_value("").ok()?;
+            PathBuf::from(exe.trim_matches('"')).parent().map(std::path::Path::to_path_buf)
+        })
     }
 
     /// The folder the app's MSI remembers for its next upgrade, read from the registry root of the
@@ -414,7 +633,7 @@ pub mod windows {
 
     /// The app's exe for one uninstall record, found only in the scope of the copy it names
     /// (`registered_root`): the recorded folder first, then `App Paths` in that scope's hive and
-    /// registry view, then the usual folders for that scope (`Snipe` suite folder first, then the bare root, for older installs). A
+    /// registry view, then the usual folders for that scope (`SnipeHub` suite folder first, then the bare root, for older installs). A
     /// per-machine entry therefore never stands in for a per-user record, or the other way round.
     fn exe_path(app: &CraftApp, location: Option<PathBuf>, hive: HKEY, flags: u32) -> Option<PathBuf> {
         if let Some(found) = exe_candidates(app, location.as_deref(), &[]).into_iter().find(|p| p.exists()) {
@@ -449,11 +668,11 @@ pub mod windows {
     }
 
     /// Where the exe may be under the given install roots, best first: the launcher's own folder, then
-    /// the `Snipe` suite folder of each root, then the bare roots (older installs). Not checked on
+    /// the `SnipeHub` suite folder of each root, then the bare roots (older installs). Not checked on
     /// disk.
     fn candidates_in_roots(app: &CraftApp, roots: &[PathBuf]) -> Vec<PathBuf> {
         let mut out: Vec<PathBuf> = suite_folders(app, roots).iter().flat_map(|dir| exe_candidates(app, Some(dir), &[])).collect();
-        let mut dirs: Vec<PathBuf> = roots.iter().map(|root| root.join("Snipe")).collect();
+        let mut dirs: Vec<PathBuf> = roots.iter().map(|root| root.join("SnipeHub")).collect();
         dirs.extend(roots.iter().cloned());
         out.extend(exe_candidates(app, None, &dirs));
         out
@@ -485,7 +704,7 @@ pub mod windows {
     /// another scope is not opened under the newer record's version (`pick_candidate`).
     fn exe_in_any_scope(app: &CraftApp, version: Option<&version::Version>) -> Option<PathBuf> {
         let mut found: Vec<PathBuf> =
-            UNINSTALL_ROOTS.into_iter().filter_map(|(hive, flags)| exe_in_folder(app, &install_dir(app, hive, flags)?)).collect();
+            UNINSTALL_ROOTS.into_iter().filter_map(|(_, hive, flags)| exe_in_folder(app, &install_dir(app, hive, flags)?)).collect();
         let mut roots: Vec<PathBuf> = std::env::var_os("LOCALAPPDATA").map(|local| PathBuf::from(local).join("Programs")).into_iter().collect();
         for var in ["ProgramW6432", "ProgramFiles", "ProgramFiles(x86)"] {
             if let Some(pf) = std::env::var_os(var).map(PathBuf::from)
@@ -509,10 +728,18 @@ pub mod windows {
         matching.or_else(|| candidates.first()).cloned()
     }
 
-    /// Whether an uninstall record's key name is an Inno Setup AppId (`<AppId>_is1`) rather
-    /// than an MSI product code. Snipe Group's website installers (SnipeOffice, Snipe Browser)
-    /// are Inno packages: their records carry `InstallLocation`, the office suite shares
-    /// `program\soffice.exe`, and `DisplayName` is the suite name, not a component's.
+    pub fn detect(app: &CraftApp) -> Option<Installed> {
+        detect_from_installs(app, msi_installs(app))
+            .or_else(|| inno_installs(app).into_iter().next())
+            .or_else(|| snipeoffice_dir_probe(app))
+    }
+
+    pub(crate) fn detect_with_snapshot(app: &CraftApp, snapshot: &Snapshot) -> Option<Installed> {
+        detect_from_installs(app, msi_installs_with_snapshot(app, snapshot))
+            .or_else(|| inno_installs(app).into_iter().next())
+            .or_else(|| snipeoffice_dir_probe(app))
+    }
+
     fn is_inno_key(code: &str) -> bool {
         code.len() > 4 && code.to_ascii_lowercase().ends_with("_is1")
     }
@@ -595,21 +822,6 @@ pub mod windows {
         out
     }
 
-    pub fn detect(app: &CraftApp) -> Option<Installed> {
-        if let Some(m) = msi_installs(app).into_iter().next() {
-            let location = m.exe.or_else(|| exe_in_any_scope(app, m.version.as_ref())).map_or_else(|| app.name.to_string(), |p| location_text(&p));
-            return Some(Installed {
-                version: m.version,
-                source: InstallSource::Msi,
-                location,
-                package: Some(m.product_code),
-                externally_managed: false,
-                origin: None,
-                installation: None,
-            });
-        }
-        inno_installs(app).into_iter().next().or_else(|| snipeoffice_dir_probe(app))
-    }
 
     /// The website installer's fixed root (`<SystemDrive>\SnipeOffice`): the answer when the
     /// uninstall record is missing or names a publisher `is_inno_entry` does not accept. Only
@@ -632,8 +844,24 @@ pub mod windows {
     }
 }
 
+    fn detect_from_installs(app: &CraftApp, installs: Vec<MsiInstall>) -> Option<Installed> {
+        let m = installs.into_iter().next()?;
+        let location = m.exe.or_else(|| exe_in_any_scope(app, m.version.as_ref())).map_or_else(|| app.name.to_string(), |p| location_text(&p));
+        Some(Installed {
+            version: m.version,
+            source: InstallSource::Msi,
+            location,
+            package: Some(m.product_code),
+            externally_managed: false,
+            origin: None,
+            installation: None,
+        })
+    }
+}
+
 #[cfg(target_os = "linux")]
 pub mod linux {
+    use std::collections::{HashMap, HashSet};
     use std::path::{Path, PathBuf};
     use std::time::Duration;
 
@@ -641,20 +869,35 @@ pub mod linux {
     use crate::packages::{self, Package};
     use crate::process::capture;
 
+    /// Every package name any Craft App in `apps` may be installed under across Linux package
+    /// managers (dpkg, rpm, pacman, Flatpak), precomputed once per snapshot.
+    pub(crate) fn our_package_names(apps: &[CraftApp]) -> HashSet<String> {
+        const MANAGERS: [InstallSource; 4] = [InstallSource::Deb, InstallSource::Rpm, InstallSource::Pacman, InstallSource::Flatpak];
+        let mut names = HashSet::new();
+        for app in apps {
+            for manager in MANAGERS {
+                names.extend(packages::candidate_names(app, manager));
+            }
+        }
+        names
+    }
+
+    /// Every Flatpak bundle id any Craft App in `apps` may be installed under, precomputed once
+    /// per snapshot.
+    pub(crate) fn our_flatpak_ids(apps: &[CraftApp]) -> HashSet<String> {
+        apps.iter().flat_map(CraftApp::bundle_ids).collect()
+    }
+
     /// Installed Craft App packages from every package manager on this system (dpkg, rpm,
     /// pacman, Flatpak). Read once per detection pass.
     pub fn packages() -> Vec<Package> {
-        let ours = |name: &str| {
-            snipe_hub_core::hosted_catalog::apps().iter().any(|a| {
-                [InstallSource::Deb, InstallSource::Rpm, InstallSource::Pacman, InstallSource::Flatpak]
-                    .iter()
-                    .any(|m| crate::packages::candidate_names(a, *m).iter().any(|n| n == name))
-            })
-        };
+        let catalog = snipe_hub_core::hosted_catalog::apps();
+        let known_packages = our_package_names(catalog);
+        let known_flatpaks = our_flatpak_ids(catalog);
         let t = Duration::from_secs(10);
         let mut out = Vec::new();
         let mut add = |manager, user, list: Vec<(String, String)>| {
-            out.extend(list.into_iter().filter(|(n, _)| ours(n)).map(|(name, version)| Package {
+            out.extend(list.into_iter().filter(|(n, _)| known_packages.contains(n.as_str())).map(|(name, version)| Package {
                 manager,
                 name,
                 version,
@@ -691,9 +934,7 @@ pub mod linux {
                     user_ids.extend(flatpaks.iter().map(|(id, _, _, _)| id.clone()));
                 }
                 // Bundles built from a release tarball often list no version: ask Flatpak directly.
-                for (id, version, _, installation) in flatpaks
-                    .iter_mut()
-                    .filter(|(id, v, _, _)| v.is_empty() && snipe_hub_core::hosted_catalog::apps().iter().any(|a| a.bundle_ids().any(|b| b == *id)))
+                for (id, version, _, installation) in flatpaks.iter_mut().filter(|(id, v, _, _)| v.is_empty() && known_flatpaks.contains(id.as_str()))
                 {
                     let scope_arg = packages::flatpak_scope(if scope.is_empty() { installation.as_deref() } else { Some("user") });
                     let info_args = ["info", &scope_arg, &arch, id];
@@ -702,14 +943,39 @@ pub mod linux {
                     }
                 }
                 let is_user = !scope.is_empty();
-                out.extend(flatpaks.into_iter().filter(|(n, _, _, _)| ours(n)).map(|(name, version, origin, installation)| {
-                    let user_install = is_user || installation.as_deref() == Some("user");
-                    let resolved_installation = installation.or_else(|| if user_install { Some("user".into()) } else { Some("system".into()) });
-                    Package { manager: InstallSource::Flatpak, name, version, user: user_install, origin, installation: resolved_installation }
-                }));
+                out.extend(flatpaks.into_iter().filter(|(n, _, _, _)| known_packages.contains(n.as_str())).map(
+                    |(name, version, origin, installation)| {
+                        let user_install = is_user || installation.as_deref() == Some("user");
+                        let resolved_installation = installation.or_else(|| if user_install { Some("user".into()) } else { Some("system".into()) });
+                        Package { manager: InstallSource::Flatpak, name, version, user: user_install, origin, installation: resolved_installation }
+                    },
+                ));
             }
         }
         out
+    }
+
+    /// Reads `flatpak remotes` once per distinct installation scope needed by any non-FlatPark
+    /// Flatpak entry in `packages`.
+    pub(crate) fn flatpak_remotes_for(packages: &[Package]) -> HashMap<String, Option<String>> {
+        flatpak_remotes_with(packages, |scope| {
+            crate::process::capture_flatpak(&["remotes", scope, "--show-disabled", "--columns=name,url"], Duration::from_secs(10))
+        })
+    }
+
+    pub(crate) fn flatpak_remotes_with(packages: &[Package], mut fetch: impl FnMut(&str) -> Option<String>) -> HashMap<String, Option<String>> {
+        let mut remotes = HashMap::new();
+        for p in packages {
+            if p.manager != InstallSource::Flatpak {
+                continue;
+            }
+            if !p.origin.as_deref().is_some_and(|origin| !packages::is_flatpark_origin(origin)) {
+                continue;
+            }
+            let scope = packages::flatpak_scope(p.installation.as_deref());
+            remotes.entry(scope).or_insert_with_key(|scope| fetch(scope));
+        }
+        remotes
     }
 
     /// The local package database of Arch's pacman.
@@ -726,9 +992,8 @@ pub mod linux {
     }
 
     /// Where a package put the app's binary: on `PATH`, else `/usr/bin/<id>`.
-    fn binary_on_path(app: &CraftApp) -> String {
-        let executable = snipe_hub_core::catalog::snipeoffice_executable(app.id).unwrap_or(app.id);
-        crate::process::which(executable).unwrap_or_else(|| PathBuf::from("/usr/bin").join(executable)).display().to_string()
+    fn binary_on_path(id: &str) -> String {
+        crate::process::which(id).unwrap_or_else(|| PathBuf::from("/usr/bin").join(id)).display().to_string()
     }
 
     /// `~/Applications`, where the launcher puts AppImages (the AppImageLauncher convention).
@@ -743,25 +1008,41 @@ pub mod linux {
         vec![home.join("Applications"), home.join("AppImages"), home.join(".local").join("bin")]
     }
 
-    /// AppImages of `app` in `dirs`, newest first (unknown versions last; earlier folders win
-    /// ties).
-    pub fn appimages_in(app: &CraftApp, dirs: &[PathBuf]) -> Vec<(PathBuf, Option<version::Version>)> {
-        let stems: Vec<&str> = app.stems().collect();
-        let mut out: Vec<(PathBuf, Option<version::Version>)> = Vec::new();
+    /// Lists every `.appimage` file across `dirs`, preserving folder order and sorting by path
+    /// within each folder. Read once per [`Snapshot::take`] and reused by every app's detection.
+    pub(crate) fn scan_appimage_dirs(dirs: &[PathBuf]) -> Vec<(PathBuf, String)> {
+        let mut out = Vec::new();
         for dir in dirs {
             let Ok(entries) = std::fs::read_dir(dir) else { continue };
-            let mut found: Vec<(PathBuf, Option<version::Version>)> = entries
+            let mut found: Vec<(PathBuf, String)> = entries
                 .flatten()
                 .filter_map(|e| {
                     let name = e.file_name().into_string().ok()?;
-                    let version = appimage_version(&name, &stems)?;
+                    let suffix_start = name.len().checked_sub(".appimage".len())?;
+                    if !name.get(suffix_start..)?.eq_ignore_ascii_case(".appimage") {
+                        return None;
+                    }
                     let path = e.path();
-                    path.is_file().then(|| (path, version.as_deref().and_then(version::parse)))
+                    path.is_file().then_some((path, name))
                 })
                 .collect();
             found.sort_by(|a, b| a.0.cmp(&b.0));
             out.extend(found);
         }
+        out
+    }
+
+    /// AppImages of `app` among pre-scanned `files` (already in folder order, sorted by path
+    /// within each folder), newest first (unknown versions last; earlier folders win ties).
+    pub(crate) fn appimages_from_files(app: &CraftApp, files: &[(PathBuf, String)]) -> Vec<(PathBuf, Option<version::Version>)> {
+        let stems: Vec<&str> = app.stems().collect();
+        let mut out: Vec<(PathBuf, Option<version::Version>)> = files
+            .iter()
+            .filter_map(|(path, name)| {
+                let version = appimage_version(name, &stems)?;
+                Some((path.clone(), version.as_deref().and_then(version::parse)))
+            })
+            .collect();
         // Stable sort: equal versions keep the folder order above.
         out.sort_by(|a, b| match (&b.1, &a.1) {
             (Some(x), Some(y)) => version::compare(x, y),
@@ -772,16 +1053,40 @@ pub mod linux {
         out
     }
 
+    /// AppImages of `app` in `dirs`, newest first (unknown versions last; earlier folders win
+    /// ties).
+    pub fn appimages_in(app: &CraftApp, dirs: &[PathBuf]) -> Vec<(PathBuf, Option<version::Version>)> {
+        appimages_from_files(app, &scan_appimage_dirs(dirs))
+    }
+
     /// AppImages of `app` in any of the usual folders, newest first.
     pub fn appimages(app: &CraftApp) -> Vec<(PathBuf, Option<version::Version>)> {
         appimages_in(app, &appimage_dirs())
+    }
+
+    fn flatpak_externally_managed(p: &Package, snapshot: &Snapshot) -> bool {
+        p.origin.as_deref().is_none_or(|origin| {
+            if packages::is_flatpark_origin(origin) {
+                return true;
+            }
+            let scope = packages::flatpak_scope(p.installation.as_deref());
+            match snapshot.flatpak_remotes.get(&scope) {
+                Some(cached) => cached.as_deref().is_none_or(|remotes| packages::remote_manages_flatpak(origin, remotes)),
+                None => crate::process::capture_flatpak(&["remotes", &scope, "--show-disabled", "--columns=name,url"], Duration::from_secs(10))
+                    .is_none_or(|remotes| packages::remote_manages_flatpak(origin, &remotes)),
+            }
+        })
     }
 
     /// How the app is installed, in this order: an AppImage the launcher put down, a package
     /// (deb, rpm, pacman or Flatpak), a package the launcher knows no name for but which owns the
     /// app's binary ([`owned_install`]), else a binary found on disk.
     pub fn detect(app: &CraftApp, snapshot: &Snapshot) -> Option<Installed> {
-        if let Some((path, version)) = appimages(app).into_iter().next() {
+        let first_appimage = match snapshot.appimage_files.as_deref() {
+            Some(files) => appimages_from_files(app, files).into_iter().find(|(path, _)| path.is_file()),
+            None => appimages(app).into_iter().next(),
+        };
+        if let Some((path, version)) = first_appimage {
             return Some(appimage_install(app, path, version, |bin, app| {
                 let (program, args) = appimage_probe_command(bin, crate::process::in_sandbox())?;
                 let args: Vec<&str> = args.iter().map(String::as_str).collect();
@@ -792,16 +1097,8 @@ pub mod linux {
         let order = [InstallSource::Deb, InstallSource::Rpm, InstallSource::Pacman, InstallSource::Flatpak];
         if let Some(p) = packages::find(app, &snapshot.packages, &order) {
             // A Flatpak runs under the id it was found under, which may be an older one.
-            let location = if p.manager == InstallSource::Flatpak { p.name.clone() } else { binary_on_path(app) };
-            let externally_managed = p.manager == InstallSource::Flatpak
-                && p.origin.as_deref().is_none_or(|origin| {
-                    if packages::is_flatpark_origin(origin) {
-                        return true;
-                    }
-                    let scope = packages::flatpak_scope(p.installation.as_deref());
-                    crate::process::capture_flatpak(&["remotes", &scope, "--show-disabled", "--columns=name,url"], Duration::from_secs(10))
-                        .is_none_or(|remotes| packages::remote_manages_flatpak(origin, &remotes))
-                });
+            let location = if p.manager == InstallSource::Flatpak { p.name.clone() } else { binary_on_path(app.id) };
+            let externally_managed = p.manager == InstallSource::Flatpak && flatpak_externally_managed(p, snapshot);
             return Some(Installed {
                 version: packages::version_of(p),
                 source: p.manager,
@@ -812,12 +1109,13 @@ pub mod linux {
                 installation: p.installation.clone(),
             });
         }
+        let bin = find_binary(app.id)?;
         // Before any binary is run to learn a version, the package database is asked whether a
         // package owns it (see [`owned_install`]).
-        if let Some(installed) = owned_install(app) {
+        if let Some(installed) = owned_install(&bin) {
             return Some(installed);
         }
-        detect_system_install(app)
+        Some(detect_system_install(app, bin))
     }
 
     /// Bare AppImage names (for example Gear Lever's rename) carry no version (#471).
@@ -850,14 +1148,12 @@ pub mod linux {
     }
 
     /// A package the launcher knows no name for may still own the app's binary: a release may
-    /// name its deb `art-craft` while the app's own names are `artcraft` and its bundle id. When
+    /// name its deb `art-craft` while the app's own names are `snipe` and its bundle id. When
     /// that happens the binary is never run to learn a version — `--version` starts apps that
     /// don't support the flag (#1298) — so the package database is asked which package owns the
     /// file, and the install is reported under that manager with the package's own version.
-    fn owned_install(app: &CraftApp) -> Option<Installed> {
-        let bin = find_binary(app)?;
-        let owned =
-            [owned_by_dpkg(&bin), owned_by_rpm(&bin), has_pacman_db().then(|| owned_by_pacman(&bin)).flatten()].into_iter().flatten().next()?;
+    fn owned_install(bin: &Path) -> Option<Installed> {
+        let owned = [owned_by_dpkg(bin), owned_by_rpm(bin), has_pacman_db().then(|| owned_by_pacman(bin)).flatten()].into_iter().flatten().next()?;
         Some(Installed {
             version: packages::version_of(&owned),
             source: owned.manager,
@@ -888,7 +1184,7 @@ pub mod linux {
     /// The pacman package owning `bin`: `pacman -Qo` names it and its version in one line.
     fn owned_by_pacman(bin: &Path) -> Option<Package> {
         let bin = bin.to_str()?;
-        let (name, version) = packages::parse_pacman_owner(&capture("pacman", &["-Qo", bin], Duration::from_secs(5))?)?;
+        let (name, version) = packages::parse_pacman_owner(&crate::process::capture_c_locale("pacman", &["-Qo", bin], Duration::from_secs(5))?)?;
         Some(Package { manager: InstallSource::Pacman, name, version, user: false, origin: None, installation: None })
     }
 
@@ -896,9 +1192,8 @@ pub mod linux {
     /// unlisted package name, or a sandbox that can't see them) but its binary is there. It is
     /// reported as a system binary: the launcher can open it but leaves updating and removing it
     /// to whatever installed it, since it can't tell which package manager that was.
-    fn detect_system_install(app: &CraftApp) -> Option<Installed> {
-        let bin = find_binary(app)?;
-        Some(Installed {
+    fn detect_system_install(app: &CraftApp, bin: PathBuf) -> Installed {
+        Installed {
             version: binary_version(&bin, app),
             source: InstallSource::Binary,
             location: bin.display().to_string(),
@@ -906,15 +1201,14 @@ pub mod linux {
             externally_managed: false,
             origin: None,
             installation: None,
-        })
+        }
     }
 
     /// The app's binary on `PATH`, else in `/usr/bin`, `/usr/local/bin` or `~/.local/bin`.
-    fn find_binary(app: &CraftApp) -> Option<PathBuf> {
-        let executable = snipe_hub_core::catalog::snipeoffice_executable(app.id).unwrap_or(app.id);
-        let on_path = crate::process::which(executable);
+    fn find_binary(id: &str) -> Option<PathBuf> {
+        let on_path = crate::process::which(id);
         let usual = ["/usr/bin", "/usr/local/bin"].into_iter().map(PathBuf::from).chain(dirs::home_dir().map(|h| h.join(".local/bin")));
-        on_path.or_else(|| usual.map(|d| d.join(executable)).find(|p| p.is_file()))
+        on_path.or_else(|| usual.map(|d| d.join(id)).find(|p| p.is_file()))
     }
 
     /// The version `bin --version` prints, or `None` when it can't be started, doesn't finish
@@ -931,6 +1225,24 @@ pub mod freebsd {
     use std::time::Duration;
 
     use super::{CraftApp, InstallSource, Installed, parse_cli_version, version};
+
+    /// The registered release origin identifies a package even when repair must restore its executable.
+    pub(crate) fn release_package(app: &CraftApp) -> Option<Installed> {
+        let meta = crate::process::capture(crate::install::freebsd::PKG, &["query", "%o %v", app.id], Duration::from_secs(5))?;
+        let (origin, release) = meta.trim().split_once(' ')?;
+        if origin != format!("local/{}", app.id) {
+            return None;
+        }
+        Some(Installed {
+            version: version::parse(release),
+            source: InstallSource::FreeBsdPkg,
+            location: Path::new("/usr/local/bin").join(app.id).display().to_string(),
+            package: Some(app.id.to_string()),
+            externally_managed: false,
+            origin: Some(origin.to_string()),
+            installation: None,
+        })
+    }
 
     pub fn detect(app: &CraftApp) -> Option<Installed> {
         let bin = Path::new("/usr/local/bin").join(app.id);
@@ -962,9 +1274,9 @@ mod linux_tests {
     #[test]
     fn renamed_appimage_reports_its_cli_version_and_offers_the_update() {
         use snipe_hub_core::status::{AppStatus, Latest, status};
-        let app = CraftApp::by_id("photocraft").unwrap();
-        let installed = linux::appimage_install(app, PathBuf::from("/tmp/My Apps/photocraft.appimage"), None, |_, app| {
-            parse_cli_version("photocraft 0.7.0 (792616159, 2026-10-11)", app)
+        let app = CraftApp::by_id("snipephoto").unwrap();
+        let installed = linux::appimage_install(app, PathBuf::from("/tmp/My Apps/snipephoto.appimage"), None, |_, app| {
+            parse_cli_version("snipephoto 0.7.0 (792616159, 2026-10-11)", app)
         });
         let latest = version::parse("0.9.0").unwrap();
         assert_eq!(installed.version.as_ref().unwrap().to_string(), "0.7.0");
@@ -973,12 +1285,12 @@ mod linux_tests {
 
     #[test]
     fn known_appimage_versions_skip_the_probe_and_failed_probes_stay_unknown() {
-        let app = CraftApp::by_id("photocraft").unwrap();
-        let known = linux::appimage_install(app, PathBuf::from("photocraft-0.7.0-linux-x86_64.AppImage"), version::parse("0.7.0"), |_, _| {
+        let app = CraftApp::by_id("snipephoto").unwrap();
+        let known = linux::appimage_install(app, PathBuf::from("snipephoto-0.7.0-linux-x86_64.AppImage"), version::parse("0.7.0"), |_, _| {
             panic!("release filename already gives the version")
         });
         assert_eq!(known.version.unwrap().to_string(), "0.7.0");
-        let unknown = linux::appimage_install(app, PathBuf::from("photocraft.appimage"), None, |_, _| None);
+        let unknown = linux::appimage_install(app, PathBuf::from("snipephoto.appimage"), None, |_, _| None);
         assert!(unknown.version.is_none());
         assert_eq!(unknown.source, InstallSource::AppImage);
     }
@@ -994,20 +1306,129 @@ mod linux_tests {
     }
 
     #[test]
-    fn ours_filter_matches_rpm_packages() {
-        let ours = |name: &str| {
-            snipe_hub_core::hosted_catalog::apps().iter().any(|a| {
-                [InstallSource::Deb, InstallSource::Rpm, InstallSource::Pacman, InstallSource::Flatpak]
-                    .iter()
-                    .any(|m| crate::packages::candidate_names(a, *m).iter().any(|n| n == name))
-            })
+    fn precomputed_linux_package_lookup_matches_candidate_names_identically() {
+        let apps = snipe_hub_core::hosted_catalog::apps();
+        let managers = [InstallSource::Deb, InstallSource::Rpm, InstallSource::Pacman, InstallSource::Flatpak];
+        let ours = |name: &str| apps.iter().any(|a| managers.iter().any(|m| crate::packages::candidate_names(a, *m).iter().any(|n| n == name)));
+        let known = linux::our_package_names(apps);
+        let flatpaks = linux::our_flatpak_ids(apps);
+
+        for app in apps {
+            for manager in managers {
+                for candidate in crate::packages::candidate_names(app, manager) {
+                    assert!(known.contains(&candidate), "missing {candidate} for {} ({manager:?})", app.id);
+                    assert_eq!(known.contains(&candidate), ours(&candidate));
+                }
+            }
+            for id in app.bundle_ids() {
+                assert!(flatpaks.contains(&id), "missing flatpak bundle id {id} for {}", app.id);
+            }
+        }
+        assert!(known.contains("snipephoto"));
+        assert!(known.contains("snipephoto-bin"));
+        assert!(known.contains("snipephoto-git"));
+        assert!(known.contains("com.snipebrowser.snipephoto"));
+        assert!(known.contains("io.tangencylabs.solidcraft"));
+        assert!(known.contains("com.snipebrowser.solidcraft"));
+        assert!(known.contains("com.snipebrowser.solvecraft"));
+        for unrelated in ["unrelated-package", "snipephoto-dev", "PhotoCraft", "com.snipebrowser.unknown", ""] {
+            assert_eq!(known.contains(unrelated), ours(unrelated), "mismatch for {unrelated:?}");
+            assert!(!known.contains(unrelated));
+        }
+        assert!(!flatpaks.contains("snipephoto"));
+        assert!(flatpaks.contains("com.snipebrowser.solvecraft"));
+    }
+
+    #[test]
+    fn flatpak_remotes_cache_fetches_once_per_scope_and_skips_unneeded_entries() {
+        use crate::packages::Package;
+        let flatpak = |name: &str, origin: Option<&str>, installation: Option<&str>| Package {
+            manager: InstallSource::Flatpak,
+            name: name.into(),
+            version: "0.7.0".into(),
+            user: installation == Some("user"),
+            origin: origin.map(Into::into),
+            installation: installation.map(Into::into),
         };
-        assert!(ours("photocraft"));
-        assert!(ours("ai.storyteller.photocraft"));
-        assert!(ours("io.tangencylabs.solidcraft"));
-        assert!(ours("ai.storyteller.solidcraft"));
-        assert!(ours("ai.storyteller.solvecraft"));
-        assert!(!ours("unrelated-package"));
+        let packages = vec![
+            Package {
+                manager: InstallSource::Deb,
+                name: "snipephoto".into(),
+                version: "0.7.0".into(),
+                user: false,
+                origin: Some("debian".into()),
+                installation: None,
+            },
+            flatpak("com.snipebrowser.snipephoto", Some("snipephoto-origin"), Some("user")),
+            flatpak("com.snipebrowser.snipedeck", Some("snipedeck-origin"), Some("user")),
+            flatpak("com.snipebrowser.snipevector", Some("snipe-oci"), Some("user")),
+            flatpak("com.snipebrowser.snipecad", Some("flathub"), Some("system")),
+            flatpak("com.snipebrowser.snipepad", Some("flatpark"), Some("extra")),
+            flatpak("com.snipebrowser.snipegrid", None, Some("other")),
+            flatpak("com.snipebrowser.snipefilm", Some("custom-origin"), Some("failing")),
+            flatpak("com.snipebrowser.snipesound", Some("custom-origin"), Some("failing")),
+        ];
+        let mut calls: Vec<String> = Vec::new();
+        let cached = linux::flatpak_remotes_with(&packages, |scope| {
+            calls.push(scope.to_string());
+            match scope {
+                "--user" => Some("snipephoto-origin\t\ndeckcraft-origin\t\nsnipe-oci\toci+https://snipebrowser.com\n".into()),
+                "--system" => Some("flathub\thttps://dl.flathub.org/repo/\n".into()),
+                _ => None,
+            }
+        });
+        assert_eq!(calls, ["--user", "--system", "--installation=failing"]);
+
+        // `linux::detect` reads the cached remotes without invoking `flatpak`.
+        let snapshot = Snapshot { packages, appimage_files: Some(Vec::new()), flatpak_remotes: cached };
+        let bundle_deck = linux::detect(CraftApp::by_id("snipedeck").unwrap(), &snapshot).unwrap();
+        assert_eq!(bundle_deck.source, InstallSource::Flatpak);
+        assert!(!bundle_deck.externally_managed, "bundle origin with empty URL is launcher-managed");
+        let photo = linux::detect(CraftApp::by_id("snipevector").unwrap(), &snapshot).unwrap();
+        assert_eq!(photo.source, InstallSource::Flatpak);
+        assert!(photo.externally_managed, "non-bundle snipe-oci remote manages updates");
+        let flathub_cad = linux::detect(CraftApp::by_id("snipecad").unwrap(), &snapshot).unwrap();
+        assert!(flathub_cad.externally_managed, "flathub manages updates");
+        let failed_scope = linux::detect(CraftApp::by_id("snipefilm").unwrap(), &snapshot).unwrap();
+        assert!(failed_scope.externally_managed, "cached failed remote lookup stays conservatively external");
+    }
+
+    #[test]
+    fn snapshot_appimage_scan_reuses_cached_directory_listing() {
+        let root = tempfile::tempdir().unwrap();
+        let (apps, gear) = (root.path().join("Applications"), root.path().join("AppImages"));
+        std::fs::create_dir_all(&apps).unwrap();
+        std::fs::create_dir_all(&gear).unwrap();
+        let photo_path = apps.join("snipephoto-0.8.0-linux-x86_64.AppImage");
+        let word_path = gear.join("snipepad-0.4.0-linux-x86_64.AppImage");
+        std::fs::write(&photo_path, b"").unwrap();
+        std::fs::write(&word_path, b"").unwrap();
+        std::fs::write(apps.join("not-an-appimage.txt"), b"").unwrap();
+        std::fs::write(apps.join("ééé.txt"), b"").unwrap();
+
+        let scanned = linux::scan_appimage_dirs(&[apps.clone(), gear.clone()]);
+        assert_eq!(scanned.len(), 2);
+        let snapshot = Snapshot { packages: Vec::new(), appimage_files: Some(scanned), flatpak_remotes: std::collections::HashMap::new() };
+        // A newer file is invisible until the next scan. Revalidate the saved paths
+        // so a vanished AppImage cannot mask a package-managed installation.
+        std::fs::write(apps.join("snipephoto-0.9.0-linux-x86_64.AppImage"), b"").unwrap();
+        let found = linux::detect(CraftApp::by_id("snipephoto").unwrap(), &snapshot).unwrap();
+        assert_eq!(found.source, InstallSource::AppImage);
+        assert_eq!(found.location, photo_path.display().to_string());
+        assert_eq!(found.version.unwrap().to_string(), "0.8.0");
+        std::fs::remove_file(&photo_path).unwrap();
+        let mut snapshot = snapshot;
+        snapshot.packages.push(crate::packages::Package {
+            manager: InstallSource::Deb,
+            name: "snipephoto".into(),
+            version: "0.7.0".into(),
+            user: false,
+            origin: Some("debian".into()),
+            installation: None,
+        });
+        let app = CraftApp::by_id("snipephoto").unwrap();
+        assert_eq!(linux::appimages_from_files(app, snapshot.appimage_files.as_ref().unwrap())[0].0, photo_path);
+        assert_eq!(linux::detect(app, &snapshot).unwrap().source, InstallSource::Deb);
     }
 
     #[test]
@@ -1033,10 +1454,10 @@ mod linux_tests {
 
     #[test]
     fn reads_binary_version_from_cli() {
-        let photo = CraftApp::by_id("photocraft").unwrap();
+        let photo = CraftApp::by_id("snipephoto").unwrap();
         let temp_dir = tempfile::tempdir().unwrap();
-        let bin = temp_dir.path().join("photocraft");
-        std::fs::write(&bin, "#!/bin/sh\necho 'photocraft 0.6.0 (0c72d9542, 2026-10-10)'\n").unwrap();
+        let bin = temp_dir.path().join("snipephoto");
+        std::fs::write(&bin, "#!/bin/sh\necho 'snipephoto 0.6.0 (0c72d9542, 2026-10-10)'\n").unwrap();
         use std::os::unix::fs::PermissionsExt;
         std::fs::set_permissions(&bin, std::fs::Permissions::from_mode(0o755)).unwrap();
         let ver = binary_version_of_new_script(&bin, photo);
@@ -1053,10 +1474,10 @@ mod linux_tests {
             std::fs::set_permissions(&bin, std::fs::Permissions::from_mode(0o755)).unwrap();
             bin
         };
-        let sound = write("soundcraft", "#!/bin/sh\necho 'SoundCraft 0.5.0'\n");
-        assert_eq!(binary_version_of_new_script(&sound, CraftApp::by_id("soundcraft").unwrap()).unwrap().to_string(), "0.5.0");
-        let pdf = write("pdfcraft", "#!/bin/sh\necho 'printcraft 0.2.1'\n");
-        assert_eq!(binary_version_of_new_script(&pdf, CraftApp::by_id("pdfcraft").unwrap()).unwrap().to_string(), "0.2.1");
+        let sound = write("snipesound", "#!/bin/sh\necho 'SoundCraft 0.5.0'\n");
+        assert_eq!(binary_version_of_new_script(&sound, CraftApp::by_id("snipesound").unwrap()).unwrap().to_string(), "0.5.0");
+        let pdf = write("snipepdf", "#!/bin/sh\necho 'printcraft 0.2.1'\n");
+        assert_eq!(binary_version_of_new_script(&pdf, CraftApp::by_id("snipepdf").unwrap()).unwrap().to_string(), "0.2.1");
     }
 }
 
@@ -1143,7 +1564,7 @@ mod tests {
     #[test]
     fn a_file_without_version_info_has_no_version() {
         let dir = tempfile::tempdir().unwrap();
-        let text = dir.path().join("photocraft.exe");
+        let text = dir.path().join("snipephoto.exe");
         std::fs::write(&text, "not a program").unwrap();
         assert_eq!(windows::executable_version(&text), None);
         assert_eq!(windows::executable_version(&dir.path().join("missing.exe")), None);
@@ -1168,7 +1589,7 @@ mod tests {
     #[test]
     fn a_version_without_a_translation_entry_is_found() {
         let dir = tempfile::tempdir().unwrap();
-        let exe = dir.path().join("photocraft.exe");
+        let exe = dir.path().join("snipephoto.exe");
         std::fs::write(&exe, resource_only_program("1.2.3")).unwrap();
         assert_eq!(windows::executable_version(&exe), version::parse("1.2.3"));
     }
@@ -1264,22 +1685,22 @@ mod tests {
 
     #[test]
     fn recognises_appimage_names_conservatively() {
-        let pdf = ["pdfcraft", "printcraft"];
+        let pdf = ["snipepdf", "printcraft"];
         let v = |n: &str| appimage_version(n, &pdf);
-        assert_eq!(v("pdfcraft-0.3.0-linux-x86_64.AppImage"), Some(Some("0.3.0".into())));
+        assert_eq!(v("snipepdf-0.3.0-linux-x86_64.AppImage"), Some(Some("0.3.0".into())));
         assert_eq!(v("printcraft-0.2.1-linux-aarch64.appimage"), Some(Some("0.2.1".into())));
-        assert_eq!(v("pdfcraft-0.3.0-rc.1-linux-x86_64.AppImage"), Some(Some("0.3.0-rc.1".into())));
+        assert_eq!(v("snipepdf-0.3.0-rc.1-linux-x86_64.AppImage"), Some(Some("0.3.0-rc.1".into())));
         // Gear Lever's rename, and a plain rename by hand.
-        assert_eq!(v("pdfcraft.appimage"), Some(None));
+        assert_eq!(v("snipepdf.appimage"), Some(None));
         assert_eq!(v("PdfCraft.AppImage"), Some(None));
         for other in [
-            "pdfcraft-0.3.0-linux-x86_64.AppImage.zsync",
-            "pdfcraft-0.3.0-linux-x86_64.deb",
-            "pdfcraft-0.3.0-windows-x64.AppImage",
-            "pdfcraft-cli-0.3.0-linux-x86_64.AppImage",
-            "photocraft-0.6.0-linux-x86_64.AppImage",
+            "snipepdf-0.3.0-linux-x86_64.AppImage.zsync",
+            "snipepdf-0.3.0-linux-x86_64.deb",
+            "snipepdf-0.3.0-windows-x64.AppImage",
+            "snipepdf-cli-0.3.0-linux-x86_64.AppImage",
+            "snipephoto-0.6.0-linux-x86_64.AppImage",
             "mypdfcraft.AppImage",
-            "pdfcraft-latest.AppImage",
+            "snipepdf-latest.AppImage",
             ".appimage",
             "x",
         ] {
@@ -1289,66 +1710,66 @@ mod tests {
 
     #[test]
     fn parse_cli_version_accepts_id_display_name_and_former_id() {
-        let photo = CraftApp::by_id("photocraft").unwrap();
-        let sound = CraftApp::by_id("soundcraft").unwrap();
-        let pdf = CraftApp::by_id("pdfcraft").unwrap();
-        assert_eq!(parse_cli_version("photocraft 0.7.0 (dev build)", photo).unwrap().to_string(), "0.7.0");
+        let photo = CraftApp::by_id("snipephoto").unwrap();
+        let sound = CraftApp::by_id("snipesound").unwrap();
+        let pdf = CraftApp::by_id("snipepdf").unwrap();
+        assert_eq!(parse_cli_version("snipephoto 0.7.0 (dev build)", photo).unwrap().to_string(), "0.7.0");
         assert_eq!(parse_cli_version("SoundCraft 0.5.0", sound).unwrap().to_string(), "0.5.0");
         assert_eq!(parse_cli_version("printcraft 0.2.1", pdf).unwrap().to_string(), "0.2.1");
         assert_eq!(parse_cli_version("PdfCraft 0.6.0", pdf).unwrap().to_string(), "0.6.0");
-        assert!(strip_cli_prefix("photocraft-cli 1.0.0", "photocraft").is_none());
+        assert!(strip_cli_prefix("snipephoto-cli 1.0.0", "snipephoto").is_none());
     }
 
     #[cfg(target_os = "linux")]
     #[test]
     fn finds_appimages_in_every_folder_newest_first() {
-        let app = CraftApp::by_id("photocraft").unwrap();
+        let app = CraftApp::by_id("snipephoto").unwrap();
         let root = tempfile::tempdir().unwrap();
         let (apps, gear, bin) = (root.path().join("Applications"), root.path().join("AppImages"), root.path().join("bin"));
         for d in [&apps, &gear, &bin] {
             std::fs::create_dir_all(d).unwrap();
         }
-        std::fs::write(apps.join("photocraft-0.5.0-linux-x86_64.AppImage"), b"").unwrap();
-        std::fs::write(apps.join("wordcraft-0.3.0-linux-x86_64.AppImage"), b"").unwrap();
-        std::fs::write(gear.join("photocraft.appimage"), b"").unwrap();
-        std::fs::write(bin.join("photocraft-0.6.0-linux-x86_64.AppImage"), b"").unwrap();
-        std::fs::create_dir(bin.join("photocraft.AppImage")).unwrap();
+        std::fs::write(apps.join("snipephoto-0.5.0-linux-x86_64.AppImage"), b"").unwrap();
+        std::fs::write(apps.join("snipepad-0.3.0-linux-x86_64.AppImage"), b"").unwrap();
+        std::fs::write(gear.join("snipephoto.appimage"), b"").unwrap();
+        std::fs::write(bin.join("snipephoto-0.6.0-linux-x86_64.AppImage"), b"").unwrap();
+        std::fs::create_dir(bin.join("snipephoto.AppImage")).unwrap();
         let found = linux::appimages_in(app, &[apps.clone(), gear.clone(), bin.clone(), root.path().join("missing")]);
         let names: Vec<_> = found.iter().map(|(p, v)| (p.clone(), v.as_ref().map(ToString::to_string))).collect();
         assert_eq!(
             names,
             [
-                (bin.join("photocraft-0.6.0-linux-x86_64.AppImage"), Some("0.6.0".to_string())),
-                (apps.join("photocraft-0.5.0-linux-x86_64.AppImage"), Some("0.5.0".to_string())),
-                (gear.join("photocraft.appimage"), None),
+                (bin.join("snipephoto-0.6.0-linux-x86_64.AppImage"), Some("0.6.0".to_string())),
+                (apps.join("snipephoto-0.5.0-linux-x86_64.AppImage"), Some("0.5.0".to_string())),
+                (gear.join("snipephoto.appimage"), None),
             ]
         );
     }
 
-    const LEARNING_MACHINES: &str = "Learning Machines LLC";
+    const LEARNING_MACHINES: &str = "Snipe Group Limited";
 
     fn roots() -> Vec<PathBuf> {
         vec![PathBuf::from(r"C:\Program Files"), PathBuf::from(r"C:\Program Files (x86)")]
     }
 
     #[test]
-    fn pdfcraft_matches_its_former_printcraft_installer_name() {
-        let pdf = CraftApp::by_id("pdfcraft").unwrap();
+    fn snipepdf_matches_its_former_printcraft_installer_name() {
+        let pdf = CraftApp::by_id("snipepdf").unwrap();
         assert!(is_installer_entry(pdf, "PrintCraft", LEARNING_MACHINES), "a PrintCraft entry from {LEARNING_MACHINES} should be PdfCraft's");
     }
 
     #[test]
-    fn pdfcraft_still_matches_its_own_installer_name() {
-        let pdf = CraftApp::by_id("pdfcraft").unwrap();
+    fn snipepdf_still_matches_its_own_installer_name() {
+        let pdf = CraftApp::by_id("snipepdf").unwrap();
         assert!(is_installer_entry(pdf, "PdfCraft", LEARNING_MACHINES));
     }
 
     #[test]
     fn printcraft_entries_match_nothing_else() {
-        let pdf = CraftApp::by_id("pdfcraft").unwrap();
+        let pdf = CraftApp::by_id("snipepdf").unwrap();
         assert!(!is_installer_entry(pdf, "PrintCraft", "Some Other Publisher"));
         assert!(!is_installer_entry(pdf, "PhotoCraft", LEARNING_MACHINES));
-        for a in SUITE.iter().filter(|a| a.id != "pdfcraft") {
+        for a in SUITE.iter().filter(|a| a.id != "snipepdf") {
             assert!(!is_installer_entry(a, "PrintCraft", LEARNING_MACHINES), "PrintCraft matched {}", a.name);
         }
     }
@@ -1358,18 +1779,18 @@ mod tests {
         let sc = CraftApp::by_id("solidcraft").unwrap();
         assert!(is_installer_entry(sc, "SolidCraft", "SolidCraft contributors"));
         assert!(!is_installer_entry(sc, "SolidCraft", LEARNING_MACHINES));
-        assert!(!is_installer_entry(CraftApp::by_id("cadcraft").unwrap(), "CADCraft", "SolidCraft contributors"));
+        assert!(!is_installer_entry(CraftApp::by_id("snipecad").unwrap(), "CADCraft", "SolidCraft contributors"));
     }
 
     #[test]
-    fn pdfcraft_exe_is_sought_under_every_name_it_has_shipped_as() {
-        let pdf = CraftApp::by_id("pdfcraft").unwrap();
+    fn snipepdf_exe_is_sought_under_every_name_it_has_shipped_as() {
+        let pdf = CraftApp::by_id("snipepdf").unwrap();
         let location = PathBuf::from(r"D:\Apps\PrintCraft");
         let roots = roots();
-        let mut want = vec![location.join("pdfcraft.exe"), location.join("printcraft.exe")];
+        let mut want = vec![location.join("snipepdf.exe"), location.join("printcraft.exe")];
         for root in &roots {
             for dir in ["PdfCraft", "PrintCraft"] {
-                want.push(root.join(dir).join("pdfcraft.exe"));
+                want.push(root.join(dir).join("snipepdf.exe"));
                 want.push(root.join(dir).join("printcraft.exe"));
             }
         }
@@ -1424,7 +1845,7 @@ mod tests {
         use winreg::enums::{HKEY_CURRENT_USER, HKEY_LOCAL_MACHINE, KEY_WOW64_64KEY};
 
         use crate::install::MsiScope::{PerMachine, PerUser};
-        let stale = || Some(PathBuf::from(r"C:\Program Files\Snipe\GridCraft"));
+        let stale = || Some(PathBuf::from(r"C:\Program Files\SnipeHub\GridCraft"));
         let kept = |confirmed, hive, flags| windows::registered_root(confirmed, hive, flags, stale()).3;
         assert_eq!(kept(Some(PerUser), HKEY_LOCAL_MACHINE, KEY_WOW64_64KEY), None);
         assert_eq!(kept(Some(PerMachine), HKEY_CURRENT_USER, 0), None);
@@ -1439,11 +1860,11 @@ mod tests {
     #[test]
     fn an_exe_in_the_suite_folder_of_any_root_is_found() {
         let dir = tempfile::tempdir().unwrap();
-        let deck = CraftApp::by_id("deckcraft").unwrap();
-        let folder = dir.path().join("Snipe").join("DeckCraft");
+        let deck = CraftApp::by_id("snipedeck").unwrap();
+        let folder = dir.path().join("SnipeHub").join("DeckCraft");
         std::fs::create_dir_all(&folder).unwrap();
-        std::fs::write(folder.join("deckcraft.exe"), "x").unwrap();
-        assert_eq!(windows::exe_in_roots(deck, vec![dir.path().to_path_buf()]), Some(folder.join("deckcraft.exe")));
+        std::fs::write(folder.join("snipedeck.exe"), "x").unwrap();
+        assert_eq!(windows::exe_in_roots(deck, vec![dir.path().to_path_buf()]), Some(folder.join("snipedeck.exe")));
         assert_eq!(windows::exe_in_roots(deck, vec![dir.path().join("elsewhere")]), None);
     }
 
@@ -1453,12 +1874,12 @@ mod tests {
     #[test]
     fn an_exe_in_a_custom_recorded_folder_is_found() {
         let dir = tempfile::tempdir().unwrap();
-        let deck = CraftApp::by_id("deckcraft").unwrap();
+        let deck = CraftApp::by_id("snipedeck").unwrap();
         let custom = dir.path().join("My Slides");
         std::fs::create_dir_all(&custom).unwrap();
         assert_eq!(windows::exe_in_folder(deck, &custom), None);
-        std::fs::write(custom.join("deckcraft.exe"), "x").unwrap();
-        assert_eq!(windows::exe_in_folder(deck, &custom), Some(custom.join("deckcraft.exe")));
+        std::fs::write(custom.join("snipedeck.exe"), "x").unwrap();
+        assert_eq!(windows::exe_in_folder(deck, &custom), Some(custom.join("snipedeck.exe")));
     }
 
     /// With two copies in different scopes, the one that is the record's version is chosen, wherever it
@@ -1467,8 +1888,8 @@ mod tests {
     #[test]
     fn the_copy_with_the_records_version_is_the_one_opened() {
         let v = |s: &str| version::parse(s);
-        let old = PathBuf::from(r"D:\Old\deckcraft.exe");
-        let new = PathBuf::from(r"C:\Users\a\AppData\Local\Programs\Snipe\DeckCraft\deckcraft.exe");
+        let old = PathBuf::from(r"D:\Old\snipedeck.exe");
+        let new = PathBuf::from(r"C:\Users\a\AppData\Local\Programs\SnipeHub\DeckCraft\snipedeck.exe");
         let version_of = |p: &std::path::Path| if p == old { v("0.11.1") } else { v("0.12.0") };
         let both = vec![old.clone(), new.clone()];
         assert_eq!(windows::pick_candidate(both.clone(), v("0.12.0").as_ref(), version_of), Some(new.clone()));
@@ -1484,9 +1905,9 @@ mod tests {
     #[test]
     fn every_root_is_searched_for_a_version_match() {
         let dir = tempfile::tempdir().unwrap();
-        let deck = CraftApp::by_id("deckcraft").unwrap();
+        let deck = CraftApp::by_id("snipedeck").unwrap();
         let (a, b) = (dir.path().join("a"), dir.path().join("b"));
-        let exes: Vec<PathBuf> = [&a, &b].iter().map(|r| r.join("Snipe").join("DeckCraft").join("deckcraft.exe")).collect();
+        let exes: Vec<PathBuf> = [&a, &b].iter().map(|r| r.join("SnipeHub").join("DeckCraft").join("snipedeck.exe")).collect();
         for exe in &exes {
             std::fs::create_dir_all(exe.parent().unwrap()).unwrap();
             std::fs::write(exe, "x").unwrap();
@@ -1499,9 +1920,9 @@ mod tests {
     #[test]
     fn the_launcher_msi_installs_to_snipe_hub_and_the_apps_do_not() {
         let roots = roots();
-        let want: Vec<PathBuf> = roots.iter().map(|root| root.join("SnipeHub")).collect();
+        let want: Vec<PathBuf> = roots.iter().map(|root| root.join("SnipeHub").join("Launcher")).collect();
         assert_eq!(suite_folders(&snipe_hub_core::catalog::LAUNCHER, &roots), want);
-        let photo = CraftApp::by_id("photocraft").unwrap();
+        let photo = CraftApp::by_id("snipephoto").unwrap();
         assert!(suite_folders(photo, &roots).is_empty());
     }
 
@@ -1509,9 +1930,77 @@ mod tests {
     fn the_launcher_records_its_folder_under_the_publisher_key() {
         assert_eq!(
             install_dir_keys(&snipe_hub_core::catalog::LAUNCHER),
-            [r"SOFTWARE\SnipeHub".to_string(), r"SOFTWARE\Snipe Group Limited\SnipeHub".to_string()]
+            [r"SOFTWARE\SnipeHub".to_string(), format!(r"SOFTWARE\{LEARNING_MACHINES}\SnipeHub")]
         );
-        let photo = CraftApp::by_id("photocraft").unwrap();
+        let photo = CraftApp::by_id("snipephoto").unwrap();
         assert_eq!(install_dir_keys(photo), [r"SOFTWARE\PhotoCraft".to_string()]);
+    }
+
+    #[test]
+    fn windows_uninstall_snapshot_matches_deduplicates_and_checks_record_scope() {
+        use crate::install::MsiScope::{PerMachine, PerUser};
+        let pdf = CraftApp::by_id("snipepdf").unwrap();
+        let photo = CraftApp::by_id("snipephoto").unwrap();
+        let entries = vec![
+            UninstallEntry {
+                root: UninstallRoot::Hklm64,
+                product_code: "{AAAA}".into(),
+                display_name: "PrintCraft".into(),
+                publisher: LEARNING_MACHINES.into(),
+                version: version::parse("0.2.1"),
+                install_location: None,
+            },
+            UninstallEntry {
+                root: UninstallRoot::Hkcu,
+                product_code: "{AAAA}".into(),
+                display_name: "PrintCraft".into(),
+                publisher: LEARNING_MACHINES.into(),
+                version: version::parse("0.2.1"),
+                install_location: None,
+            },
+            UninstallEntry {
+                root: UninstallRoot::Hkcu,
+                product_code: "{BBBB}".into(),
+                display_name: "PdfCraft".into(),
+                publisher: LEARNING_MACHINES.into(),
+                version: version::parse("0.9.0"),
+                install_location: None,
+            },
+            UninstallEntry {
+                root: UninstallRoot::Hklm32,
+                product_code: "{CCCC}".into(),
+                display_name: "PhotoCraft".into(),
+                publisher: "Other Publisher".into(),
+                version: version::parse("1.0.0"),
+                install_location: None,
+            },
+        ];
+
+        let pdf_rows = matching_uninstall_entries(pdf, &entries);
+        assert_eq!(pdf_rows.len(), 2);
+        assert_eq!(pdf_rows[0].product_code, "{AAAA}");
+        assert_eq!(pdf_rows[0].root, UninstallRoot::Hklm64);
+        assert_eq!(pdf_rows[1].product_code, "{BBBB}");
+        assert!(matching_uninstall_entries(photo, &entries).is_empty());
+
+        // `{AAAA}` is registered in both HKLM64 and HKCU, so record_scope refuses to pick one.
+        assert_eq!(record_scope_from_entries(pdf, "{aaaa}", &entries), None);
+        assert_eq!(record_scope_from_entries(pdf, "{BBBB}", &entries), Some(PerUser));
+        assert_eq!(record_scope_from_entries(pdf, "{AAAA}", &entries[..1]), Some(PerMachine));
+
+        // UninstallFilters matches catalog apps (including former names & custom publishers) and the launcher.
+        let all_filters = UninstallFilters::new(None);
+        assert!(all_filters.matches_publisher(LEARNING_MACHINES));
+        assert!(all_filters.matches(LEARNING_MACHINES, "PrintCraft"));
+        assert!(all_filters.matches(LEARNING_MACHINES, "PdfCraft"));
+        assert!(all_filters.matches(LEARNING_MACHINES, "SnipeHub"));
+        assert!(all_filters.matches("SolidCraft contributors", "SolidCraft"));
+        assert!(!all_filters.matches_publisher("Other Publisher"));
+        assert!(!all_filters.matches(LEARNING_MACHINES, "Unrelated App"));
+
+        let pdf_only = UninstallFilters::new(Some(pdf));
+        assert!(pdf_only.matches(LEARNING_MACHINES, "PrintCraft"));
+        assert!(pdf_only.matches(LEARNING_MACHINES, "PdfCraft"));
+        assert!(!pdf_only.matches(LEARNING_MACHINES, "PhotoCraft"));
     }
 }

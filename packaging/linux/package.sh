@@ -119,6 +119,19 @@ if has deb || has rpm; then
   export DEBREV="${DEBREV:-1}"
   # nfpm expands env vars in fields like `version` and `arch`, but not in `contents[].src`.
   sed "s|\${STAGE}|$STAGE|g" "$HERE/nfpm.yaml" >"$WORK/nfpm.yaml"
+  # RPM gives a scriptlet a count, not a package name. Stamp only the staged install
+  # hook. The removal hook and direct, unstamped RPM builds refresh desktop caches only.
+  if [[ "$VERSION" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ && "$VERSION" =~ (^|\.)0[0-9] ]]; then
+    echo "error: stable package version components must not have leading zeros: $VERSION" >&2
+    exit 2
+  fi
+  package_id=skip
+  if [[ "$VERSION" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
+    package_id="snipe-hub-$VERSION-1.$ARCH"
+    [[ "$package_id" =~ ^[a-zA-Z0-9._-]+$ ]] || exit 1
+  fi
+  sed "s|@ARTCRAFT_PACKAGE@|$package_id|" "$HERE/postinst.sh" >"$WORK/postinstall.sh"
+  sed -i "s|^  postinstall: packaging/linux/postinst.sh$|  postinstall: $WORK/postinstall.sh|" "$WORK/nfpm.yaml"
   # i686 RPMs use the 32-bit soname marker, not ()(64bit).
   if [ "$ARCH" = i686 ]; then sed -i 's|()(64bit)|()(32bit)|g' "$WORK/nfpm.yaml"; fi
   for fmt in deb rpm; do

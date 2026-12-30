@@ -3,12 +3,14 @@ resolver = "3"
 members = ["crates/*", "apps/*", "xtask"]
 
 [workspace.package]
-version = "0.20.18"
+version = "0.21.3"
 edition = "2024"
 license = "MIT OR Apache-2.0"
 rust-version = "1.95"
 repository = "https://github.com/steve12345585/snipehub"
 
+# apps/artcraft-launcher-helper copies these (it needs `unsafe_code = "deny"`), and a test there
+# fails when the two drift apart: change both.
 [workspace.lints.rust]
 unsafe_code = "forbid"
 
@@ -54,6 +56,8 @@ craft-font-manager = { version = "=0.1.0", git = "https://github.com/steve123455
 craft-i18n = { version = "=0.1.0", git = "https://github.com/steve12345585/snipe-libs", rev = "741a3f9e9e2cd585502ed4b3e78dafea5980ebc4" }
 craft-host = { version = "=0.1.0", git = "https://github.com/steve12345585/snipe-libs", rev = "741a3f9e9e2cd585502ed4b3e78dafea5980ebc4" }
 craft-theme = { version = "=0.1.0", git = "https://github.com/steve12345585/snipe-libs", rev = "741a3f9e9e2cd585502ed4b3e78dafea5980ebc4" }
+# The suite theme folder and its watcher: the launcher follows the theme chosen in ThemeCraft.
+craft-theme-store = { version = "=0.1.0", git = "https://github.com/steve12345585/snipe-libs", rev = "741a3f9e9e2cd585502ed4b3e78dafea5980ebc4" }
 craft-window = { version = "=0.1.0", git = "https://github.com/steve12345585/snipe-libs", rev = "741a3f9e9e2cd585502ed4b3e78dafea5980ebc4" }
 
 [profile.dev.package."*"]

@@ -18,7 +18,7 @@ xtask/                                  cargo xtask ci | wasm | version | ico
 packaging/                              macOS, Windows, Linux, FreeBSD and web packaging scripts
 assets/app-icon/                        the launcher's own icon (master SVG, renders, tray icons)
 assets/app-icons/                       the Craft apps' icons, copied from each app's repo
-assets/fonts/                           Figtree (OFL-1.1) and font assets for packaging and tests
+assets/fonts/                           Figtree, and the Classic card's Inter, Archivo and Geist Mono (all OFL-1.1)
 ```
 
 `core` depends on no other workspace crate and builds for `wasm32-unknown-unknown`. `native` uses `core`. `ui-egui` uses `core`, and `native` only behind `cfg(not(target_arch = "wasm32"))` or through a trait the desktop shell implements. Windows, tray icons and notifications are opened only in the apps. File-system, process and OS code is `cfg(not(target_arch = "wasm32"))`.
@@ -41,7 +41,7 @@ Animations follow the OS: with Windows' "Animation effects" off, macOS' "Reduce 
 
 Every user-facing string goes through `crates/ui-egui/src/i18n`: `tl!("…")` for literals, `fmt` for `{placeholders}`, `tn` for counts. English in the code is the lookup key. Catalogs are the `*.tsv` files there. Product and app names (SnipeHub, SnipeCreate, PhotoCraft, ...) stay in English.
 
-A CJK language is drawn with the system's own CJK font (`crates/ui-egui/src/cjk_font.rs`, desktop only; English where there is none). Georgian borrows the system's Georgian font the same way.
+A CJK language is drawn with the system's own CJK font (`crates/ui-egui/src/cjk_font.rs`, desktop only; English where there is none). Georgian borrows the system's Georgian font the same way. On desktop the font stack is crates/ui-egui/src/ui_fonts.rs: it also loads a system font for any other script a visible character needs (Devanagari, Arabic, ...) when one is installed. The web build has no system fonts.
 
 ## Icons and brand assets
 

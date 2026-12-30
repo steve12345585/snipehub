@@ -1,9 +1,9 @@
 //! AI agents and the Craft apps: one switch in Settings, and one entry in each MCP client.
 //!
 //! With the switch on, the launcher writes the installed apps and their CLIs into
-//! `ArtCraft/mcp/apps.json` (the list the `snipe-ai-mcp` gateway reads, see
-//! `docs/CRAFT-AI-MCP.md` in storytold/craft-ai-integrations), and can add one stdio entry,
-//! `Snipe` → `snipe-ai-mcp --stdio`, to Claude Desktop, Claude Code, Cursor and LM Studio.
+//! `SnipeHub/mcp/apps.json` (the list the `snipe-ai-mcp` gateway reads, see
+//! `docs/CRAFT-AI-MCP.md` in steve12345585/snipe-ai-integrations), and can add one stdio entry,
+//! `SnipeHub` → `snipe-ai-mcp --stdio`, to Claude Desktop, Claude Code, Cursor and LM Studio.
 //! Through that one entry an agent reaches every installed app, without one entry per app.
 //!
 //! Turning the switch off removes the list and the entries this module added. A client
@@ -12,21 +12,23 @@
 use std::path::{Path, PathBuf};
 use std::sync::{Mutex, MutexGuard, PoisonError};
 
+use snipe_hub_core::protocol::{McpAccess, McpAgents, McpAppAccess, McpClient, McpClientState, McpWorkspace, McpWorkspaceChange};
 use serde_json::{Map, Value, json};
-use snipe_hub_core::protocol::{McpAccess, McpAgents, McpAppAccess, McpClient, McpClientState};
 
 use snipe_hub_core::CraftApp;
 
-/// The app list and its folder override, from `craft-ai-agents` (the one place that reads and
-/// writes them, for the launcher, the gateway and every app).
-pub use snipe_ai_agents::{APPS_FILE, AppEntry, DIR_ENV};
+use crate::agents_workspace::Workspace;
+
 /// The key our entry has in a client's `mcpServers`.
 pub use snipe_hub_core::mcp_config::SERVER_KEY;
+/// The app list and its folder override, from `snipe-ai-agents` (the one place that reads and
+/// writes them, for the launcher, the gateway and every app).
+pub use snipe_ai_agents::{APPS_FILE, AppEntry, DIR_ENV};
 /// Largest client configuration read; anything bigger is not a configuration file.
 const MAX_CONFIG_BYTES: u64 = 64 << 20;
 
-/// The app list's folder: [`DIR_ENV`], otherwise `ArtCraft/mcp` in the per-user local
-/// configuration folder (beside the AI layer's `Snipe/ai`).
+/// The app list's folder: [`DIR_ENV`], otherwise `SnipeHub/mcp` in the per-user local
+/// configuration folder (beside the AI layer's `SnipeHub/ai`).
 pub fn mcp_dir() -> Option<PathBuf> {
     snipe_ai_agents::agents_dir()
 }
@@ -45,15 +47,19 @@ pub fn write_apps(dir: &Path, services: &[AppEntry]) -> Result<(), String> {
 /// last found.
 const FOUND_DIR: &str = "found";
 
-/// Write the app list agents read: the apps `access` allows, and no others. Every app found is
+/// Write the app list agents read: the apps `access` allows, and no others, each kept to its folder
+/// of `workspace`. An app whose folder cannot be made is left out, and the error says why, with the
+/// other apps written. Every app found is
 /// written beside it first ([`found_before`]), because the list no longer names an app that is
 /// left out, and discovery reads a Flatpak app's last known CLI back from what was written.
-fn write_allowed(dir: &Path, access: &crate::agents_access::Access, services: &[AppEntry]) -> Result<(), String> {
+fn write_allowed(dir: &Path, access: &crate::agents_access::Access, workspace: &Workspace, services: &[AppEntry]) -> Result<(), String> {
     // Only Linux reads it back. A failed write costs that fallback and nothing else.
     if cfg!(any(test, target_os = "linux")) {
         let _ = snipe_ai_agents::write(&dir.join(FOUND_DIR), services);
     }
-    write_apps(dir, &access.filter(services))
+    let (apps, problem) = workspace.apply(&access.filter(services));
+    write_apps(dir, &apps)?;
+    problem.map_or(Ok(()), Err)
 }
 
 /// Every entry last written for an app, allowed or not: those of the list agents read, then those
@@ -241,13 +247,13 @@ pub fn installed_apps(detect: impl Fn(&CraftApp) -> Option<snipe_hub_core::Insta
                     crate::process::run_command(info, "flatpak", std::time::Duration::from_secs(3))
                 });
             }
-            native_entry(app, &installed.location)
+            native_entry(app, &installed)
         })
         .collect()
 }
 
-fn native_entry(app: &CraftApp, location: &str) -> Option<AppEntry> {
-    let command = cli_path_for(location, app).filter(|path| path.is_absolute())?;
+fn native_entry(app: &CraftApp, installed: &snipe_hub_core::Installed) -> Option<AppEntry> {
+    let command = cli_path_for(installed, app).filter(|path| path.is_absolute())?;
     Some(AppEntry { id: app.id.into(), name: app.name.into(), command, args: vec!["mcp".into()] })
 }
 
@@ -274,7 +280,9 @@ fn flatpak_entry(
         // invalidate its last known CLI. Rebuild the arguments with today's registry settings.
         _ => {
             let prior = previous.iter().find(|entry| {
-                entry.command == flatpak && entry.args.starts_with(&["run".into(), scope.clone()]) && entry.args.ends_with(&[id.into(), "mcp".into()])
+                entry.command == flatpak
+                    && entry.args.starts_with(&["run".into(), scope.clone()])
+                    && entry.args.windows(2).any(|pair| pair == [id, "mcp"])
             })?;
             let command = prior.args.get(2)?;
             app.stems().any(|stem| *command == format!("--command={stem}-cli")).then(|| command.clone())?
@@ -304,9 +312,17 @@ pub(crate) fn flatpak_agent_args(app: &CraftApp) -> Result<Vec<String>, &'static
     flatpak_registry_args(&config, &dir, flags.as_deref())
 }
 
+/// Show a Flatpak app's window the folder agents work in, while agents may use the app: its CLI is
+/// given the same folder, and the window opens and saves the files.
+#[cfg(target_os = "linux")]
+pub(crate) fn flatpak_workspace_arg(app: &CraftApp) -> Option<String> {
+    let dir = mcp_dir().filter(|dir| flag_on() && enabled(dir) && crate::agents_access::load(dir).allows(app.id))?;
+    crate::agents_workspace::load(&dir).flatpak_arg(app.name)
+}
+
 #[cfg(target_os = "linux")]
 fn flatpak_registry_args(config: &Path, dir: &Path, flags: Option<&str>) -> Result<Vec<String>, &'static str> {
-    if dir != config.join("ArtCraft/mcp") {
+    if dir != config.join("SnipeHub/mcp") {
         return Err(FLATPAK_REGISTRY_OVERRIDE);
     }
     flatpak_consent_args(config, dir, flags).ok_or(FLATPAK_REGISTRY_SETUP_FAILED)
@@ -315,14 +331,14 @@ fn flatpak_registry_args(config: &Path, dir: &Path, flags: Option<&str>) -> Resu
 #[cfg(target_os = "linux")]
 fn flatpak_consent_args(config: &Path, dir: &Path, inherited_flags: Option<&str>) -> Option<Vec<String>> {
     // CRAFT_MCP_DIR can name an arbitrary folder. Only the dedicated default registry is shared.
-    if !config.is_absolute() || dir != config.join("ArtCraft/mcp") {
+    if !config.is_absolute() || dir != config.join("SnipeHub/mcp") {
         return None;
     }
     // Mount the directory even before consent is on. The launcher creates, replaces and removes
     // apps.json while the sandbox is running, so mounting just that file would miss updates.
     std::fs::create_dir_all(config).ok()?;
     let mut registry = config.canonicalize().ok()?;
-    for name in ["Snipe", "mcp"] {
+    for name in ["SnipeHub", "mcp"] {
         registry.push(name);
         match std::fs::create_dir(&registry) {
             Ok(()) => {}
@@ -349,19 +365,35 @@ fn flatpak_consent_args(config: &Path, dir: &Path, inherited_flags: Option<&str>
     Some(vec![format!("--filesystem={path}:ro"), format!("--env={DIR_ENV}={path}"), format!("--env={}={flags}", craft_flags::ENV)])
 }
 
-/// The `-cli` binary beside a detected main executable, under any name the app has shipped as
-/// (current first), with or without `.exe`.
-fn cli_path_for(location: &str, app: &CraftApp) -> Option<PathBuf> {
-    let dir = Path::new(location).parent()?;
+/// The `-cli` binary of a detected copy, under any name the app has shipped as (current first),
+/// with or without `.exe`. A macOS app bundle's CLI is inside it, in `Contents/MacOS`, and must be
+/// one this user can run; any other copy's is beside its main executable.
+fn cli_path_for(installed: &snipe_hub_core::Installed, app: &CraftApp) -> Option<PathBuf> {
+    let location = Path::new(&installed.location);
+    let bundle = installed.source == snipe_hub_core::InstallSource::MacApp;
+    let dir = if bundle { location.join("Contents").join("MacOS") } else { location.parent()?.to_path_buf() };
     for stem in app.stems() {
         for ext in ["", ".exe"] {
             let candidate = dir.join(format!("{stem}-cli{ext}"));
-            if candidate.is_file() {
+            if candidate.is_file() && (!bundle || is_executable(&candidate)) {
                 return Some(candidate);
             }
         }
     }
     None
+}
+
+/// Whether this user may run the file at `path`; always on a system without execute permissions.
+fn is_executable(path: &Path) -> bool {
+    #[cfg(unix)]
+    {
+        rustix::fs::access(path, rustix::fs::Access::EXEC_OK).is_ok()
+    }
+    #[cfg(not(unix))]
+    {
+        let _ = path;
+        true
+    }
 }
 
 /// Names another `snipe-ai-mcp` than the one beside the launcher (development, tests).
@@ -385,6 +417,59 @@ pub fn gateway_copy(dir: &Path) -> PathBuf {
     dir.join(GATEWAY_DIR).join(format!("snipe-ai-mcp{}", std::env::consts::EXE_SUFFIX))
 }
 
+const COMPARE_BUF_SIZE: usize = 64 * 1024;
+
+fn read_chunk(reader: &mut impl std::io::Read, buf: &mut [u8]) -> std::io::Result<usize> {
+    loop {
+        match reader.read(buf) {
+            Err(e) if e.kind() == std::io::ErrorKind::Interrupted => continue,
+            other => return other,
+        }
+    }
+}
+
+fn read_exact_or_eof(reader: &mut impl std::io::Read, mut buf: &mut [u8]) -> std::io::Result<bool> {
+    while !buf.is_empty() {
+        match reader.read(buf) {
+            Ok(0) => return Ok(false),
+            Ok(n) => {
+                let Some(rest) = buf.get_mut(n..) else {
+                    return Err(std::io::Error::other("read past the buffer"));
+                };
+                buf = rest;
+            }
+            Err(e) if e.kind() == std::io::ErrorKind::Interrupted => continue,
+            Err(e) => return Err(e),
+        }
+    }
+    Ok(true)
+}
+
+/// Compares two byte streams in 64 KiB chunks so large gateway binaries are not read wholly into RAM.
+fn readers_equal(mut a: impl std::io::Read, mut b: impl std::io::Read) -> std::io::Result<bool> {
+    let mut buf_a = vec![0u8; COMPARE_BUF_SIZE];
+    let mut buf_b = vec![0u8; COMPARE_BUF_SIZE];
+    loop {
+        let n = read_chunk(&mut a, &mut buf_a)?;
+        if n == 0 {
+            return Ok(read_chunk(&mut b, &mut buf_b)? == 0);
+        }
+        let Some(slice_a) = buf_a.get(..n) else {
+            return Err(std::io::Error::other("read past the buffer"));
+        };
+        let Some(slice_b) = buf_b.get_mut(..n) else {
+            return Err(std::io::Error::other("read past the buffer"));
+        };
+        if !read_exact_or_eof(&mut b, slice_b)? || slice_a != slice_b {
+            return Ok(false);
+        }
+    }
+}
+
+fn files_equal(a: &Path, b: &Path) -> std::io::Result<bool> {
+    readers_equal(std::fs::File::open(a)?, std::fs::File::open(b)?)
+}
+
 /// Copy the shipped gateway `src` into `dir`, so client configurations name a path that stays
 /// valid: not one inside an AppImage mount that goes away when the launcher quits, a Flatpak
 /// sandbox path host clients can't run, or a folder an update or a move replaces. An existing
@@ -393,13 +478,13 @@ pub fn gateway_copy(dir: &Path) -> PathBuf {
 pub fn install_gateway(src: &Path, dir: &Path) -> Result<PathBuf, String> {
     let dest = gateway_copy(dir);
     let current = match (std::fs::metadata(src), std::fs::metadata(&dest)) {
-        // Same size: compare the bytes (a shipped build can keep an older timestamp).
-        (Ok(a), Ok(b)) => a.len() == b.len() && matches!((std::fs::read(src), std::fs::read(&dest)), (Ok(x), Ok(y)) if x == y),
-        (Err(e), _) => return Err(format!("couldn't read the AI gateway at {} ({e})", src.display())),
+        // Same size: compare the bytes in chunks (a shipped build can keep an older timestamp).
+        (Ok(a), Ok(b)) => a.len() == b.len() && files_equal(src, &dest).unwrap_or(false),
+        (Err(e), _) => return Err(format!("couldn't read the Craft gateway at {} ({e})", src.display())),
         _ => false,
     };
     if !current {
-        let bytes = std::fs::read(src).map_err(|e| format!("couldn't read the AI gateway at {} ({e})", src.display()))?;
+        let bytes = std::fs::read(src).map_err(|e| format!("couldn't read the Craft gateway at {} ({e})", src.display()))?;
         match crate::paths::write_atomic(&dest, &bytes) {
             Ok(()) => {}
             // A client still running the old copy keeps it busy on Windows: keep using it.
@@ -444,19 +529,24 @@ fn lock() -> MutexGuard<'static, ()> {
 pub fn state(services: &[AppEntry]) -> McpAgents {
     let flag_on = flag_on();
     let dir = mcp_dir();
-    let (on, access) = {
+    let (on, access, workspace, problem) = {
         let _guard = lock();
         // Read under the lock: a choice `set_access` is saving must not be written over here
         // with the one from before it.
         let access = dir.as_deref().map(crate::agents_access::load).unwrap_or_default();
+        let workspace = dir.as_deref().map(crate::agents_workspace::load).unwrap_or_default();
         let on = flag_on && dir.as_deref().is_some_and(enabled);
+        let mut problem = None;
         if on && let Some(d) = &dir {
-            let _ = write_allowed(d, &access, services);
+            problem = write_allowed(d, &access, &workspace, services).err();
+            if let Some(e) = &problem {
+                log::warn!("couldn't refresh the list of apps agents can use: {e}");
+            }
             if let Some(src) = locate_gateway() {
                 let _ = install_gateway(&src, d);
             }
         }
-        (on, access)
+        (on, access, workspace, problem)
     };
     let clients = CLIENTS
         .iter()
@@ -481,28 +571,31 @@ pub fn state(services: &[AppEntry]) -> McpAgents {
         gateway,
         apps: access.apps.iter().filter(|a| a.allowed).count(),
         access,
+        workspace: McpWorkspace {
+            folder: workspace.root().map(|root| root.to_string_lossy().into_owned()).unwrap_or_default(),
+            custom: workspace.folder.is_some(),
+            per_app: workspace.per_app,
+            problem,
+        },
         clients,
     }
 }
 
-/// AI agents are visible and usable by default in the launcher (`#1654`, `INV-12`), while still
-/// honouring an explicit `AI-MCP = false` in `Snipe/flags.toml` or `CRAFT_FLAGS=-AI-MCP`.
-const LAUNCHER_AI_MCP: craft_flags::Flag = craft_flags::Flag { default: true, ..craft_flags::AI_MCP };
-
-/// Evaluate [`flag_on`] against an already-loaded [`craft_flags::Flags`].
+/// Evaluate [`flag_on`] against an already-loaded [`craft_flags::Flags`]. The launcher reads the
+/// shared `AI-MCP` flag as it is, so it is off until the flag is on by default for every app.
 pub(crate) fn flag_on_in(flags: &craft_flags::Flags) -> bool {
-    flags.enabled(&LAUNCHER_AI_MCP)
+    flags.enabled(&craft_flags::AI_MCP)
 }
 
-/// Whether AI agents are enabled in the launcher (`AI-MCP` defaults on unless explicitly turned off
-/// in `Snipe/flags.toml` or `CRAFT_FLAGS`).
+/// Whether AI agents are enabled in the launcher: the `AI-MCP` flag is on in
+/// `SnipeHub/flags.toml` or `CRAFT_FLAGS`.
 pub fn flag_on() -> bool {
     flag_on_in(&craft_flags::load())
 }
 
-const NO_FLAG: &str = "the AI-MCP feature flag is off (Snipe/flags.toml or CRAFT_FLAGS)";
+const NO_FLAG: &str = "the AI-MCP feature flag is off (SnipeHub/flags.toml or CRAFT_FLAGS)";
 
-const NO_GATEWAY: &str = "the AI gateway (snipe-ai-mcp) is not installed beside the launcher";
+const NO_GATEWAY: &str = "the Craft gateway (snipe-ai-mcp) is not installed beside the launcher";
 
 /// Turn agents on (copy the gateway, write the app list) or off (remove the list, every client
 /// entry this module added, and the copy). All clients are tried; the first error is returned.
@@ -515,7 +608,7 @@ pub fn set_enabled(on: bool, services: &[AppEntry]) -> Result<(), String> {
         }
         let src = locate_gateway().ok_or(NO_GATEWAY)?;
         install_gateway(&src, &dir)?;
-        return write_allowed(&dir, &crate::agents_access::load(&dir), services);
+        return write_allowed(&dir, &crate::agents_access::load(&dir), &crate::agents_workspace::load(&dir), services);
     }
     let mut first_error = remove_apps(&dir).err();
     for c in CLIENTS {
@@ -530,14 +623,14 @@ pub fn set_enabled(on: bool, services: &[AppEntry]) -> Result<(), String> {
     first_error.map_or(Ok(()), Err)
 }
 
-/// Whether App access can be changed. Off until the gateway (storytold/craft-ai-integrations)
+/// Whether App access can be changed. Off until the gateway (steve12345585/snipe-ai-integrations)
 /// checks the app list on each call: today a running gateway keeps the apps it started with, so
 /// taking an app away would not reach it. The saved choice is still read and shown.
 pub const ACCESS_EDITABLE: bool = false;
 
 /// Save which installed apps agents can use, and, while agents are on, write the app list again.
 /// A gateway reads that list when it starts, so one already running keeps the apps it started
-/// with until its client connects again (storytold/craft-ai-integrations would have to check the
+/// with until its client connects again (steve12345585/snipe-ai-integrations would have to check the
 /// list on each call to change that). The App access dialog says so.
 pub fn set_access(all: bool, apps: Vec<String>, services: &[AppEntry]) -> Result<(), String> {
     let dir = mcp_dir().ok_or("couldn't find the per-user configuration folder")?;
@@ -545,7 +638,30 @@ pub fn set_access(all: bool, apps: Vec<String>, services: &[AppEntry]) -> Result
     let access = crate::agents_access::Access::new(all, apps);
     crate::agents_access::save(&dir, &access)?;
     if flag_on() && enabled(&dir) {
-        return write_allowed(&dir, &access, services);
+        return write_allowed(&dir, &access, &crate::agents_workspace::load(&dir), services);
+    }
+    Ok(())
+}
+
+/// Change one part of the agent workspace and keep the other as saved. A workspace that can't be
+/// used is refused. While agents are on, the app list is written again. As with
+/// [`set_access`], a gateway already running keeps the folders it started with.
+pub fn set_workspace(change: McpWorkspaceChange, services: &[AppEntry]) -> Result<(), String> {
+    let dir = mcp_dir().ok_or("couldn't find the per-user configuration folder")?;
+    let _guard = lock();
+    let mut workspace = crate::agents_workspace::load(&dir);
+    match change {
+        McpWorkspaceChange::Folder(folder) => workspace.folder = folder.map(PathBuf::from),
+        McpWorkspaceChange::PerApp(per_app) => workspace.per_app = per_app,
+    }
+    if workspace.folder.as_deref().is_some_and(|folder| !folder.is_absolute()) {
+        return Err("the agent workspace must be a full folder path".into());
+    }
+    let access = crate::agents_access::load(&dir);
+    workspace.check(&access.filter(services))?;
+    crate::agents_workspace::save(&dir, &workspace)?;
+    if flag_on() && enabled(&dir) {
+        return write_allowed(&dir, &access, &workspace, services);
     }
     Ok(())
 }

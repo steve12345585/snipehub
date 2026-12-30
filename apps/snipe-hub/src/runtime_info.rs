@@ -53,12 +53,15 @@ pub fn runtime() -> Option<Runtime> {
 
 /// Shows the configuration or the log folder in the file manager.
 pub fn open(folder: RuntimeFolder) -> Result<(), String> {
-    let paths = Paths::new()?;
-    let target = match folder {
-        RuntimeFolder::Config => paths.data,
-        RuntimeFolder::Logs => paths.logs(),
-    };
+    let target = target_folder(folder, &Paths::new()?, super::settings_file::path(super::APP_ID).as_deref());
     snipe_hub_native::process::open(target.as_os_str())
+}
+
+fn target_folder(folder: RuntimeFolder, paths: &Paths, settings_path: Option<&Path>) -> PathBuf {
+    match folder {
+        RuntimeFolder::Config => settings_path.and_then(Path::parent).map(Path::to_path_buf).unwrap_or_else(|| paths.data.clone()),
+        RuntimeFolder::Logs => paths.logs(),
+    }
 }
 
 /// Asks where to save a copy of the settings file (`settings`) and writes it there. `Ok(false)`
@@ -113,7 +116,7 @@ mod tests {
 
     #[test]
     fn a_path_inside_a_known_root_starts_with_that_roots_name() {
-        let inside = Path::new("base").join("local").join("Snipe").join("logs");
+        let inside = Path::new("base").join("local").join("SnipeHub").join("logs");
         let shown = shorten(&inside, &roots());
         assert!(shown.starts_with("%LOCALAPPDATA%"), "{shown}");
         assert!(shown.ends_with("logs"), "{shown}");
@@ -125,5 +128,16 @@ mod tests {
         // `localhost` only shares a prefix of the name with the root, not the folder.
         let outside = Path::new("base").join("localhost").join("logs");
         assert_eq!(shorten(&outside, &roots()), outside.display().to_string());
+    }
+
+    #[test]
+    fn config_folder_opens_the_settings_files_directory() {
+        let root = tempfile::tempdir().unwrap();
+        let paths = snipe_hub_native::paths::Paths::under(&root.path().join("snipe-hub"));
+        let eframe_dir = root.path().join("com.snipebrowser.snipe-hub");
+        let app_ron = eframe_dir.join("app.ron");
+        assert_eq!(super::target_folder(super::RuntimeFolder::Config, &paths, Some(&app_ron)), eframe_dir);
+        assert_eq!(super::target_folder(super::RuntimeFolder::Config, &paths, None), paths.data);
+        assert_eq!(super::target_folder(super::RuntimeFolder::Logs, &paths, Some(&app_ron)), paths.logs());
     }
 }

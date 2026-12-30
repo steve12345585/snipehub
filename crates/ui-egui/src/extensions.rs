@@ -1,14 +1,107 @@
 //! Read-only project discovery. All platform-specific transport belongs to the backend.
-use egui::Ui;
-use snipe_hub_core::extensions::{CatalogPage, CatalogReply, MARKETPLACE};
+use std::collections::{BTreeMap, BTreeSet, HashSet};
+
+use snipe_hub_core::extensions::{CatalogPage, CatalogReply, Listing, MARKETPLACE};
 use snipe_hub_core::protocol::Backend;
+use egui::Ui;
 
 use crate::i18n::fmt;
 use crate::theme::Tokens;
 use crate::widgets;
 
+mod browse;
+mod decode;
+mod detail;
+mod featured;
+mod hero;
 mod load;
+mod market;
+mod orbit;
 mod parts;
+mod sort;
+mod thumbs;
+mod turn;
+
+/// Retain the keyboard row even when wheel scrolling takes it far outside the viewport.
+/// egui drops focus when the widget disappears, so stable IDs alone are insufficient.
+#[derive(Clone, Copy)]
+struct RowFocus {
+    scope: egui::Id,
+    index: usize,
+}
+
+impl RowFocus {
+    /// Tab can move focus before this pass lays out any rows. Record every rendered
+    /// button so the next one can be found before its first gained-focus response.
+    fn register(self, response: &egui::Response) -> bool {
+        let focused = response.has_focus();
+        response.ctx.data_mut(|data| {
+            let was_focused = data.get_temp::<(Self, bool)>(response.id).is_some_and(|(_, held)| held);
+            data.insert_temp(response.id, (self, focused));
+            focused && !was_focused
+        })
+    }
+}
+
+/// Include neighbors of the viewport and focus so Tab can step into the next row. Keep
+/// the nearest boundary row when the entire section is outside the viewport.
+fn visible_rows(ui: &Ui, scope: egui::Id, top: f32, pitch: f32, count: usize) -> impl Iterator<Item = RowFocus> + use<> {
+    let view = ui.clip_rect().y_range();
+    let first = (((view.min - top) / pitch).floor().max(0.0) as usize).min(count);
+    let last = (((view.max - top) / pitch).ceil().max(0.0) as usize).min(count);
+    let viewport = first.saturating_sub(1)..(last + 1).min(count);
+    let retained = ui
+        .memory(|memory| memory.focused())
+        .and_then(|id| ui.data(|data| data.get_temp::<(RowFocus, bool)>(id)))
+        .filter(|(row, _)| row.scope == scope && row.index < count)
+        .map_or(0..0, |(row, _)| row.index.saturating_sub(1)..(row.index + 2).min(count));
+    // Visit both ranges in layout order, without constructing any intermediate rows.
+    let above = retained.start..retained.end.min(viewport.start);
+    let below = retained.start.max(viewport.end)..retained.end;
+    above.chain(viewport).chain(below).map(move |index| RowFocus { scope, index })
+}
+
+/// Catalog-derived metadata cached by `catalog_revision` (and translated labels by `lang`).
+#[derive(Default)]
+struct CatalogCache {
+    revision: Option<u64>,
+    lang: Option<crate::i18n::Lang>,
+    kinds: Vec<String>,
+    hosts: Vec<String>,
+    categories: Vec<String>,
+    /// `(kind_key, plural_label, count)` sorted by descending count then alphabetically.
+    departments: Vec<(String, String, usize)>,
+}
+
+/// Cached featured stage picks keyed by `(catalog_revision, kind)`.
+#[derive(Default)]
+struct FeaturedCache {
+    revision: Option<u64>,
+    kind: String,
+    picks: Vec<market::ListingRef>,
+}
+
+/// Filter, tab, and sort state that determines `ViewCache::visible`.
+#[derive(PartialEq, Eq)]
+struct ViewKey {
+    revision: u64,
+    tab: Tab,
+    publisher: Option<bool>,
+    host: String,
+    category: String,
+    kind: String,
+    filter: String,
+    sort: sort::Order,
+}
+
+/// Cached filtered/sorted listing indices and optional storefront grouping for one [`ViewKey`].
+#[derive(Default)]
+struct ViewCache {
+    key: Option<ViewKey>,
+    visible: Vec<usize>,
+    has_multiline_text: bool,
+    storefront: Option<market::StorefrontCache>,
+}
 
 /// The page's three views. Only Discover has a source today: the launcher does not install or
 /// track extensions, so Installed and Updates say so instead of showing a count.
@@ -30,8 +123,18 @@ pub(crate) struct Extensions {
     host: String,
     category: String,
     list: bool,
+    /// The size of the storefront's cards: the View button's Small, Medium and Large, as on Apps.
+    /// Small until the View button chooses one (`card_size`).
+    // shortcut: the size lasts until the launcher closes, as `list` does. Upgrade to a saved
+    // setting when the Extensions view is saved (the toolbar has no access to `Settings` yet).
+    size: Option<crate::settings::IconSize>,
     kind: String,
-    expanded_shelves: [bool; 2],
+    sort: sort::Order,
+    /// Which of the featured listings leads the storefront's stage, and where its arc is.
+    stage: turn::Stage,
+    /// The featured stage is put away (Hide in its heading row). The shell keeps the choice
+    /// in `Settings::hide_featured_extensions`.
+    pub(crate) featured_hidden: bool,
     detail: Option<(String, String)>,
     installed: Option<Vec<String>>,
     pub(crate) tab: Tab,
@@ -53,19 +156,21 @@ pub(crate) struct Extensions {
     asked: u32,
     /// Where each window before this one started, oldest first: what Previous returns to.
     earlier: Vec<u32>,
+    /// The listings' pictures, asked for as the catalog arrives.
+    thumbs: thumbs::Thumbs,
+    /// The covers of the featured listings, which come apart from the catalog.
+    covers: featured::Covers,
+    /// Monotonically incremented whenever `page` or `installed` changes, so per-frame helpers skip
+    /// rebuilding unchanged sets, groupings, and thumbnail requests.
+    catalog_revision: u64,
+    catalog_cache: CatalogCache,
+    featured_cache: FeaturedCache,
+    view_cache: ViewCache,
 }
 
 impl Extensions {
-    pub fn browse_themes(&mut self) {
-        self.tab = Tab::Discover;
-        self.filter.clear();
-        self.publisher = None;
-        self.host.clear();
-        self.category.clear();
-        self.kind = "theme".to_owned();
-    }
-
-    pub fn search(&self, query: &str) -> Vec<(String, String)> {
+    /// The `limit` best matches for `query` on the loaded catalogue page, as (name, summary).
+    pub fn search(&self, query: &str, limit: usize) -> Vec<(String, String)> {
         let Some(Ok(page)) = &self.page else {
             return Vec::new();
         };
@@ -78,12 +183,184 @@ impl Extensions {
             })
             .collect();
         hits.sort_unstable();
-        hits.into_iter().take(3).map(|(_, name, summary)| (name, summary)).collect()
+        hits.into_iter().take(limit).map(|(_, name, summary)| (name, summary)).collect()
+    }
+
+    /// The first catalogue page is still on its way: there is nothing to list or search yet.
+    pub(crate) fn first_page_pending(&self) -> bool {
+        self.pending.is_some() && self.page.is_none()
+    }
+
+    /// Why there is no catalogue to list or search, when the first page could not be read.
+    pub(crate) fn load_error(&self) -> Option<&str> {
+        self.page.as_ref()?.as_ref().err().map(String::as_str)
+    }
+
+    /// A listing's details dialog is open (or asked for, until the page draws it).
+    pub(crate) fn detail_open(&self) -> bool {
+        self.detail.is_some()
     }
 
     pub fn fixture(&mut self, catalog: CatalogPage, installed: Vec<String>) {
         self.page = Some(Ok(catalog));
         self.installed = Some(installed);
+        self.bump_catalog();
+    }
+
+    pub(super) fn bump_catalog(&mut self) {
+        self.catalog_revision = self.catalog_revision.wrapping_add(1);
+    }
+
+    pub(super) fn ensure_catalog_cache(&mut self) {
+        let lang = crate::i18n::current();
+        if self.catalog_cache.revision == Some(self.catalog_revision) {
+            if self.catalog_cache.lang != Some(lang) {
+                for (kind, label, _) in &mut self.catalog_cache.departments {
+                    *label = parts::kind_plural(kind);
+                }
+                self.catalog_cache.lang = Some(lang);
+            }
+            return;
+        }
+        let mut kinds = BTreeSet::new();
+        let mut hosts = BTreeSet::new();
+        let mut categories = BTreeSet::new();
+        let mut counts: BTreeMap<&str, usize> = BTreeMap::new();
+        if let Some(Ok(page)) = &self.page {
+            for item in &page.items {
+                if !item.details.kind.is_empty() {
+                    let k = item.details.kind.as_str();
+                    kinds.insert(k);
+                    *counts.entry(k).or_default() += 1;
+                }
+                for compat in &item.compatibility {
+                    hosts.insert(compat.host.as_str());
+                }
+                if let Some(cat) = item.details.category.as_deref().filter(|s| !s.is_empty()) {
+                    categories.insert(cat);
+                }
+            }
+        }
+        let mut dept: Vec<(&str, usize)> = counts.into_iter().collect();
+        dept.sort_by_key(|(_, count)| std::cmp::Reverse(*count));
+        self.catalog_cache = CatalogCache {
+            revision: Some(self.catalog_revision),
+            lang: Some(lang),
+            kinds: kinds.into_iter().map(str::to_owned).collect(),
+            hosts: hosts.into_iter().map(str::to_owned).collect(),
+            categories: categories.into_iter().map(str::to_owned).collect(),
+            departments: dept.into_iter().map(|(name, count)| (name.to_owned(), parts::kind_plural(name), count)).collect(),
+        };
+    }
+
+    fn ensure_featured_cache(&mut self) {
+        if self.featured_cache.revision == Some(self.catalog_revision) && self.featured_cache.kind == self.kind {
+            return;
+        }
+        let picks = match &self.page {
+            Some(Ok(page)) => market::featured_refs(page, &self.kind),
+            _ => Vec::new(),
+        };
+        self.featured_cache = FeaturedCache { revision: Some(self.catalog_revision), kind: self.kind.clone(), picks };
+    }
+
+    fn compute_visible(&self, items: &[Listing]) -> Vec<usize> {
+        let installed_only = self.tab == Tab::Installed;
+        let installed: Option<HashSet<&str>> = installed_only.then(|| self.installed.iter().flatten().map(String::as_str).collect());
+        let filter = self.filter.trim();
+        let filter_lower = (!filter.is_empty()).then(|| filter.to_lowercase());
+        let mut visible: Vec<usize> = items
+            .iter()
+            .enumerate()
+            .filter(|(_, p)| {
+                (!installed_only || installed.as_ref().is_some_and(|ids| ids.contains(p.path_slug.as_str())))
+                    && self.publisher.is_none_or(|official| official == p.details.official)
+                    && (self.category.is_empty() || p.details.category.as_deref() == Some(self.category.as_str()))
+                    && (self.host.is_empty() || p.compatibility.iter().any(|c| c.host.eq_ignore_ascii_case(&self.host)))
+                    && (self.kind.is_empty() || self.kind.eq_ignore_ascii_case(&p.details.kind))
+                    && filter_lower.as_deref().is_none_or(|needle| {
+                        p.name.to_lowercase().contains(needle)
+                            || p.namespace.display_name.to_lowercase().contains(needle)
+                            || p.compatibility.iter().any(|c| c.host.to_lowercase().contains(needle))
+                    })
+            })
+            .map(|(i, _)| i)
+            .collect();
+        sort::arrange_indices(&mut visible, items, self.sort);
+        visible
+    }
+
+    fn ensure_view_cache(&mut self, need_storefront: bool) {
+        let Some(Ok(page)) = &self.page else {
+            self.view_cache = ViewCache::default();
+            return;
+        };
+        let lang = crate::i18n::current();
+        let valid = self.view_cache.key.as_ref().is_some_and(|key| {
+            key.revision == self.catalog_revision
+                && key.tab == self.tab
+                && key.publisher == self.publisher
+                && key.sort == self.sort
+                && key.host == self.host
+                && key.category == self.category
+                && key.kind == self.kind
+                && key.filter == self.filter
+        });
+        if !valid {
+            let visible = self.compute_visible(&page.items);
+            let has_multiline_text = visible.iter().any(|&i| {
+                page.items.get(i).is_some_and(|item| {
+                    item.name.contains('\n')
+                        || item.namespace.display_name.contains('\n')
+                        || item.compatibility.iter().any(|host| host.host.contains('\n'))
+                })
+            });
+            self.view_cache = ViewCache {
+                key: Some(ViewKey {
+                    revision: self.catalog_revision,
+                    tab: self.tab,
+                    publisher: self.publisher,
+                    host: self.host.clone(),
+                    category: self.category.clone(),
+                    kind: self.kind.clone(),
+                    filter: self.filter.clone(),
+                    sort: self.sort,
+                }),
+                visible,
+                has_multiline_text,
+                storefront: None,
+            };
+        }
+        if need_storefront {
+            match &mut self.view_cache.storefront {
+                Some(storefront) if storefront.lang == lang => {}
+                Some(storefront) => storefront.retranslate(lang),
+                None => {
+                    self.view_cache.storefront = Some(market::StorefrontCache::build(&page.items, &self.view_cache.visible, &self.kind, lang));
+                }
+            }
+        }
+    }
+
+    /// Drops textures and timers tied to a destroyed `egui::Context` when moving to a new window.
+    pub(crate) fn attach(&mut self) {
+        self.thumbs.detach_context();
+        self.stage.started = false;
+        self.stage.turned = 0.0;
+        self.stage.held = None;
+        self.stage.attended = false;
+    }
+
+    #[cfg(test)]
+    pub(crate) fn seed_context_state_for_test(&mut self, ctx: &egui::Context) {
+        self.thumbs.seed_context_state_for_test(ctx);
+        self.stage.started = true;
+        self.stage.turned = 42.0;
+    }
+
+    #[cfg(test)]
+    pub(crate) fn has_context_state_for_test(&self) -> bool {
+        self.thumbs.has_context_state_for_test() || self.stage.started || self.stage.turned > 0.0
     }
 
     /// Clears the search text and every filter: Reset in the Filters popover and Clear all after
@@ -94,6 +371,7 @@ impl Extensions {
         self.host.clear();
         self.category.clear();
         self.publisher = None;
+        self.sort = sort::Order::Catalog;
     }
 
     /// Whether the chosen tab has nothing behind it: Updates always, and Installed until a
@@ -106,8 +384,59 @@ impl Extensions {
         }
     }
 
-    /// The tabs and the catalog controls: the page's toolbar in the shared scrolling shell.
+    /// The size of the storefront's cards. The page starts with Small ones, so a row shows the
+    /// most listings.
+    fn card_size(&self) -> crate::settings::IconSize {
+        self.size.unwrap_or(crate::settings::IconSize::Small)
+    }
+
+    /// Whether the page is the storefront: Discover as cards, with nothing searched, filtered or
+    /// sorted. A chosen type keeps the storefront, of that type.
+    fn browsing(&self) -> bool {
+        self.tab == Tab::Discover
+            && !self.list
+            && self.filter.trim().is_empty()
+            && self.host.is_empty()
+            && self.category.is_empty()
+            && self.publisher.is_none()
+            && self.sort == sort::Order::Catalog
+    }
+
+    /// The featured block, over the toolbar, while the page is the storefront and wide enough for
+    /// it: a heading row as the rails have, with Hide or Show at its right, then the stage unless
+    /// it is put away. The row stays when the stage is hidden, so the control never moves.
+    fn featured(&mut self, ui: &mut Ui) {
+        if cfg!(target_arch = "wasm32") || !self.browsing() || ui.available_width() < market::MIN_WIDTH {
+            return;
+        }
+        self.ensure_featured_cache();
+        let Some(Ok(page)) = &self.page else {
+            return;
+        };
+        if self.featured_cache.picks.is_empty() {
+            return;
+        }
+        let picks: Vec<&Listing> = self.featured_cache.picks.iter().filter_map(|r| r.get(page)).collect();
+        if picks.is_empty() {
+            return;
+        }
+        let t = Tokens::get(ui.ctx());
+        let word = if self.featured_hidden { tl!("Show") } else { tl!("Hide") };
+        if market::heading(ui, &t, tl!("Featured"), picks.len().min(hero::MOST), Some(word)) {
+            self.featured_hidden = !self.featured_hidden;
+        }
+        // The room a rail leaves under its heading.
+        ui.add_space(12.0);
+        if !self.featured_hidden {
+            hero::stage(ui, &picks, &t, &self.thumbs, &mut self.stage, &mut self.detail);
+            ui.add_space(18.0);
+        }
+    }
+
+    /// The featured stage, then the tabs and the catalog controls: the page's toolbar in the
+    /// shared scrolling shell.
     pub fn toolbar(&mut self, ui: &mut Ui) {
+        self.featured(ui);
         ui.horizontal_wrapped(|ui| {
             // A count shows only when something reports it; no source means no number.
             let installed = self.installed.as_ref().map(|installed| (installed.len(), None));
@@ -120,34 +449,46 @@ impl Extensions {
             if crate::bar::text_button(ui, "craft.ing ↗").clicked() {
                 widgets::open_external_link(ui.ctx(), MARKETPLACE);
             }
-            if !cfg!(target_arch = "wasm32") {
+            // A tab the launcher does not track shows only its notice (`body`): the catalog's
+            // controls and count would change nothing on it.
+            if !cfg!(target_arch = "wasm32") && !self.untracked() {
                 ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
-                    let (glyph, current, next) =
-                        if self.list { ("list", tl!("List"), tl!("Grid")) } else { ("layout-grid", tl!("Grid"), tl!("List")) };
-                    if crate::bar::view_button(ui, glyph, current, next).clicked() {
-                        self.list = !self.list;
+                    // One click moves to the next view, in the order the Apps page uses.
+                    use crate::settings::{IconSize, ViewMode, next_view};
+                    let view = |list: bool| if list { ViewMode::Table } else { ViewMode::Grid };
+                    let named = |view: ViewMode, size: IconSize| match (view, size) {
+                        (ViewMode::Table, _) => ("list", tl!("List")),
+                        (_, IconSize::Small) => ("grid-3x3", tl!("Small")),
+                        (_, IconSize::Medium) => ("layout-grid", tl!("Medium")),
+                        (_, IconSize::Large) => ("square", tl!("Large")),
+                    };
+                    let (glyph, current) = named(view(self.list), self.card_size());
+                    let (next_view, next_size) = next_view(view(self.list), self.card_size());
+                    if crate::bar::view_button(ui, glyph, current, named(next_view, next_size).1).clicked() {
+                        self.list = next_view == ViewMode::Table;
+                        self.size = Some(next_size);
                     }
                     let active =
                         usize::from(self.publisher.is_some()) + [&self.host, &self.category, &self.filter].iter().filter(|v| !v.is_empty()).count();
                     crate::filter_panel::button(ui, active, |ui| self.filters(ui));
-                    let kinds: std::collections::BTreeSet<_> = self
-                        .page
-                        .as_ref()
-                        .and_then(|p| p.as_ref().ok())
-                        .into_iter()
-                        .flat_map(|page| &page.items)
-                        .map(|p| p.details.kind.as_str())
-                        .filter(|s| !s.is_empty())
-                        .collect();
-                    let kinds: Vec<String> = kinds.into_iter().map(str::to_owned).collect();
-                    crate::bar::dropdown(ui, "extension-kind", tl!("All types"), tl!("All"), &mut self.kind, kinds.iter().map(String::as_str));
-                    if let Some(Ok(page)) = &self.page
-                        && !self.untracked()
-                    {
+                    self.ensure_catalog_cache();
+                    let count = self.page.as_ref().and_then(|page| page.as_ref().ok()).and_then(|page| {
                         let count = if self.tab == Tab::Installed { self.installed.as_ref().map(Vec::len) } else { page.total };
-                        if let Some(count) = count {
-                            crate::bar::count(ui, &fmt(tl!("{count} extensions"), &[("count", &count.to_string())]));
-                        }
+                        count.map(|count| fmt(tl!("{count} extensions"), &[("count", &count.to_string())]))
+                    });
+                    // The dropdown leaves the count its room, so the count stays clear of the tabs.
+                    let after = count.as_deref().map_or(0.0, |count| crate::bar::count_width(ui, count));
+                    crate::bar::dropdown(
+                        ui,
+                        "extension-kind",
+                        tl!("All types"),
+                        tl!("All"),
+                        &mut self.kind,
+                        self.catalog_cache.kinds.iter().map(String::as_str),
+                        after,
+                    );
+                    if let Some(count) = &count {
+                        crate::bar::count(ui, count);
                     }
                 });
             }
@@ -167,17 +508,19 @@ impl Extensions {
         self.load(ui.ctx(), backend);
         // Only the first page waits behind the loading state. Later pages add to the listings in
         // sight (a spinner under them says more is coming), so the page appears after one request.
-        if self.pending.is_some() && self.page.is_none() {
+        if self.first_page_pending() {
             crate::page_parts::loading(ui);
             return;
         }
-        let Some(Ok(page)) = &self.page else {
-            let message = self.page.as_ref().and_then(|page| page.as_ref().err()).map(String::as_str);
-            if crate::page_parts::error(ui, message) {
+        if !matches!(self.page, Some(Ok(_))) {
+            if crate::page_parts::error(ui, self.load_error()) {
                 self.retry();
             }
             return;
-        };
+        }
+        if let Some(Ok(page)) = &self.page {
+            self.thumbs.sync(ui.ctx(), backend, self.catalog_revision, page.listings());
+        }
         if self.publisher.is_some() || [&self.host, &self.category, &self.kind, &self.filter].iter().any(|s| !s.is_empty()) {
             let mut clear_all = false;
             ui.horizontal_wrapped(|ui| {
@@ -195,30 +538,21 @@ impl Extensions {
                 clear_all = crate::page_parts::clear_all(ui);
             });
             if clear_all {
-                // As `reset_filters`, field by field: the catalog page is still borrowed here.
-                for value in [&mut self.host, &mut self.category, &mut self.kind, &mut self.filter] {
-                    value.clear();
-                }
-                self.publisher = None;
+                self.reset_filters();
             }
             ui.add_space(12.0);
         }
         let installed_only = self.tab == Tab::Installed;
-        let filter = self.filter.trim().to_lowercase();
-        let visible: Vec<_> = page
-            .items
-            .iter()
-            .filter(|p| {
-                (!installed_only || self.installed.as_ref().is_some_and(|ids| ids.contains(&p.path_slug)))
-                    && self.publisher.is_none_or(|official| official == p.details.official)
-                    && (self.category.is_empty() || p.details.category.as_deref() == Some(self.category.as_str()))
-                    && (self.host.is_empty() || p.compatibility.iter().any(|c| c.host.eq_ignore_ascii_case(&self.host)))
-                    && (self.kind.is_empty() || self.kind.eq_ignore_ascii_case(&p.details.kind))
-                    && (p.name.to_lowercase().contains(&filter)
-                        || p.namespace.display_name.to_lowercase().contains(&filter)
-                        || p.compatibility.iter().any(|c| c.host.to_lowercase().contains(&filter)))
-            })
-            .collect();
+        let (browsing, size) = (self.browsing(), self.card_size());
+        let storefront_mode = !installed_only && !self.list && browsing && ui.available_width() >= market::MIN_WIDTH;
+        self.ensure_view_cache(storefront_mode);
+        if storefront_mode {
+            self.ensure_catalog_cache();
+        }
+        let Some(Ok(page)) = &self.page else {
+            return;
+        };
+        let visible = &self.view_cache.visible;
         // The Filters popover shows this count beside Done.
         ui.data_mut(|d| d.insert_temp(egui::Id::unique("extensions-matching"), visible.len()));
         ui.scope(|ui| {
@@ -228,242 +562,113 @@ impl Extensions {
                 return;
             }
             if (installed_only || self.list) && ui.available_width() >= 900.0 {
-                Self::listing_table(ui, &visible, &t, &mut self.detail);
+                Self::listing_table(ui, &page.items, visible, &t, &self.thumbs, &mut self.detail);
                 return;
             }
             if installed_only || self.list {
-                for item in visible {
+                for &item_idx in visible {
+                    let Some(item) = page.items.get(item_idx) else {
+                        continue;
+                    };
                     crate::boxes::surface(&t).inner_margin(16).show(ui, |ui| {
                         ui.set_width(ui.available_width());
-                        ui.horizontal(|ui| {
+                        ui.horizontal_top(|ui| {
+                            ui.spacing_mut().item_spacing.x = 12.0;
+                            self.thumbs.tile(ui, item, 40.0, &t);
                             ui.vertical(|ui| {
-                                ui.set_width(ui.available_width() * 0.40);
-                                ui.strong(&item.name);
-                                ui.small(&item.summary);
-                                Self::project_link(ui, item);
-                            });
-                            ui.vertical(|ui| {
-                                ui.set_width(240.0_f32.min(ui.available_width() * 0.4));
-                                for host in &item.compatibility {
-                                    ui.small(&host.host);
+                                ui.spacing_mut().item_spacing = egui::vec2(6.0, 4.0);
+                                ui.add(egui::Label::new(egui::RichText::new(&item.name).strong().color(t.ink_strong)).wrap());
+                                if !item.summary.is_empty() {
+                                    ui.add(egui::Label::new(egui::RichText::new(&item.summary).small().color(t.muted)).wrap());
                                 }
+                                ui.horizontal_wrapped(|ui| {
+                                    parts::hosts(ui, item, 18.0);
+                                    let rating = item.details.rating_average.map(|rating| format!("{rating:.1} / 5"));
+                                    let facts: Vec<&str> = [item.details.version.as_deref(), rating.as_deref()].into_iter().flatten().collect();
+                                    if !facts.is_empty() {
+                                        ui.label(egui::RichText::new(facts.join(" · ")).small().color(t.muted));
+                                    }
+                                });
+                                ui.horizontal_wrapped(|ui| {
+                                    let full = format!("{} · {}", tl!("View details"), item.name);
+                                    if widgets::labelled_button(ui, tl!("View details"), &full, widgets::Kind::Secondary, 0.0).clicked() {
+                                        self.detail = Some((item.namespace.handle.clone(), item.path_slug.clone()));
+                                    }
+                                    Self::project_link(ui, item);
+                                });
                             });
-                            ui.label(item.details.version.as_deref().unwrap_or_default());
-                            if let Some(rating) = item.details.rating_average {
-                                ui.small(format!("{rating:.1} / 5"));
-                            }
                         });
                     });
+                    ui.add_space(2.0);
                 }
                 return;
             }
-            // The same gaps as the Apps grid.
-            let gap = crate::catalog_layout::CatalogLayout::gap(ui.ctx().content_rect().width());
-            ui.spacing_mut().item_spacing.x = gap;
-            let cols = ((ui.available_width() + gap) / (536.0 + gap)).floor().clamp(1.0, 6.0) as usize;
-            let browsing = filter.is_empty() && self.host.is_empty() && self.kind.is_empty() && self.category.is_empty() && self.publisher.is_none();
-            let spotlight = if cols > 1 && browsing {
-                // A rating counts once three people have reviewed, so one five-star review does not lead the page.
-                visible.iter().copied().find(|item| item.details.featured).or_else(|| {
-                    visible
-                        .iter()
-                        .copied()
-                        .filter(|item| item.details.review_count >= 3)
-                        .filter_map(|item| item.details.rating_average.map(|score| (item, score)))
-                        .max_by(|a, b| a.1.total_cmp(&b.1))
-                        .map(|(item, _)| item)
-                })
-            } else {
-                None
-            };
-            if let Some(spotlight) = spotlight {
-                ui.horizontal_top(|ui| {
-                    let width = ui.available_width() - gap;
-                    ui.vertical(|ui| {
-                        ui.set_width(width * (880.0 / 1340.0));
-                        Self::spotlight(ui, spotlight, &t, &mut self.detail);
-                    });
-                    ui.vertical(|ui| {
-                        ui.set_width(width * (460.0 / 1340.0));
-                        crate::boxes::surface(&t).show(ui, |ui| {
-                            ui.set_width(ui.available_width());
-                            ui.set_min_height(250.0);
-                            ui.spacing_mut().item_spacing = egui::Vec2::ZERO;
-                            let span = ui.max_rect().x_range();
-                            let row_width = ui.available_width();
-                            ui.allocate_ui_with_layout(egui::vec2(row_width, 46.0), egui::Layout::left_to_right(egui::Align::Center), |ui| {
-                                ui.set_min_height(46.0);
-                                ui.add_space(22.0);
-                                ui.label(egui::RichText::new(tl!("Top rated")).size(15.0).strong().color(t.ink_strong));
-                            });
-                            let mut ranked = visible.clone();
-                            ranked.sort_by(|a, b| {
-                                b.details.rating_average.unwrap_or_default().total_cmp(&a.details.rating_average.unwrap_or_default())
-                            });
-                            for (index, item) in ranked
-                                .into_iter()
-                                .filter(|item| item.details.rating_average.is_some() && item.details.review_count >= 3)
-                                .take(4)
-                                .enumerate()
-                            {
-                                let row =
-                                    ui.allocate_ui_with_layout(egui::vec2(row_width, 51.0), egui::Layout::left_to_right(egui::Align::Center), |ui| {
-                                        ui.set_min_height(51.0);
-                                        ui.spacing_mut().item_spacing.x = 12.0;
-                                        ui.add_space(22.0);
-                                        ui.label(egui::RichText::new(format!("{:02}", index + 1)).family(crate::theme::mono()).color(t.muted));
-                                        if let Some(icon) = crate::icons::glyph(parts::kind_glyph(&item.details.kind)) {
-                                            ui.add(egui::Image::new(icon).fit_to_exact_size(egui::Vec2::splat(20.0)).tint(t.accent_ink));
-                                        }
-                                        ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
-                                            ui.add_space(22.0);
-                                            ui.label(
-                                                egui::RichText::new(format!("{:.1}", item.details.rating_average.unwrap_or_default()))
-                                                    .family(crate::theme::mono())
-                                                    .color(t.ink_strong),
-                                            );
-                                            parts::star(ui, &t);
-                                            let kind = parts::kind_name(&item.details.kind);
-                                            let facts: Vec<&str> = [kind.as_str(), item.details.downloads_label.as_deref().unwrap_or_default()]
-                                                .into_iter()
-                                                .filter(|s| !s.is_empty())
-                                                .collect();
-                                            ui.label(egui::RichText::new(facts.join(" · ")).color(t.muted));
-                                            ui.with_layout(egui::Layout::left_to_right(egui::Align::Center), |ui| {
-                                                ui.add(egui::Label::new(egui::RichText::new(&item.name).strong().color(t.ink_strong)).truncate());
-                                            });
-                                        });
-                                    });
-                                ui.painter().hline(span, row.response.rect.top(), t.hairline());
-                            }
-                        });
-                    });
-                });
+            // Nothing searched, filtered or sorted: the storefront, of every kind or of the chosen
+            // one. Otherwise, and on a page too narrow for it, the listings asked for, as cards.
+            if storefront_mode && let Some(storefront) = &self.view_cache.storefront {
+                let picks =
+                    market::Picks { kind: &mut self.kind, host: &mut self.host, category: &mut self.category, detail: &mut self.detail, size };
+                let data = market::StorefrontData { items: &page.items, visible, departments: &self.catalog_cache.departments, cache: storefront };
+                market::storefront(ui, &data, &t, &self.thumbs, picks);
+                return;
             }
-            if cols > 1 && browsing {
-                let hosts: std::collections::BTreeSet<_> = visible
-                    .iter()
-                    .flat_map(|p| p.compatibility.iter().map(|c| c.host.as_str()))
-                    .filter(|host| snipe_hub_core::SUITE.iter().any(|app| app.name.eq_ignore_ascii_case(host)))
-                    .collect();
-                if !hosts.is_empty() {
-                    ui.add_space(22.0);
-                    ui.label(egui::RichText::new(tl!("Browse by Craft app")).size(16.0).strong().color(t.ink_strong));
-                    ui.add_space(8.0);
-                    ui.horizontal_wrapped(|ui| {
-                        ui.spacing_mut().item_spacing = egui::vec2(16.0, 12.0);
-                        let shown = hosts.len().min(8) as f32;
-                        let tile = ((ui.available_width() + 16.0) / shown - 16.5).clamp(150.0, 280.0);
-                        for host in hosts.iter().take(8) {
-                            let app = snipe_hub_core::SUITE.iter().find(|app| app.name.eq_ignore_ascii_case(host));
-                            let label = app.map_or(*host, |app| app.name);
-                            let count = page.items.iter().filter(|p| p.compatibility.iter().any(|c| c.host == *host)).count();
-                            let (rect, tile_response) = ui.allocate_exact_size(egui::vec2(tile, 64.0), egui::Sense::click());
-                            tile_response.widget_info(|| egui::WidgetInfo::labeled(egui::Role::Button, true, label));
-                            let lit = crate::card_parts::hover(ui, rect, ("extension-app-tile", *host));
-                            crate::card_parts::surface(ui, rect, lit, tile_response.has_focus());
-                            let mut text_left = rect.left() + 14.0;
-                            if let Some(image) = app.and_then(|app| crate::icons::app_image(ui.ctx(), app.id, true)) {
-                                image.paint_at(ui, egui::Rect::from_min_size(egui::pos2(text_left, rect.center().y - 18.0), egui::Vec2::splat(36.0)));
-                                text_left += 48.0;
-                            }
-                            let painter = ui.painter().with_clip_rect(rect.shrink(8.0));
-                            painter.text(
-                                egui::pos2(text_left, rect.center().y - 1.0),
-                                egui::Align2::LEFT_BOTTOM,
-                                label,
-                                egui::FontId::new(14.0, crate::theme::semibold()),
-                                t.ink_strong,
-                            );
-                            painter.text(
-                                egui::pos2(text_left, rect.center().y + 3.0),
-                                egui::Align2::LEFT_TOP,
-                                fmt(tl!("{count} extensions"), &[("count", &count.to_string())]),
-                                egui::FontId::proportional(12.0),
-                                t.muted,
-                            );
-                            if tile_response.clicked() {
-                                self.host = host.to_string();
-                            }
-                        }
-                    });
-                }
-            }
-            let (themes, projects): (Vec<_>, Vec<_>) = visible
-                .into_iter()
-                .filter(|item| !spotlight.is_some_and(|featured| std::ptr::eq(*item, featured)))
-                .partition(|item| matches!(item.details.kind.to_ascii_lowercase().as_str(), "theme" | "themes" | "preset" | "presets"));
-            // One shelf alone is the whole page, so it shows every listing instead of one row.
-            let single = themes.is_empty() || projects.is_empty();
-            for ((heading, items), expanded) in
-                [(tl!("New on craft.ing"), projects), (tl!("Themes and presets"), themes)].into_iter().zip(&mut self.expanded_shelves)
-            {
-                if items.is_empty() {
-                    continue;
-                }
-                ui.add_space(22.0);
-                ui.horizontal(|ui| {
-                    ui.label(egui::RichText::new(heading).size(16.0).strong().color(t.ink_strong));
-                    if items.len() > cols && browsing && !single {
-                        ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
-                            if ui.link(if *expanded { tl!("Show less") } else { tl!("View all") }).clicked() {
-                                *expanded = !*expanded;
-                            }
-                        });
-                    }
-                });
-                ui.add_space(8.0);
-                let count = if *expanded || !browsing || single { items.len() } else { items.len().min(cols) };
-                for row in items[..count].chunks(cols) {
+            // The same gaps as the Apps grid, and as many cards to a row as it has at this size.
+            let layout = crate::catalog_layout::CatalogLayout::new(ui.ctx().content_rect().width(), size);
+            ui.spacing_mut().item_spacing.x = layout.gap;
+            let (cols, card_w) = layout.columns(ui.available_width());
+            let inner_h = Self::card_inner_height(ui, layout.icon);
+            if self.view_cache.has_multiline_text {
+                for (index, row) in visible.chunks(cols).enumerate() {
+                    let focus = RowFocus { scope: ui.make_persistent_id("extensions-grid-focus"), index };
                     ui.columns(cols, |cells| {
-                        for (cell, item) in cells.iter_mut().zip(row) {
-                            Self::card(cell, item, 150.0, &t);
+                        for (cell, &item_idx) in cells.iter_mut().zip(row) {
+                            if let Some(item) = page.items.get(item_idx) {
+                                Self::card(cell, item, (inner_h, layout.icon), focus, &t, &self.thumbs, &mut self.detail);
+                            }
                         }
                     });
                     ui.add_space((crate::card_parts::CARD_ROW_GAP - ui.spacing().item_spacing.y).max(0.0));
                 }
+            } else {
+                let card_h = inner_h + 40.0;
+                let row_gap = crate::card_parts::CARD_ROW_GAP.max(ui.spacing().item_spacing.y);
+                let pitch = card_h + row_gap;
+                let row_count = visible.len().div_ceil(cols);
+                let total_h = if row_count == 0 { 0.0 } else { row_count as f32 * pitch - row_gap };
+                let (area, _) = ui.allocate_exact_size(egui::vec2(ui.available_width(), total_h), egui::Sense::hover());
+                let scope = ui.make_persistent_id("extensions-grid-focus");
+                for focus in visible_rows(ui, scope, area.top(), pitch, row_count) {
+                    let row_idx = focus.index;
+                    let start = row_idx * cols;
+                    let end = (start + cols).min(visible.len());
+                    let row_top = area.top() + row_idx as f32 * pitch;
+                    for (col_idx, &item_idx) in visible[start..end].iter().enumerate() {
+                        let Some(item) = page.items.get(item_idx) else {
+                            continue;
+                        };
+                        let cell_rect = egui::Rect::from_min_size(
+                            egui::pos2(area.left() + col_idx as f32 * (card_w + layout.gap), row_top),
+                            egui::vec2(card_w, card_h),
+                        );
+                        let mut cell = ui.new_child(
+                            egui::UiBuilder::new()
+                                .scope_id(ui.make_persistent_id(("extension-grid-cell", row_idx, col_idx)))
+                                .max_rect(cell_rect)
+                                .layout(egui::Layout::top_down(egui::Align::Min)),
+                        );
+                        Self::card(&mut cell, item, (inner_h, layout.icon), focus, &t, &self.thumbs, &mut self.detail);
+                    }
+                }
+                ui.add_space((crate::card_parts::CARD_ROW_GAP - ui.spacing().item_spacing.y).max(0.0));
             }
         });
         if self.pending.is_some() {
             ui.add_space(12.0);
-            ui.vertical_centered(|ui| ui.spinner());
+            ui.vertical_centered(|ui| crate::widgets::busy_spinner(ui, None, None));
         }
         // A later page failed: the listings above stay, and Retry asks for that page again.
         let retry = self.failure.is_some() && crate::page_parts::error(ui, self.failure.as_deref());
-        if let Some((publisher, slug)) = &self.detail {
-            if let Some(item) = page.items.iter().find(|item| &item.path_slug == slug && &item.namespace.handle == publisher) {
-                let dialog = crate::sheet::modal(egui::Id::unique("extension-details")).show(ui.ctx(), |ui| {
-                    ui.set_max_width(440.0_f32.min(ui.ctx().content_rect().width() - 40.0));
-                    ui.heading(&item.name);
-                    ui.label(&item.summary);
-                    ui.label(fmt(tl!("by {name}"), &[("name", &item.namespace.display_name)]));
-                    let hosts = item.compatibility.iter().map(|host| host.host.as_str()).collect::<Vec<_>>().join(", ");
-                    if !hosts.is_empty() {
-                        ui.label(format!("{} · {hosts}", tl!("Works with")));
-                    }
-                    if let Some(version) = &item.details.version {
-                        ui.label(format!("{} · {version}", tl!("Version")));
-                    }
-                    if let Some(size) = &item.details.size_label {
-                        ui.label(size);
-                    }
-                    if let Some(url) = item.project_page()
-                        && ui.link("craft.ing ↗").clicked()
-                    {
-                        widgets::open_external_link(ui.ctx(), &url);
-                    }
-                    if widgets::button(ui, tl!("Done"), widgets::Kind::Secondary, 80.0).clicked() {
-                        ui.close();
-                    }
-                });
-                dialog.response.clone().accessible_name(&item.name);
-                if dialog.should_close() {
-                    self.detail = None;
-                }
-            } else {
-                self.detail = None;
-            }
-        }
+        Self::detail_dialog(ui, page, &self.thumbs, &mut self.detail);
         let next = page.next_offset.filter(|n| *n > self.offset);
         ui.horizontal(|ui| {
             if !self.earlier.is_empty() && widgets::button(ui, tl!("Previous"), widgets::Kind::Secondary, 0.0).clicked() {
@@ -479,5 +684,7 @@ impl Extensions {
     }
 }
 
+#[cfg(test)]
+mod picture_tests;
 #[cfg(test)]
 mod tests;

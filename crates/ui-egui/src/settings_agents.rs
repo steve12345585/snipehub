@@ -8,28 +8,21 @@
 //! the launcher does not know: no address or transport. App access is in
 //! `settings_agents_access.rs`.
 
-use egui::{RichText, Ui, vec2};
 use snipe_hub_core::mcp_config::{McpConfigFormat, mcp_config};
-use snipe_hub_core::protocol::{Command, McpClient, McpClientState};
+use snipe_hub_core::protocol::{Command, McpClientState, McpWorkspaceChange};
+use egui::{RichText, Ui, vec2};
 
-use crate::app::LauncherUi;
+use crate::app::{Host, LauncherUi};
 use crate::i18n::fmt;
 use crate::settings_dialog::{context_card, note, stacked_row};
 use crate::settings_general::{card_scroll, row_divider, rows_card, switch_row};
+use crate::settings_storage::{StorageFolder, location_row, open_button};
 use crate::theme::Tokens;
 use crate::widgets::{self, Kind};
 
 /// One client in "MCP clients", and how many show before the list scrolls.
 const CLIENT_ROW_H: f32 = 74.0;
 const CLIENTS_SHOWN: f32 = 6.0;
-
-fn logo(client: McpClient) -> egui::ImageSource<'static> {
-    match client {
-        McpClient::ClaudeDesktop | McpClient::ClaudeCode => egui::include_image!("../../../assets/agent-logos/claude.png"),
-        McpClient::Cursor => egui::include_image!("../../../assets/agent-logos/cursor.png"),
-        McpClient::LmStudio => egui::include_image!("../../../assets/agent-logos/lmstudio.png"),
-    }
-}
 
 /// Text on a plate of its own in the monospace face: a configuration to read, not to edit.
 fn snippet_plate(ui: &mut Ui, text: &str) {
@@ -41,15 +34,15 @@ fn snippet_plate(ui: &mut Ui, text: &str) {
 }
 
 impl LauncherUi {
-    pub(crate) fn settings_agents(&mut self, ui: &mut Ui) {
-        // Behind the `AI-MCP` feature flag, set in `Snipe/flags.toml` or `CRAFT_FLAGS` only.
+    pub(crate) fn settings_agents(&mut self, ui: &mut Ui, host: &mut dyn Host) {
+        // Behind the `AI-MCP` feature flag, set in `SnipeHub/flags.toml` or `CRAFT_FLAGS` only.
         if !self.caps.manage_apps || !self.mcp_agents.flag_on {
             return;
         }
         let t = Tokens::get(ui.ctx());
         let agents = self.mcp_agents.clone();
         if !agents.gateway_found {
-            note(ui, tl!("The AI gateway (snipe-ai-mcp) is not installed beside the launcher."));
+            note(ui, tl!("The Craft gateway (snipe-ai-mcp) is not installed beside the launcher."));
             ui.add_space(8.0);
             // Without the gateway there is nothing to turn on; a switch already on can go off.
             if !agents.enabled {
@@ -66,6 +59,8 @@ impl LauncherUi {
             }
         });
         if !agents.enabled {
+            // Also while off: a folder that can't be used is changed here before turning on.
+            self.agent_workspace_rows(ui, host);
             return;
         }
         ui.add_space(24.0);
@@ -78,7 +73,7 @@ impl LauncherUi {
         });
         ui.add_space(10.0);
         rows_card(ui, |ui| {
-            let list_height = crate::settings_dialog::scaled(ui, CLIENTS_SHOWN * CLIENT_ROW_H);
+            let list_height = CLIENTS_SHOWN * crate::settings_dialog::row_scaled(ui, CLIENT_ROW_H);
             card_scroll(ui, "agent-apps", list_height, |ui| {
                 let mut found = false;
                 for client in agents.clients.iter().filter(|c| c.installed || c.added) {
@@ -109,19 +104,69 @@ impl LauncherUi {
                 });
             }
         });
+        self.agent_workspace_rows(ui, host);
         self.agent_access_row(ui);
-        self.agent_access_modal(ui.ctx());
+        crate::theme::with_readable_text(ui.ctx(), || self.agent_access_modal(ui.ctx()));
         ui.add_space(14.0);
     }
 
-    /// One MCP client: its logo, name and state, and Add or Remove at the right. Add is offered
+    /// "Agent workspace": the folder the apps open and save files in for agents, and whether each
+    /// app gets its own in it.
+    fn agent_workspace_rows(&mut self, ui: &mut Ui, host: &mut dyn Host) {
+        let t = Tokens::get(ui.ctx());
+        let workspace = self.mcp_agents.workspace.clone();
+        ui.add_space(24.0);
+        ui.label(widgets::heading(tl!("Agent workspace"), crate::settings_dialog::scaled(ui, 15.0), t.ink));
+        ui.add_space(4.0);
+        note(
+            ui,
+            tl!(
+                "Craft apps open and save files for MCP clients only in this folder. Restart the client after a change. An app may use its open window only while the agent folder in its own preferences is the same."
+            ),
+        );
+        if let Some(reason) = &workspace.problem {
+            ui.add_space(4.0);
+            ui.colored_label(t.warn, fmt(tl!("Some apps are left out: {reason}"), &[("reason", reason)]));
+        }
+        ui.add_space(10.0);
+        let mut change = None;
+        let mut failure = None;
+        rows_card(ui, |ui| {
+            let name = tl!("Workspace folder");
+            location_row(ui, name, &workspace.folder, "", |ui| {
+                if widgets::labelled_button(ui, tl!("Change"), tl!("Change workspace folder"), Kind::Secondary, 96.0).clicked()
+                    && let Some(picked) = host.pick_folder(Some(workspace.folder.as_str()))
+                {
+                    change = Some(McpWorkspaceChange::Folder(Some(picked)));
+                }
+                if workspace.custom && widgets::button(ui, tl!("Use default"), Kind::Secondary, 110.0).clicked() {
+                    change = Some(McpWorkspaceChange::Folder(None));
+                }
+                failure = open_button(ui, name, !workspace.folder.is_empty(), || {
+                    host.open_storage_folder(StorageFolder::AgentWorkspace, Some(&workspace.folder))
+                });
+            });
+            let mut per_app = workspace.per_app;
+            let help = tl!("Each app works in its own folder inside the workspace. While this is off, all apps share one folder.");
+            if switch_row(ui, &mut per_app, tl!("Subfolder for each app"), help).changed() {
+                change = Some(McpWorkspaceChange::PerApp(per_app));
+            }
+        });
+        if let Some(change) = change {
+            self.act_command(Command::McpSetWorkspace(change));
+        }
+        if let Some(message) = failure {
+            self.toast(message, true);
+        }
+    }
+
+    /// One MCP client: its name and state, and Add or Remove at the right. Add is offered
     /// only for a client that is installed, while the gateway is there to add.
     fn client_row(&mut self, ui: &mut Ui, c: &McpClientState, can_add: bool) {
         let t = Tokens::get(ui.ctx());
-        let (rect, _) = ui.allocate_exact_size(vec2(ui.available_width(), crate::settings_dialog::scaled(ui, CLIENT_ROW_H)), egui::Sense::hover());
+        let (rect, _) =
+            ui.allocate_exact_size(vec2(ui.available_width(), crate::settings_dialog::row_scaled(ui, CLIENT_ROW_H)), egui::Sense::hover());
         let mut line = ui.new_child(egui::UiBuilder::new().id_salt(&c.name).max_rect(rect).layout(egui::Layout::left_to_right(egui::Align::Center)));
-        line.add(egui::Image::new(logo(c.client)).fit_to_exact_size(vec2(28.0, 28.0)).tint(t.ink));
-        line.add_space(12.0);
         line.vertical(|ui| {
             ui.spacing_mut().item_spacing.y = 2.0;
             ui.add_space(18.0);
@@ -185,7 +230,7 @@ impl LauncherUi {
                     ui.ctx().copy_text(snippet);
                 }
             } else {
-                note(ui, tl!("The configuration shows here while the AI gateway is installed."));
+                note(ui, tl!("The configuration shows here while the Craft gateway is installed."));
             }
         });
     }

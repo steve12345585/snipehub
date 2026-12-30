@@ -5,12 +5,12 @@
 //! thread; a number that is not known yet is not drawn, never guessed. The page shows nothing it
 //! cannot do: there is no row for a feature the launcher does not have.
 
-use egui::{RichText, Ui, vec2};
 use snipe_hub_core::protocol::{Command, JobPhase};
+use egui::{RichText, Ui, vec2};
 
 use crate::app::{Host, LauncherUi};
 use crate::i18n::fmt;
-use crate::settings_dialog::{context_card, note, setting_row};
+use crate::settings_dialog::{context_card, note, section_heading, setting_row};
 use crate::settings_general::{card_scroll, fill_height, folder, row_divider, rows_card};
 use crate::theme::Tokens;
 use crate::widgets::{self, Kind, human_bytes};
@@ -21,6 +21,19 @@ const APP_ROW_H: f32 = 44.0;
 const APP_ROWS_SHOWN: f32 = 6.0;
 /// A row of "Storage locations".
 const LOCATION_ROW_H: f32 = 60.0;
+/// The room above the name in a "Storage locations" row at Comfortable, and between the name and
+/// its folder.
+const LOCATION_LEAD: f32 = 8.0;
+const LOCATION_GAP: f32 = 5.0;
+
+/// An installed app passed to the host for storage measurement.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct StorageApp {
+    pub id: String,
+    pub location: String,
+    pub source: snipe_hub_core::InstallSource,
+    pub installation: Option<String>,
+}
 
 /// The disk new apps are installed on.
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -71,13 +84,9 @@ pub enum MoveSupport {
 }
 
 impl MoveSupport {
-    /// Why the Move button is off, for its hover text.
-    fn reason(self) -> Option<&'static str> {
-        match self {
-            Self::Yes | Self::PerUser => None,
-            Self::AllUsers => Some(tl!("Installed for all users. Moving it needs the launcher's signed helper, which is not available yet.")),
-            Self::No => Some(tl!("The system's installer keeps this copy, so the launcher can't move it.")),
-        }
+    /// Whether the row gets a Move button. A copy the launcher can't move shows only its size.
+    fn movable(self) -> bool {
+        matches!(self, Self::Yes | Self::PerUser)
     }
 
     /// What Move does when it is not a plain move of files, for the hover text of the button.
@@ -91,6 +100,8 @@ impl MoveSupport {
 pub enum StorageFolder {
     Apps,
     Cache,
+    /// The folder agents work in, given by path.
+    AgentWorkspace,
     /// The shared AI models folder. The host finds it itself.
     Models,
     /// The font store every Craft app shares. The host finds it itself.
@@ -110,22 +121,28 @@ fn shown_id() -> egui::Id {
 
 /// A row of "Storage locations": a name, its folder on a plate of its own in the monospace face,
 /// and its buttons at the right. `help` is the hover text of the folder; a row has no help line.
-fn location_row(ui: &mut Ui, name: &str, path: &str, help: &str, buttons: impl FnOnce(&mut Ui)) {
+pub(crate) fn location_row(ui: &mut Ui, name: &str, path: &str, help: &str, buttons: impl FnOnce(&mut Ui)) {
     let t = Tokens::get(ui.ctx());
-    let (rect, _) = ui.allocate_exact_size(vec2(ui.available_width(), crate::settings_dialog::scaled(ui, LOCATION_ROW_H)), egui::Sense::hover());
+    let plate = crate::boxes::plate(&t).inner_margin(egui::Margin::symmetric(8, 3));
+    let path_font = egui::FontId::monospace(crate::settings_dialog::scaled(ui, 12.0));
+    // Compact takes its trim from the room above and below the text, half each.
+    let lead = LOCATION_LEAD - crate::density::Density::get(ui.ctx()).row_trim / 2.0;
+    // The row is its fixed height at least, and taller when the name and the plate need it (a
+    // larger text size), so the plate never crosses the divider of the next row.
+    // shortcut: the name is measured as one line; measure it wrapped if a name ever gets long.
+    let name_height = ui.painter().layout_no_wrap(name.to_owned(), egui::TextStyle::Body.resolve(ui.style()), t.ink).size().y;
+    let path_height = ui.painter().layout_no_wrap(path.to_owned(), path_font.clone(), t.ink).size().y;
+    let text_height = lead + name_height + LOCATION_GAP + path_height + plate.total_margin().sum().y;
+    let height = (text_height + 4.0).max(crate::settings_dialog::row_scaled(ui, LOCATION_ROW_H));
+    let (rect, _) = ui.allocate_exact_size(vec2(ui.available_width(), height), egui::Sense::hover());
     let mut line = ui.new_child(egui::UiBuilder::new().id_salt(name).max_rect(rect).layout(egui::Layout::right_to_left(egui::Align::Center)));
     buttons(&mut line);
     line.add_space(8.0);
     line.with_layout(egui::Layout::top_down(egui::Align::Min), |ui| {
-        ui.spacing_mut().item_spacing.y = 5.0;
-        ui.add_space(8.0);
+        ui.spacing_mut().item_spacing.y = LOCATION_GAP;
+        ui.add_space(lead);
         ui.strong(name);
-        let plate = crate::boxes::plate(&t).inner_margin(egui::Margin::symmetric(8, 3));
-        let shown = plate
-            .show(ui, |ui| {
-                ui.add(egui::Label::new(RichText::new(path).monospace().size(crate::settings_dialog::scaled(ui, 12.0)).color(t.ink)).truncate())
-            })
-            .inner;
+        let shown = plate.show(ui, |ui| ui.add(egui::Label::new(RichText::new(path).font(path_font).color(t.ink)).truncate())).inner;
         if !help.is_empty() {
             shown.on_hover_text(help);
         }
@@ -134,7 +151,7 @@ fn location_row(ui: &mut Ui, name: &str, path: &str, help: &str, buttons: impl F
 }
 
 /// The Open button of a "Storage locations" row. Returns why the folder could not be opened.
-fn open_button(ui: &mut Ui, name: &str, enabled: bool, open: impl FnOnce() -> Result<(), String>) -> Option<String> {
+pub(crate) fn open_button(ui: &mut Ui, name: &str, enabled: bool, open: impl FnOnce() -> Result<(), String>) -> Option<String> {
     let label = fmt(tl!("Open {name}"), &[("name", name)]);
     let button = ui.add_enabled_ui(enabled, |ui| widgets::labelled_button(ui, tl!("Open"), &label, Kind::Secondary, 76.0)).inner;
     if !button.clicked() {
@@ -164,12 +181,22 @@ impl LauncherUi {
         if !self.caps.manage_apps {
             return;
         }
-        let t = Tokens::get(ui.ctx());
         let default_folder = self.suite_default_folder(host);
         let custom = self.settings.install_locations.root.clone();
         let apps_folder = custom.clone().or(default_folder);
-        let installed: Vec<(String, String)> =
-            self.entries.iter().filter_map(|entry| Some((entry.app.id.to_owned(), entry.installed.as_ref()?.location.clone()))).collect();
+        let installed: Vec<StorageApp> = self
+            .entries
+            .iter()
+            .filter_map(|entry| {
+                let inst = entry.installed.as_ref()?;
+                Some(StorageApp {
+                    id: entry.app.id.to_owned(),
+                    location: inst.location.clone(),
+                    source: inst.source,
+                    installation: inst.installation.clone(),
+                })
+            })
+            .collect();
         let storage = host.storage(&installed, apps_folder.as_deref());
         ui.ctx().data_mut(|data| match &storage {
             Some(storage) => {
@@ -202,13 +229,9 @@ impl LauncherUi {
                     }
                 });
             });
-            ui.add_space(24.0);
+            // Only under the cache card: with nothing above it the page opens with a card, as every page does.
+            section_heading(ui, tl!("Storage locations"), "");
         }
-
-        ui.horizontal(|ui| {
-            ui.label(widgets::heading(tl!("Storage locations"), crate::settings_dialog::scaled(ui, 15.0), t.ink));
-        });
-        ui.add_space(10.0);
         rows_card(ui, |ui| {
             if self.custom_install_folders() {
                 let path = apps_folder.clone().unwrap_or_else(|| tl!("System default").to_owned());
@@ -277,7 +300,6 @@ impl LauncherUi {
                 }
             }
         });
-        ui.add_space(14.0);
         // How new apps are packaged, as before: only where this system offers a choice.
         match self.platform.map(|p| p.os) {
             Some(snipe_hub_core::Os::Windows) => self.windows_kinds(ui),
@@ -286,9 +308,7 @@ impl LauncherUi {
         }
         // Last, so the list can take the rest of the page.
         if let Some(storage) = &storage {
-            ui.add_space(24.0);
             self.app_sizes(ui, storage, host);
-            ui.add_space(14.0);
         }
 
         if cleared {
@@ -299,12 +319,11 @@ impl LauncherUi {
         }
     }
 
-    /// "Space used by apps": the total, then each measured app, largest first, each with its
-    /// Move button. Move asks for a folder and hands the work to the backend ([`Command::Move`]).
+    /// "Space used by apps": the total, then each measured app, largest first. A copy the
+    /// launcher can move also gets a Move button. Move asks for a folder and hands the work to the backend ([`Command::Move`]).
     fn app_sizes(&mut self, ui: &mut Ui, storage: &Storage, host: &mut dyn Host) {
         let t = Tokens::get(ui.ctx());
-        ui.label(widgets::heading(tl!("Space used by apps"), crate::settings_dialog::scaled(ui, 15.0), t.ink));
-        ui.add_space(10.0);
+        section_heading(ui, tl!("Space used by apps"), "");
         let mut sizes: Vec<(&'static snipe_hub_core::CraftApp, u64)> =
             storage.app_bytes.iter().filter_map(|(id, bytes)| Some((self.entry(id)?.app, *bytes))).collect();
         sizes.sort_by(|a, b| b.1.cmp(&a.1).then(a.0.name.cmp(b.0.name)));
@@ -315,7 +334,7 @@ impl LauncherUi {
                 .new_child(egui::UiBuilder::new().id_salt("app-sizes-total").max_rect(rect).layout(egui::Layout::left_to_right(egui::Align::Center)));
             if storage.measuring {
                 // Folders are being walked off this thread: the list below is empty until then.
-                line.add(egui::Spinner::new().size(16.0).color(t.muted));
+                crate::widgets::busy_spinner(&mut line, Some(16.0), Some(t.muted));
                 line.label(RichText::new(tl!("Measuring…")).color(t.muted));
             } else {
                 let total = human_bytes(sizes.iter().map(|(_, bytes)| bytes).sum());
@@ -325,11 +344,11 @@ impl LauncherUi {
                     ui.label(RichText::new(count).size(crate::settings_dialog::scaled(ui, 12.0)).color(t.muted));
                 });
             }
-            let height = fill_height(ui, crate::settings_dialog::scaled(ui, APP_ROWS_SHOWN * APP_ROW_H));
+            let height = fill_height(ui, APP_ROWS_SHOWN * crate::settings_dialog::row_scaled(ui, APP_ROW_H));
             card_scroll(ui, "app-sizes", height, |ui| {
                 for (app, bytes) in &sizes {
                     let (rect, _) =
-                        ui.allocate_exact_size(vec2(ui.available_width(), crate::settings_dialog::scaled(ui, APP_ROW_H)), egui::Sense::hover());
+                        ui.allocate_exact_size(vec2(ui.available_width(), crate::settings_dialog::row_scaled(ui, APP_ROW_H)), egui::Sense::hover());
                     let mut line =
                         ui.new_child(egui::UiBuilder::new().id_salt(app.id).max_rect(rect).layout(egui::Layout::left_to_right(egui::Align::Center)));
                     if let Some(image) = crate::icons::app_image(line.ctx(), app.id, true) {
@@ -339,24 +358,25 @@ impl LauncherUi {
                     line.label(app.name);
                     let job = self.entry(app.id).and_then(|entry| entry.job);
                     let support = storage.app_moves.iter().find(|(id, _)| id == app.id).map_or(MoveSupport::No, |(_, support)| *support);
-                    let reason = if job.is_some() { Some(tl!("Wait until this app's current job has finished.")) } else { support.reason() };
                     line.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
                         ui.add_space(8.0);
-                        ui.add_enabled_ui(reason.is_none(), |ui| {
-                            let name = fmt(tl!("Move {name}"), &[("name", app.name)]);
-                            let button = widgets::labelled_button(ui, tl!("Move"), &name, Kind::Secondary, 76.0);
-                            if let Some(reason) = reason {
-                                button.clone().on_disabled_hover_text(reason);
-                            } else if let Some(hint) = support.hint() {
-                                button.clone().on_hover_text(hint);
-                            }
-                            if button.clicked()
-                                && let Some(folder) = host.pick_folder(None)
-                            {
-                                moves.push(Command::Move { app: app.id.to_owned(), folder });
-                            }
-                        });
-                        ui.add_space(8.0);
+                        if support.movable() {
+                            ui.add_enabled_ui(job.is_none(), |ui| {
+                                let name = fmt(tl!("Move {name}"), &[("name", app.name)]);
+                                let button = widgets::labelled_button(ui, tl!("Move"), &name, Kind::Secondary, 76.0);
+                                if job.is_some() {
+                                    button.clone().on_disabled_hover_text(tl!("Wait until this app's current job has finished."));
+                                } else if let Some(hint) = support.hint() {
+                                    button.clone().on_hover_text(hint);
+                                }
+                                if button.clicked()
+                                    && let Some(folder) = host.pick_folder(None)
+                                {
+                                    moves.push(Command::Move { app: app.id.to_owned(), folder });
+                                }
+                            });
+                            ui.add_space(8.0);
+                        }
                         let size = if job == Some(JobPhase::Moving) { tl!("Moving…").to_owned() } else { human_bytes(*bytes) };
                         ui.label(RichText::new(size).monospace().size(crate::settings_dialog::scaled(ui, 12.0)).color(t.muted));
                     });

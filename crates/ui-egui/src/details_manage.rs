@@ -11,9 +11,11 @@
 //! - Uninstall is last, set apart, and marked by more than colour (its own place and the "…"
 //!   that says it asks first).
 
-use egui::{RichText, Ui};
+use snipe_hub_core::PackageKind;
+use snipe_hub_core::format_switch::FormatSwitch;
 use snipe_hub_core::protocol::{Command, VersionTrack};
 use snipe_hub_core::status::AppStatus;
+use egui::{RichText, Ui};
 
 use crate::app::{Dialog, LauncherUi};
 use crate::details_wide::fact_row;
@@ -34,6 +36,8 @@ pub(crate) enum InstalledAction {
     Reveal,
     DesktopShortcut,
     Reinstall,
+    /// Install the app in this other format, then remove the old copy (`Command::SwitchFormat`).
+    SwitchFormat(PackageKind),
     Uninstall,
 }
 
@@ -48,8 +52,34 @@ impl LauncherUi {
         if *status == AppStatus::UpToDate && entry.installs_here(self.platform) {
             actions.push((InstalledAction::Reinstall, tl!("Reinstall")));
         }
+        if let Some(switch) = self.format_switch(entry) {
+            let label = match switch.to {
+                PackageKind::Flatpak => tl!("Switch to Flatpak…"),
+                _ => tl!("Switch to AppImage…"),
+            };
+            actions.push((InstalledAction::SwitchFormat(switch.to), label));
+        }
         actions.push((InstalledAction::Uninstall, tl!("Uninstall…")));
         actions
+    }
+
+    /// The switch to the preferred format (Settings > "Install new apps as") that `entry`'s
+    /// installed copy can make now, as [`snipe_hub_core::format_switch::format_switch`]
+    /// decides: none while a job runs on it, or while it follows other than the latest release.
+    pub(crate) fn format_switch(&self, entry: &AppEntry) -> Option<FormatSwitch> {
+        // A pinned version or the nightly track installs only its own release, which the backend
+        // checks: the switch goes to the latest release, so it isn't offered there.
+        let stable = self.settings.versions.get(entry.app.id).is_none_or(|track| *track == VersionTrack::Stable);
+        if !self.caps.manage_apps || entry.job.is_some() || !stable {
+            return None;
+        }
+        snipe_hub_core::format_switch::format_switch(
+            entry.app,
+            entry.installed.as_ref()?,
+            entry.release()?,
+            self.platform?,
+            &self.settings.preferred_kinds,
+        )
     }
 
     pub(crate) fn run_installed(&mut self, action: InstalledAction, id: &str) {
@@ -61,6 +91,7 @@ impl LauncherUi {
             InstalledAction::Reveal => self.act_command(Command::Reveal { app: id.to_string() }),
             InstalledAction::DesktopShortcut => self.act_command(Command::CreateDesktopShortcut { app: id.to_string() }),
             InstalledAction::Reinstall => self.install_app(id),
+            InstalledAction::SwitchFormat(to) => self.dialog = Some(Dialog::SwitchFormat { app: id.to_string(), to }),
             InstalledAction::Uninstall => self.dialog = Some(Dialog::ConfirmUninstall(id.to_string())),
         }
     }

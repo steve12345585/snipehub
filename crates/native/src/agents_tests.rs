@@ -1,5 +1,7 @@
 use serde_json::{Value, json};
 
+use snipe_hub_core::InstallSource;
+
 use super::*;
 
 fn app(id: &str) -> &'static CraftApp {
@@ -10,18 +12,44 @@ fn read(p: &Path) -> Value {
     serde_json::from_slice(&std::fs::read(p).unwrap()).unwrap()
 }
 
+fn detected_copy(location: &Path, source: InstallSource) -> snipe_hub_core::Installed {
+    snipe_hub_core::Installed {
+        version: None,
+        source,
+        location: location.to_str().unwrap().into(),
+        package: None,
+        externally_managed: false,
+        origin: None,
+        installation: None,
+    }
+}
+
+/// Gives the file at `path` execute permission for the user running the test, where the system
+/// has one. Nobody else needs to run a test fixture.
+fn make_executable(path: &Path) {
+    #[cfg(unix)]
+    {
+        use std::os::unix::fs::PermissionsExt;
+        std::fs::set_permissions(path, std::fs::Permissions::from_mode(0o700)).unwrap();
+    }
+    #[cfg(not(unix))]
+    let _ = path;
+}
+
 #[test]
 fn the_app_list_has_every_app_with_a_cli_started_as_plain_mcp() {
     let dir = tempfile::tempdir().unwrap();
     let cli = |name: &str| dir.path().join(name);
-    std::fs::write(cli("photocraft-cli.exe"), []).unwrap();
-    std::fs::write(cli("vectorcraft-cli.exe"), []).unwrap();
-    let apps: Vec<_> =
-        ["photocraft", "vectorcraft", "wordcraft"].into_iter().filter_map(|id| native_entry(app(id), cli(id).to_str().unwrap())).collect();
+    std::fs::write(cli("snipephoto-cli.exe"), []).unwrap();
+    std::fs::write(cli("snipevector-cli.exe"), []).unwrap();
+    let apps: Vec<_> = ["snipephoto", "snipevector", "snipepad"]
+        .into_iter()
+        .filter_map(|id| native_entry(app(id), &detected_copy(&cli(id), InstallSource::Msi)))
+        .collect();
     assert_eq!(apps.len(), 2, "apps without a CLI are left out");
-    assert_eq!((apps[0].id.as_str(), apps[0].name.as_str()), ("photocraft", "PhotoCraft"));
-    assert_eq!(apps[0].command, cli("photocraft-cli.exe"));
-    // Every app's plain `mcp` works in its open window when it may: no per-app arguments.
+    assert_eq!((apps[0].id.as_str(), apps[0].name.as_str()), ("snipephoto", "PhotoCraft"));
+    assert_eq!(apps[0].command, cli("snipephoto-cli.exe"));
+    // The same command for every app; the list adds the workspace folder (`agents_workspace`).
     assert!(apps.iter().all(|a| a.args == ["mcp"]), "{apps:?}");
     // Written in the gateway's format, which the gateway reads back the same.
     let list = dir.path().join("list");
@@ -39,14 +67,16 @@ fn the_app_list_has_every_app_with_a_cli_started_as_plain_mcp() {
 fn an_app_left_out_of_the_list_is_still_remembered_as_found() {
     let dir = tempfile::tempdir().unwrap();
     let cli = |name: &str| dir.path().join(name);
-    std::fs::write(cli("photocraft-cli.exe"), []).unwrap();
-    std::fs::write(cli("vectorcraft-cli.exe"), []).unwrap();
-    let services: Vec<_> = ["photocraft", "vectorcraft"].into_iter().filter_map(|id| native_entry(app(id), cli(id).to_str().unwrap())).collect();
+    std::fs::write(cli("snipephoto-cli.exe"), []).unwrap();
+    std::fs::write(cli("snipevector-cli.exe"), []).unwrap();
+    let services: Vec<_> =
+        ["snipephoto", "snipevector"].into_iter().filter_map(|id| native_entry(app(id), &detected_copy(&cli(id), InstallSource::Msi))).collect();
     let list = dir.path().join("list");
-    let only_vectorcraft = crate::agents_access::Access::new(false, vec!["vectorcraft".into()]);
-    write_allowed(&list, &only_vectorcraft, &services).unwrap();
+    let workspace = Workspace { folder: Some(dir.path().join("work")), per_app: true };
+    let only_vectorcraft = crate::agents_access::Access::new(false, vec!["snipevector".into()]);
+    write_allowed(&list, &only_vectorcraft, &workspace, &services).unwrap();
     let (listed, _) = snipe_ai_agents::load(&list).unwrap().unwrap();
-    assert!(listed.iter().all(|entry| entry.id != "photocraft"), "an app left out is not in the list agents read: {listed:?}");
+    assert!(listed.iter().all(|entry| entry.id != "snipephoto"), "an app left out is not in the list agents read: {listed:?}");
     let ids = |apps: Vec<AppEntry>| apps.into_iter().map(|entry| entry.id).collect::<std::collections::BTreeSet<_>>();
     assert_eq!(ids(found_before(&list)), ids(services.clone()), "every app found is remembered");
     // A folder written before the launcher kept this: the list is all there is.
@@ -55,7 +85,7 @@ fn an_app_left_out_of_the_list_is_still_remembered_as_found() {
     assert_eq!(ids(found_before(&older)), ids(services.clone()));
     // The found apps could not be written while the list was: what the list names is still known.
     let stale = dir.path().join("stale");
-    write_allowed(&stale, &only_vectorcraft, &services[1..]).unwrap();
+    write_allowed(&stale, &only_vectorcraft, &workspace, &services[1..]).unwrap();
     write_apps(&stale, &services).unwrap();
     assert_eq!(ids(found_before(&stale)), ids(services));
 }
@@ -71,7 +101,7 @@ fn flatpak_apps_use_the_bundled_cli_in_the_detected_installation() {
     std::fs::write(
         &flatpak,
         r#"#!/bin/sh
-if [ "$*" = 'info --installation=extra --show-location ai.storyteller.photocraft' ]; then
+if [ "$*" = 'info --installation=extra --show-location com.snipebrowser.snipephoto' ]; then
     printf '%s\n' "${0%/*}/deployed app"
 else
     exit 1
@@ -83,12 +113,12 @@ fi
     let bin = dir.path().join("deployed app/files/bin");
     std::fs::create_dir_all(&bin).unwrap();
 
-    let app = app("photocraft");
+    let app = app("snipephoto");
     let installed = Installed {
         version: None,
         source: InstallSource::Flatpak,
-        location: "ai.storyteller.photocraft".into(),
-        package: Some("ai.storyteller.photocraft".into()),
+        location: "com.snipebrowser.snipephoto".into(),
+        package: Some("com.snipebrowser.snipephoto".into()),
         externally_managed: false,
         origin: None,
         installation: Some("extra".into()),
@@ -96,16 +126,16 @@ fi
     let probe = |cmd| crate::process::run_command(cmd, "flatpak", std::time::Duration::from_secs(3));
     assert!(flatpak_entry(app, &installed, flatpak.clone(), Vec::new(), &[], probe).is_none(), "a GUI-only package is left out");
 
-    std::fs::write(bin.join("photocraft-cli"), []).unwrap();
+    std::fs::write(bin.join("snipephoto-cli"), []).unwrap();
     let entry = flatpak_entry(app, &installed, flatpak.clone(), Vec::new(), &[], probe).unwrap();
     let list = dir.path().join("list");
     write_apps(&list, &[entry]).unwrap();
     let (apps, skipped) = snipe_ai_agents::load(&list).unwrap().unwrap();
     assert!(skipped.is_empty());
     let entry = &apps[0];
-    assert_eq!(entry.id, "photocraft");
+    assert_eq!(entry.id, "snipephoto");
     assert_eq!(entry.command, flatpak);
-    assert_eq!(entry.args, ["run", "--installation=extra", "--command=photocraft-cli", "ai.storyteller.photocraft", "mcp"]);
+    assert_eq!(entry.args, ["run", "--installation=extra", "--command=snipephoto-cli", "com.snipebrowser.snipephoto", "mcp"]);
 
     let fail = |_| Err("flatpak timed out".into());
     let current_args = vec!["--env=CRAFT_FLAGS=AI-MCP,AI-MODELS".into()];
@@ -122,7 +152,7 @@ fi
     elsewhere.args[1] = "--installation=elsewhere".into();
     let matched = flatpak_entry(app, &installed, flatpak.clone(), Vec::new(), &[&elsewhere, entry], fail).unwrap();
     assert_eq!(matched.args, entry.args);
-    std::fs::remove_file(bin.join("photocraft-cli")).unwrap();
+    std::fs::remove_file(bin.join("snipephoto-cli")).unwrap();
     assert!(flatpak_entry(app, &installed, flatpak, Vec::new(), &[entry], probe).is_none(), "a successful probe proves the CLI is gone");
 }
 
@@ -131,7 +161,7 @@ fi
 fn flatpak_launches_read_the_live_registry_without_write_access() {
     let temp = tempfile::tempdir().unwrap();
     let config = temp.path().join("XDG config");
-    let dir = config.join("ArtCraft/mcp");
+    let dir = config.join("SnipeHub/mcp");
     let args = flatpak_consent_args(&config, &dir, None).unwrap();
     let canonical = dir.canonicalize().unwrap();
     let path = canonical.to_str().unwrap();
@@ -149,7 +179,7 @@ fn flatpak_launches_read_the_live_registry_without_write_access() {
 fn flatpak_agent_args_preserve_ordinary_feature_overrides() {
     let temp = tempfile::tempdir().unwrap();
     let config = temp.path();
-    let dir = config.join("ArtCraft/mcp");
+    let dir = config.join("SnipeHub/mcp");
     let models = craft_flags::AI_MODELS.id;
     let mcp = craft_flags::AI_MCP.id;
     let prefix = format!("--env={}=", craft_flags::ENV);
@@ -168,7 +198,7 @@ fn flatpak_agent_args_preserve_ordinary_feature_overrides() {
 fn flatpak_does_not_share_an_overridden_registry() {
     let temp = tempfile::tempdir().unwrap();
     let config = temp.path().join("config");
-    let dir = temp.path().join("other/ArtCraft/mcp");
+    let dir = temp.path().join("other/SnipeHub/mcp");
     assert!(flatpak_consent_args(&config, &dir, None).is_none());
     assert!(flatpak_registry_args(&config, &dir, None).unwrap_err().contains(DIR_ENV));
     assert!(!dir.exists(), "the override is left alone");
@@ -179,7 +209,7 @@ fn flatpak_does_not_share_an_overridden_registry() {
 fn flatpak_does_not_follow_symlinks_below_the_config_root() {
     use std::os::unix::fs::symlink;
 
-    for component in ["ArtCraft", "ArtCraft/mcp"] {
+    for component in ["SnipeHub", "SnipeHub/mcp"] {
         let temp = tempfile::tempdir().unwrap();
         let config = temp.path().join("config");
         let outside = temp.path().join("outside");
@@ -188,7 +218,7 @@ fn flatpak_does_not_follow_symlinks_below_the_config_root() {
         std::fs::create_dir(&outside).unwrap();
         symlink(&outside, &link).unwrap();
 
-        let result = flatpak_registry_args(&config, &config.join("ArtCraft/mcp"), None);
+        let result = flatpak_registry_args(&config, &config.join("SnipeHub/mcp"), None);
         assert_eq!(result, Err(FLATPAK_REGISTRY_SETUP_FAILED), "{component} points outside the registry");
         assert_eq!(std::fs::read_dir(outside).unwrap().count(), 0, "the target is left alone");
     }
@@ -205,8 +235,8 @@ fn flatpak_can_share_the_registry_under_a_relocated_config_root() {
     std::fs::create_dir(&target).unwrap();
     symlink(&target, &config).unwrap();
 
-    let args = flatpak_consent_args(&config, &config.join("ArtCraft/mcp"), None).unwrap();
-    let registry = target.join("ArtCraft/mcp").canonicalize().unwrap();
+    let args = flatpak_consent_args(&config, &config.join("SnipeHub/mcp"), None).unwrap();
+    let registry = target.join("SnipeHub/mcp").canonicalize().unwrap();
     assert!(args.contains(&format!("--filesystem={}:ro", registry.display())));
 }
 
@@ -325,14 +355,14 @@ fn unregister_leaves_a_file_without_our_entry_untouched() {
     assert_eq!(std::fs::read_to_string(&p).unwrap(), text);
 }
 
-/// A person's own `Snipe` entry (another command, other arguments, its own environment) is
+/// A person's own `SnipeHub` entry (another command, other arguments, its own environment) is
 /// never replaced by Add, and neither Remove nor turning agents off deletes it.
 #[test]
-fn an_artcraft_entry_the_launcher_did_not_write_is_kept() {
+fn an_snipe_entry_the_launcher_did_not_write_is_kept() {
     let dir = tempfile::tempdir().unwrap();
     let gw = dir.path().join(format!("snipe-ai-mcp{}", std::env::consts::EXE_SUFFIX));
     let theirs = [
-        json!({"command": "node", "args": ["my-artcraft.js"]}),
+        json!({"command": "node", "args": ["my-snipe.js"]}),
         json!({"url": "http://localhost:9000/mcp"}),
         json!({"command": gw.to_string_lossy(), "args": ["--stdio", "--verbose"]}),
         json!({"command": gw.to_string_lossy(), "args": ["--stdio"], "env": {"TOKEN": "x"}}),
@@ -436,16 +466,120 @@ fn a_gateway_of_the_same_size_but_other_bytes_replaces_the_copy() {
 }
 
 #[test]
-fn ai_agents_are_on_by_default_and_respect_explicit_opt_out() {
+fn streaming_gateway_comparison_handles_multi_chunk_and_short_reads() {
+    struct Chunked<'a> {
+        bytes: &'a [u8],
+        step: usize,
+    }
+    impl std::io::Read for Chunked<'_> {
+        fn read(&mut self, buf: &mut [u8]) -> std::io::Result<usize> {
+            let n = self.bytes.len().min(buf.len()).min(self.step);
+            buf[..n].copy_from_slice(&self.bytes[..n]);
+            self.bytes = &self.bytes[n..];
+            Ok(n)
+        }
+    }
+
+    let data: Vec<u8> = (0..(COMPARE_BUF_SIZE * 2 + 137)).map(|i| (i % 251) as u8).collect();
+    let mut tail_diff = data.clone();
+    *tail_diff.last_mut().unwrap() ^= 0xff;
+    let mut head_diff = data.clone();
+    head_diff[0] ^= 0xff;
+
+    assert!(readers_equal(Chunked { bytes: &[], step: 7 }, Chunked { bytes: &[], step: 19 }).unwrap());
+    assert!(readers_equal(Chunked { bytes: &data, step: 7 }, Chunked { bytes: &data, step: 19 }).unwrap());
+    assert!(!readers_equal(Chunked { bytes: &data, step: 7 }, Chunked { bytes: &tail_diff, step: 19 }).unwrap());
+    assert!(!readers_equal(Chunked { bytes: &data, step: 7 }, Chunked { bytes: &head_diff, step: 19 }).unwrap());
+    assert!(!readers_equal(Chunked { bytes: &data, step: 7 }, Chunked { bytes: &data[..data.len() - 1], step: 19 }).unwrap());
+    assert!(!readers_equal(Chunked { bytes: &data[..data.len() - 1], step: 7 }, Chunked { bytes: &data, step: 19 }).unwrap());
+
+    let src_dir = tempfile::tempdir().unwrap();
+    let dir = tempfile::tempdir().unwrap();
+    let src = src_dir.path().join("snipe-ai-mcp");
+    std::fs::write(&src, &data).unwrap();
+    let copy = install_gateway(&src, dir.path()).unwrap();
+    assert_eq!(std::fs::read(&copy).unwrap(), data);
+    // Change only the last byte past two 64 KiB chunks: detected and refreshed.
+    std::fs::write(&src, &tail_diff).unwrap();
+    install_gateway(&src, dir.path()).unwrap();
+    assert_eq!(std::fs::read(&copy).unwrap(), tail_diff);
+}
+
+#[test]
+fn ai_agents_are_off_by_default_and_respect_the_flag() {
     let default_flags = craft_flags::Flags::from_parts(None, None);
-    assert!(flag_on_in(&default_flags), "AI agents stay visible on Stable without flags.toml (#1654)");
+    assert!(!flag_on_in(&default_flags), "AI agents stay hidden without flags.toml");
 
-    let file_off = craft_flags::Flags::from_parts(Some("[flags]\nAI-MCP = false\n"), None);
-    assert!(!flag_on_in(&file_off), "explicit AI-MCP = false hides AI agents");
+    let file_on = craft_flags::Flags::from_parts(Some("[flags]\nAI-MCP = true\n"), None);
+    assert!(flag_on_in(&file_on), "AI-MCP = true shows AI agents");
 
-    let env_off = craft_flags::Flags::from_parts(None, Some("-AI-MCP"));
-    assert!(!flag_on_in(&env_off), "CRAFT_FLAGS=-AI-MCP hides AI agents");
+    let env_off = craft_flags::Flags::from_parts(Some("[flags]\nAI-MCP = true\n"), Some("-AI-MCP"));
+    assert!(!flag_on_in(&env_off), "CRAFT_FLAGS=-AI-MCP overrides the file");
 
     let env_re_enables = craft_flags::Flags::from_parts(Some("[flags]\nAI-MCP = false\n"), Some("AI-MCP"));
     assert!(flag_on_in(&env_re_enables), "CRAFT_FLAGS=AI-MCP overrides file opt-out");
+}
+
+#[test]
+fn a_macos_bundle_contributes_its_bundled_cli_to_the_app_list() {
+    let dir = tempfile::tempdir().unwrap();
+    let bundle = dir.path().join("PhotoCraft.app");
+    let bin = bundle.join("Contents").join("MacOS");
+    std::fs::create_dir_all(&bin).unwrap();
+    let cli = bin.join("snipephoto-cli");
+    std::fs::write(&cli, []).unwrap();
+    make_executable(&cli);
+
+    let entries = installed_apps(|app| (app.id == "snipephoto").then(|| detected_copy(&bundle, InstallSource::MacApp)));
+    assert_eq!(entries.len(), 1);
+    assert_eq!(entries[0].command, cli);
+}
+
+#[cfg(unix)]
+#[test]
+fn a_bundled_cli_that_cannot_run_is_passed_over() {
+    let dir = tempfile::tempdir().unwrap();
+    let bundle = dir.path().join("PhotoCraft.app");
+    let bin = bundle.join("Contents").join("MacOS");
+    std::fs::create_dir_all(&bin).unwrap();
+    let app = CraftApp { former_ids: &["oldcraft"], ..*app("snipephoto") };
+    let copy = detected_copy(&bundle, InstallSource::MacApp);
+    let (current, former) = (bin.join("snipephoto-cli"), bin.join("oldcraft-cli"));
+    std::fs::write(&current, []).unwrap();
+    assert_eq!(cli_path_for(&copy, &app), None, "the only CLI can't run");
+    std::fs::write(&former, []).unwrap();
+    make_executable(&former);
+    assert_eq!(cli_path_for(&copy, &app), Some(former.clone()), "it doesn't hide one that can");
+    // others may run it, its owner (this user) may not, unless it is root with the right to
+    use std::os::unix::fs::PermissionsExt;
+    std::fs::set_permissions(&current, std::fs::Permissions::from_mode(0o611)).unwrap();
+    let may_run = rustix::fs::access(&current, rustix::fs::Access::EXEC_OK).is_ok();
+    let expected = if may_run { &current } else { &former };
+    assert_eq!(cli_path_for(&copy, &app).as_ref(), Some(expected), "nor does one only another user can run");
+    make_executable(&current);
+    assert_eq!(cli_path_for(&copy, &app), Some(current), "the current name comes first");
+}
+
+#[test]
+fn a_cli_beside_a_macos_bundle_is_not_its_cli() {
+    let dir = tempfile::tempdir().unwrap();
+    let bundle = dir.path().join("PhotoCraft.app");
+    std::fs::create_dir_all(bundle.join("Contents").join("MacOS")).unwrap();
+    std::fs::write(dir.path().join("snipephoto-cli"), []).unwrap();
+
+    let entries = installed_apps(|app| (app.id == "snipephoto").then(|| detected_copy(&bundle, InstallSource::MacApp)));
+    assert!(entries.is_empty(), "the CLI must belong to the detected app bundle: {entries:?}");
+}
+
+#[test]
+fn a_non_bundle_install_still_uses_its_sibling_cli() {
+    let dir = tempfile::tempdir().unwrap();
+    let exe = dir.path().join("snipephoto.exe");
+    let cli = dir.path().join("snipephoto-cli.exe");
+    std::fs::write(&exe, []).unwrap();
+    std::fs::write(&cli, []).unwrap();
+
+    let entries = installed_apps(|app| (app.id == "snipephoto").then(|| detected_copy(&exe, InstallSource::Msi)));
+    assert_eq!(entries.len(), 1);
+    assert_eq!(entries[0].command, cli);
 }
