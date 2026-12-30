@@ -267,7 +267,7 @@ fn a_broken_app_list_does_not_grant_agents_access() {
 fn register_creates_a_config_and_keeps_other_servers_and_keys() {
     let dir = tempfile::tempdir().unwrap();
     let fresh = dir.path().join("new").join("mcp.json");
-    let gw = dir.path().join(format!("craft-ai-mcp{}", std::env::consts::EXE_SUFFIX));
+    let gw = dir.path().join(format!("snipe-ai-mcp{}", std::env::consts::EXE_SUFFIX));
     register(&fresh, &gw).unwrap();
     assert_eq!(read(&fresh)["mcpServers"][SERVER_KEY]["args"], json!(["--stdio"]));
     assert!(registered(&fresh, &gw));
@@ -290,7 +290,7 @@ fn register_creates_a_config_and_keeps_other_servers_and_keys() {
 #[test]
 fn a_broken_config_is_never_overwritten() {
     let dir = tempfile::tempdir().unwrap();
-    let gw = dir.path().join("craft-ai-mcp");
+    let gw = dir.path().join("snipe-ai-mcp");
     for (name, text) in [("bad.json", "{ not json"), ("array.json", "[1,2]"), ("servers.json", r#"{"mcpServers":[1]}"#)] {
         let p = dir.path().join(name);
         std::fs::write(&p, text).unwrap();
@@ -330,7 +330,7 @@ fn unregister_leaves_a_file_without_our_entry_untouched() {
 #[test]
 fn an_artcraft_entry_the_launcher_did_not_write_is_kept() {
     let dir = tempfile::tempdir().unwrap();
-    let gw = dir.path().join(format!("craft-ai-mcp{}", std::env::consts::EXE_SUFFIX));
+    let gw = dir.path().join(format!("snipe-ai-mcp{}", std::env::consts::EXE_SUFFIX));
     let theirs = [
         json!({"command": "node", "args": ["my-artcraft.js"]}),
         json!({"url": "http://localhost:9000/mcp"}),
@@ -384,7 +384,7 @@ fn every_client_has_a_name_and_paths() {
 fn the_gateway_is_copied_once_and_refreshed_when_it_changes() {
     let src_dir = tempfile::tempdir().unwrap();
     let dir = tempfile::tempdir().unwrap();
-    let src = src_dir.path().join("craft-ai-mcp");
+    let src = src_dir.path().join("snipe-ai-mcp");
     std::fs::write(&src, b"v1").unwrap();
     let copy = install_gateway(&src, dir.path()).unwrap();
     assert_eq!(copy, gateway_copy(dir.path()));
@@ -408,7 +408,7 @@ fn the_gateway_copy_is_executable() {
     use std::os::unix::fs::PermissionsExt;
     let src_dir = tempfile::tempdir().unwrap();
     let dir = tempfile::tempdir().unwrap();
-    let src = src_dir.path().join("craft-ai-mcp");
+    let src = src_dir.path().join("snipe-ai-mcp");
     std::fs::write(&src, b"#!/bin/sh\n").unwrap();
     let copy = install_gateway(&src, dir.path()).unwrap();
     assert_eq!(std::fs::metadata(&copy).unwrap().permissions().mode() & 0o111, 0o111);
@@ -423,7 +423,7 @@ fn the_gateway_copy_is_executable() {
 fn a_gateway_of_the_same_size_but_other_bytes_replaces_the_copy() {
     let src_dir = tempfile::tempdir().unwrap();
     let dir = tempfile::tempdir().unwrap();
-    let src = src_dir.path().join("craft-ai-mcp");
+    let src = src_dir.path().join("snipe-ai-mcp");
     std::fs::write(&src, b"aaaa").unwrap();
     let copy = install_gateway(&src, dir.path()).unwrap();
     // A new build of the same size whose timestamp is older than the copy.

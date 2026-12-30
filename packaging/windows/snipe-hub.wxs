@@ -153,9 +153,9 @@
       <Component Id="SnipeHubApp" Directory="INSTALLFOLDER" Guid="355166DB-58B1-50A0-621B-501F2B8045BC">
         <File Id="SnipeHubNotice" Source="$(var.BinDir)\NOTICE" KeyPath="no" />
         <File Id="SnipeHubExe" Source="$(var.BinDir)\snipe-hub.exe" KeyPath="no" />
-        <!-- The craft-ai-mcp gateway the launcher ships (Settings › AI agents). Every upgrade is a major
+        <!-- The snipe-ai-mcp gateway the launcher ships (Settings › AI agents). Every upgrade is a major
              upgrade, so a file added to this component is installed and removed with it. -->
-        <File Id="SnipeHubMcpGatewayExe" Source="$(var.BinDir)\craft-ai-mcp.exe" KeyPath="no" />
+        <File Id="SnipeHubMcpGatewayExe" Source="$(var.BinDir)\snipe-ai-mcp.exe" KeyPath="no" />
         <!-- Read back by the next version's installer and by the launcher (self_update.rs). -->
         <RegistryValue Root="HKCU" Key="Software\Snipe Group Limited\SnipeHub" Name="InstallDir" Value="[INSTALLFOLDER]" Type="string" KeyPath="yes" />
         <RegistryValue Root="HKCU" Key="Software\Snipe Group Limited\SnipeHub" Name="DesktopShortcutChoice" Value="[DESKTOPSHORTCUTCHOICE]" Type="string" />

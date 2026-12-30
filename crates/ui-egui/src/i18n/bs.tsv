@@ -422,7 +422,7 @@ snipematerial	Preview materials in 2D and on 3D models.	Pregledajte materijale u
 	Save	Sačuvaj
 	Separate flags with spaces. Quote a value that has spaces in it.	Odvojite opcije razmacima. Vrijednost koja sadrži razmake stavite pod navodnike.
 	Simultaneous downloads	Istovremena preuzimanja
-	The AI gateway (craft-ai-mcp) is not installed beside the launcher.	AI gateway (craft-ai-mcp) nije instaliran pored pokretača.
+	The AI gateway (snipe-ai-mcp) is not installed beside the launcher.	AI gateway (snipe-ai-mcp) nije instaliran pored pokretača.
 	Waiting for another download…	Čeka se drugo preuzimanje…
 	{latest} is out, but SnipeHub can't install it over this copy.	Izašla je verzija {latest}, ali SnipeHub je ne može instalirati preko ove kopije.
 	{name} launch options	{name}: opcije pokretanja

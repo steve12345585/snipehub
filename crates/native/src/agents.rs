@@ -1,9 +1,9 @@
 //! AI agents and the Craft apps: one switch in Settings, and one entry in each MCP client.
 //!
 //! With the switch on, the launcher writes the installed apps and their CLIs into
-//! `ArtCraft/mcp/apps.json` (the list the `craft-ai-mcp` gateway reads, see
+//! `ArtCraft/mcp/apps.json` (the list the `snipe-ai-mcp` gateway reads, see
 //! `docs/CRAFT-AI-MCP.md` in storytold/craft-ai-integrations), and can add one stdio entry,
-//! `Snipe` → `craft-ai-mcp --stdio`, to Claude Desktop, Claude Code, Cursor and LM Studio.
+//! `Snipe` → `snipe-ai-mcp --stdio`, to Claude Desktop, Claude Code, Cursor and LM Studio.
 //! Through that one entry an agent reaches every installed app, without one entry per app.
 //!
 //! Turning the switch off removes the list and the entries this module added. A client
@@ -364,17 +364,17 @@ fn cli_path_for(location: &str, app: &CraftApp) -> Option<PathBuf> {
     None
 }
 
-/// Names another `craft-ai-mcp` than the one beside the launcher (development, tests).
+/// Names another `snipe-ai-mcp` than the one beside the launcher (development, tests).
 pub const GATEWAY_PATH_ENV: &str = "SNIPE_HUB_GATEWAY_PATH";
 
-/// The `craft-ai-mcp` gateway the launcher ships beside itself, or [`GATEWAY_PATH_ENV`].
+/// The `snipe-ai-mcp` gateway the launcher ships beside itself, or [`GATEWAY_PATH_ENV`].
 pub fn locate_gateway() -> Option<PathBuf> {
     if let Some(p) = std::env::var_os(GATEWAY_PATH_ENV).filter(|p| !p.is_empty()) {
         let p = PathBuf::from(p);
         return p.is_file().then_some(p);
     }
     let dir = std::env::current_exe().ok()?.parent()?.to_path_buf();
-    ["craft-ai-mcp.exe", "craft-ai-mcp"].into_iter().map(|n| dir.join(n)).find(|p| p.is_file())
+    ["snipe-ai-mcp.exe", "snipe-ai-mcp"].into_iter().map(|n| dir.join(n)).find(|p| p.is_file())
 }
 
 /// The folder in [`mcp_dir`] that holds the gateway copy clients start.
@@ -382,7 +382,7 @@ pub const GATEWAY_DIR: &str = "bin";
 
 /// Where the gateway copy lives in `dir`.
 pub fn gateway_copy(dir: &Path) -> PathBuf {
-    dir.join(GATEWAY_DIR).join(format!("craft-ai-mcp{}", std::env::consts::EXE_SUFFIX))
+    dir.join(GATEWAY_DIR).join(format!("snipe-ai-mcp{}", std::env::consts::EXE_SUFFIX))
 }
 
 /// Copy the shipped gateway `src` into `dir`, so client configurations name a path that stays
@@ -502,7 +502,7 @@ pub fn flag_on() -> bool {
 
 const NO_FLAG: &str = "the AI-MCP feature flag is off (Snipe/flags.toml or CRAFT_FLAGS)";
 
-const NO_GATEWAY: &str = "the AI gateway (craft-ai-mcp) is not installed beside the launcher";
+const NO_GATEWAY: &str = "the AI gateway (snipe-ai-mcp) is not installed beside the launcher";
 
 /// Turn agents on (copy the gateway, write the app list) or off (remove the list, every client
 /// entry this module added, and the copy). All clients are tried; the first error is returned.

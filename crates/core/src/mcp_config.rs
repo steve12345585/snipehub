@@ -1,4 +1,4 @@
-//! The configuration an MCP client needs to start the `craft-ai-mcp` gateway, in each format
+//! The configuration an MCP client needs to start the `snipe-ai-mcp` gateway, in each format
 //! clients use, for Settings › AI agents › Copy. Every format names the same one server.
 
 use serde_json::{Value, json};
@@ -49,7 +49,7 @@ pub fn mcp_config(format: McpConfigFormat, gateway: &str) -> String {
 mod tests {
     use super::*;
 
-    const GW: &str = r"C:\Users\a b\AppData\Local\Snipe\mcp\bin\craft-ai-mcp.exe";
+    const GW: &str = r"C:\Users\a b\AppData\Local\Snipe\mcp\bin\snipe-ai-mcp.exe";
 
     #[test]
     fn json_formats_name_the_gateway_with_stdio() {
@@ -66,9 +66,9 @@ mod tests {
     fn codex_toml_escapes_the_path() {
         let t = mcp_config(McpConfigFormat::CodexToml, GW);
         assert!(t.starts_with("[mcp_servers.Snipe]\n"), "{t}");
-        assert!(t.contains(r#"command = "C:\\Users\\a b\\AppData\\Local\\Snipe\\mcp\\bin\\craft-ai-mcp.exe""#), "{t}");
+        assert!(t.contains(r#"command = "C:\\Users\\a b\\AppData\\Local\\Snipe\\mcp\\bin\\snipe-ai-mcp.exe""#), "{t}");
         assert!(t.contains("args = [\"--stdio\"]"), "{t}");
-        let quoted = mcp_config(McpConfigFormat::CodexToml, "/opt/a\"b/craft-ai-mcp");
-        assert!(quoted.contains(r#"command = "/opt/a\"b/craft-ai-mcp""#), "{quoted}");
+        let quoted = mcp_config(McpConfigFormat::CodexToml, "/opt/a\"b/snipe-ai-mcp");
+        assert!(quoted.contains(r#"command = "/opt/a\"b/snipe-ai-mcp""#), "{quoted}");
     }
 }

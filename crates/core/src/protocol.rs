@@ -509,7 +509,7 @@ pub struct McpAccess {
     pub editable: bool,
 }
 
-/// AI agents and the Craft apps: the `craft-ai-mcp` gateway (found beside the launcher?), the
+/// AI agents and the Craft apps: the `snipe-ai-mcp` gateway (found beside the launcher?), the
 /// switch, and the MCP clients.
 #[derive(Clone, Debug, PartialEq)]
 pub struct McpAgents {

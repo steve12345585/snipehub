@@ -80,9 +80,9 @@ rm -rf "$WORK"
 # ---- stage an FHS tree (shared by every format) -------------------------------------------------
 install -Dm755 "$BIN/$PKG" "$STAGE/usr/bin/$PKG"
 "${CROSS_COMPILE:-}strip" "$STAGE/usr/bin/$PKG" 2>/dev/null || true
-# The craft-ai-mcp gateway the launcher ships (Settings › AI agents), beside the launcher.
-install -Dm755 "$BIN/craft-ai-mcp" "$STAGE/usr/bin/craft-ai-mcp"
-"${CROSS_COMPILE:-}strip" "$STAGE/usr/bin/craft-ai-mcp" 2>/dev/null || true
+# The snipe-ai-mcp gateway the launcher ships (Settings › AI agents), beside the launcher.
+install -Dm755 "$BIN/snipe-ai-mcp" "$STAGE/usr/bin/snipe-ai-mcp"
+"${CROSS_COMPILE:-}strip" "$STAGE/usr/bin/snipe-ai-mcp" 2>/dev/null || true
 install -Dm644 "$HERE/$APP_ID.desktop" "$STAGE/usr/share/applications/$APP_ID.desktop"
 mkdir -p "$STAGE/usr/share/metainfo"
 sed -e "s/@VERSION@/$VERSION/g" -e "s/@DATE@/$SNIPE_HUB_BUILD_DATE/g" \

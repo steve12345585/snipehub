@@ -72,7 +72,7 @@ modules:
     build-commands:
       - cargo --offline build --release --locked -p snipe-hub -p snipe-hub-mcp
       - install -Dm755 target/release/snipe-hub /app/bin/snipe-hub
-      - install -Dm755 target/release/craft-ai-mcp /app/bin/craft-ai-mcp
+      - install -Dm755 target/release/snipe-ai-mcp /app/bin/snipe-ai-mcp
       - install -Dm644 NOTICE /app/share/doc/snipe-hub/NOTICE
       - install -Dm644 packaging/linux/com.snipebrowser.snipe-hub.desktop /app/share/applications/com.snipebrowser.snipe-hub.desktop
       - mkdir -p /app/share/icons && cp -R assets/app-icon/hicolor /app/share/icons/

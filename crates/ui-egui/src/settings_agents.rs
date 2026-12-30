@@ -1,5 +1,5 @@
 //! Settings > AI agents: the switch that lets MCP clients reach the installed Craft apps through
-//! the `craft-ai-mcp` gateway, Add or Remove per client, the configuration to copy for any other
+//! the `snipe-ai-mcp` gateway, Add or Remove per client, the configuration to copy for any other
 //! client, and the "MCP config preview" card beside them (Jeremy's design, 05/12).
 //!
 //! Invariants: the switch is the person's consent (off: no agent reaches any app, and the entries
@@ -49,7 +49,7 @@ impl LauncherUi {
         let t = Tokens::get(ui.ctx());
         let agents = self.mcp_agents.clone();
         if !agents.gateway_found {
-            note(ui, tl!("The AI gateway (craft-ai-mcp) is not installed beside the launcher."));
+            note(ui, tl!("The AI gateway (snipe-ai-mcp) is not installed beside the launcher."));
             ui.add_space(8.0);
             // Without the gateway there is nothing to turn on; a switch already on can go off.
             if !agents.enabled {

@@ -1,4 +1,4 @@
-//! `craft-ai-mcp`: the gateway through which MCP clients (Claude, Cursor, LM Studio) reach every
+//! `snipe-ai-mcp`: the gateway through which MCP clients (Claude, Cursor, LM Studio) reach every
 //! installed Craft app. The SnipeHub ships it beside itself; Settings › AI agents copies
 //! it into `ArtCraft/mcp/bin` and registers that copy (`snipe_hub_native::agents`). The
 //! program itself is `snipe_ai_mcp::cli` from storytold/craft-ai-integrations.

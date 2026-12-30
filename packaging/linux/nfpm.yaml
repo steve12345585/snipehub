@@ -70,9 +70,9 @@ contents:
   - src: ${STAGE}/usr/bin/snipe-hub
     dst: /usr/bin/snipe-hub
     file_info: { mode: 0755 }
-  # The craft-ai-mcp gateway the launcher ships (Settings › AI agents).
-  - src: ${STAGE}/usr/bin/craft-ai-mcp
-    dst: /usr/bin/craft-ai-mcp
+  # The snipe-ai-mcp gateway the launcher ships (Settings › AI agents).
+  - src: ${STAGE}/usr/bin/snipe-ai-mcp
+    dst: /usr/bin/snipe-ai-mcp
     file_info: { mode: 0755 }
   - src: ${STAGE}/usr/share/
     dst: /usr/share/

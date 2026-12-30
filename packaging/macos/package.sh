@@ -18,8 +18,8 @@ HERE="$ROOT/packaging/macos"
 
 # ---- app-specific values ----------------------------------------------------------------------
 PKG=snipe-hub          # cargo package and binary
-GATEWAY_PKG=snipe-hub-mcp # cargo package of the craft-ai-mcp gateway the launcher ships
-GATEWAY_BIN=craft-ai-mcp         # its binary, placed beside the launcher in Contents/MacOS
+GATEWAY_PKG=snipe-hub-mcp # cargo package of the snipe-ai-mcp gateway the launcher ships
+GATEWAY_BIN=snipe-ai-mcp         # its binary, placed beside the launcher in Contents/MacOS
 APP_NAME="SnipeHub"   # display name: bundle, executable, icon, DMG volume
 
 ARCH=universal
@@ -62,7 +62,7 @@ echo "==> $APP_NAME $VERSION for macOS ($ARCH), identity: $IDENTITY, notarize: $
 if [[ "$SKIP_BUILD" = 0 ]]; then
   args=()
   for t in "${TARGETS[@]}"; do args+=(--target "$t"); done
-  # The launcher and the craft-ai-mcp gateway it ships (Settings › AI agents).
+  # The launcher and the snipe-ai-mcp gateway it ships (Settings › AI agents).
   (cd "$ROOT" && cargo build --release --locked -p "$PKG" -p "$GATEWAY_PKG" "${args[@]}")
 fi
 
@@ -143,7 +143,7 @@ printf 'APPL????' >"$APP/Contents/PkgInfo"
 xattr -cr "$APP"
 
 # Sign inside-out: nested code first, then the bundle itself (no --deep on the final signature).
-# Nested code: the craft-ai-mcp gateway (a command-line helper, no entitlements) and the main
+# Nested code: the snipe-ai-mcp gateway (a command-line helper, no entitlements) and the main
 # executable; frameworks/helpers would be signed here too.
 sign --options runtime "$APP/Contents/MacOS/$GATEWAY_BIN"
 sign --options runtime --entitlements "$HERE/entitlements.plist" "$APP/Contents/MacOS/$APP_NAME"

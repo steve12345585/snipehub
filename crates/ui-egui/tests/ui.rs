@@ -6267,7 +6267,7 @@ fn ai_agents_switch_and_client_buttons_send_their_commands() {
                 client(McpClient::Cursor, "Cursor", true, true),
                 client(McpClient::LmStudio, "LM Studio", false, false),
             ],
-            gateway: Some("C:/gw/craft-ai-mcp.exe".into()),
+            gateway: Some("C:/gw/snipe-ai-mcp.exe".into()),
         },
     });
     let (mut h, sent) = harness_with(evs, ViewMode::Grid, egui::Theme::Dark, true, 1.0);
@@ -6317,7 +6317,7 @@ fn ai_agents_offer_to_restart_a_client_right_after_adding_it() {
             McpClientState { client: McpClient::ClaudeDesktop, name: "Claude Desktop".into(), installed: true, added, restartable: true },
             McpClientState { client: McpClient::ClaudeCode, name: "Claude Code".into(), installed: true, added, restartable: false },
         ],
-        gateway: Some("C:/gw/craft-ai-mcp.exe".into()),
+        gateway: Some("C:/gw/snipe-ai-mcp.exe".into()),
     };
     let machine = Machine { more: vec![Event::Mcp { agents: agents(false) }], ..Default::default() };
     let (mut h, sent, queue) = versions_harness(machine, None, vec![]);
@@ -6349,7 +6349,7 @@ fn ai_agents_without_the_gateway_offer_no_switch() {
     let (mut h, _sent) = harness_with(evs, ViewMode::Grid, egui::Theme::Dark, true, 1.0);
     h.run_steps(6);
     open_settings_category(&mut h, "MCP connections");
-    h.get_by_label("The AI gateway (craft-ai-mcp) is not installed beside the launcher.");
+    h.get_by_label("The AI gateway (snipe-ai-mcp) is not installed beside the launcher.");
     assert!(h.query_by_label("Allow MCP connections to Craft apps").is_none());
 }
 

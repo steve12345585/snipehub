@@ -63,7 +63,7 @@ modules:
     buildsystem: simple
     build-commands:
       - install -Dm755 bin/snipe-hub /app/bin/snipe-hub
-      - install -Dm755 bin/craft-ai-mcp /app/bin/craft-ai-mcp
+      - install -Dm755 bin/snipe-ai-mcp /app/bin/snipe-ai-mcp
       - install -Dm644 share/applications/com.snipebrowser.snipe-hub.desktop /app/share/applications/com.snipebrowser.snipe-hub.desktop
       # Already has the release's version and date substituted by package.sh.
       - install -Dm644 share/metainfo/com.snipebrowser.snipe-hub.metainfo.xml /app/share/metainfo/com.snipebrowser.snipe-hub.metainfo.xml

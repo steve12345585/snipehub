@@ -30,8 +30,8 @@ $Root = (Resolve-Path (Join-Path $PSScriptRoot '..\..')).Path
 
 # ---- app-specific values ----------------------------------------------------------------------
 $Pkg = 'snipe-hub'          # cargo package and binary
-$GatewayPkg = 'snipe-hub-mcp' # cargo package of the shipped craft-ai-mcp gateway
-$GatewayExe = 'craft-ai-mcp.exe'
+$GatewayPkg = 'snipe-hub-mcp' # cargo package of the shipped snipe-ai-mcp gateway
+$GatewayExe = 'snipe-ai-mcp.exe'
 $AppName = 'SnipeHub'      # display name
 
 function Invoke-Native([string] $What, [scriptblock] $Block) {
@@ -70,7 +70,7 @@ if (-not $SkipBuild) {
   [Environment]::SetEnvironmentVariable($flagVar, '-C target-feature=+crt-static')
   # Fail the build (rather than warn) if the icon/VERSIONINFO can't be embedded.
   $env:SNIPE_HUB_REQUIRE_WINRES = '1'
-  # The launcher and the craft-ai-mcp gateway it ships (Settings › AI agents).
+  # The launcher and the snipe-ai-mcp gateway it ships (Settings › AI agents).
   # Cargo reports the exact core build-script OUT_DIR, including for a fresh cached build.
   # Keep compiler diagnostics visible, but select the verified outputs from this build only.
   Invoke-Native "cargo build ($Target)" {

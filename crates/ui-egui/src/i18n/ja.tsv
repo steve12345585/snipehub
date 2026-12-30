@@ -481,7 +481,7 @@ snipemotion	Classic tweens with eight easing presets and custom ease curves, plu
 	{client} loads its MCP servers only when it starts, so the Craft apps appear after a restart. Restarting closes {client}, including a reply it is still writing.	{client} は起動時にのみ MCP サーバーを読み込むため、Craft アプリは再起動後に表示されます。再起動すると {client} が終了し、作成中の返信も中断されます。
 	Restart {client}	{client} を再起動
 	Restarting {client}…	{client} を再起動しています…
-	The AI gateway (craft-ai-mcp) is not installed beside the launcher.	AI ゲートウェイ (craft-ai-mcp) がランチャーと同じ場所にインストールされていません。
+	The AI gateway (snipe-ai-mcp) is not installed beside the launcher.	AI ゲートウェイ (snipe-ai-mcp) がランチャーと同じ場所にインストールされていません。
 	Let AI agents use Craft apps	AI エージェントに Craft アプリの使用を許可
 	Apps agents can reach: {count}	エージェントが使えるアプリ: {count}
 	Added	追加済み
