@@ -8941,6 +8941,11 @@ version = "0.7.0"
 source = "git+https://github.com/steve12345585/snipe-libs?rev=741a3f9e9e2cd585502ed4b3e78dafea5980ebc4#741a3f9e9e2cd585502ed4b3e78dafea5980ebc4"
 
 [[patch.unused]]
+name = "hayro-jbig2"
+version = "0.3.0"
+source = "git+https://github.com/steve12345585/snipe-libs?rev=741a3f9e9e2cd585502ed4b3e78dafea5980ebc4#741a3f9e9e2cd585502ed4b3e78dafea5980ebc4"
+
+[[patch.unused]]
 name = "hayro-postscript"
 version = "0.1.0"
 source = "git+https://github.com/steve12345585/snipe-libs?rev=741a3f9e9e2cd585502ed4b3e78dafea5980ebc4#741a3f9e9e2cd585502ed4b3e78dafea5980ebc4"
