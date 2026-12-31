@@ -361,7 +361,19 @@ fn same_publisher(ours: &Signer, theirs: &Signer) -> bool {
 #[cfg(windows)]
 pub(super) fn signed_like(reference: &Path, file: &Path) -> Result<(), String> {
     let signer = |path: &Path| verifysign::verify_file(path).map(|s| Signer { subject: s.subject_name(), issuer: s.issuer_name() });
-    let ours = signer(reference).map_err(|e| format!("this copy of SnipeHub isn't signed ({e}), so it can't install for all users"))?;
+    // SNIPE FORK DELTA — do not restore upstream behaviour in future merges. Upstream refuses
+    // when `reference` (this program or the helper) has no verifiable signature, because its
+    // releases are always signed. Snipe ships unsigned packages, so an unsigned reference has no
+    // publisher to compare with: refusing blocked every all-users install ("this copy of
+    // SnipeHub isn't signed ... it can't install for all users"). Same rationale as
+    // held::skips_unsigned_self. A SIGNED reference still enforces the same-publisher check.
+    let ours = match signer(reference) {
+        Ok(signer) => signer,
+        Err(e) => {
+            log::warn!("this program isn't signed ({e}), so {}'s publisher wasn't checked", file.display());
+            return Ok(());
+        }
+    };
     let theirs = signer(file).map_err(|e| format!("{} isn't signed ({e})", file.display()))?;
     if same_publisher(&ours, &theirs) { Ok(()) } else { Err(format!("{} isn't signed by SnipeHub's publisher", file.display())) }
 }

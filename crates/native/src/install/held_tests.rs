@@ -52,8 +52,10 @@ fn the_folders_above_a_held_package_cannot_be_renamed() {
 }
 
 #[test]
-fn only_a_development_build_skips_the_publisher_check_for_an_unsigned_launcher() {
-    assert!(!skips_unsigned_self(false), "a release build must refuse");
+fn an_unsigned_launcher_skips_the_publisher_check_at_any_profile() {
+    // Snipe fork: upstream pinned `false` for release; unsigned releases have no
+    // publisher to compare with, so both profiles skip (see held::skips_unsigned_self).
+    assert!(skips_unsigned_self(false));
     assert!(skips_unsigned_self(true));
 }
 

@@ -286,11 +286,13 @@ fn a_source_being_staged_cannot_be_changed_moved_or_deleted() {
 
 #[cfg(windows)]
 #[test]
-fn an_unsigned_package_is_refused() {
+fn an_unsigned_reference_skips_the_publisher_check() {
+    // Snipe fork: upstream refused here; unsigned releases carry no publisher to compare
+    // with, so the check skips. The same-publisher check still applies to signed programs.
     let dir = tempfile::tempdir().unwrap();
     let unsigned = dir.path().join("unsigned.msi");
     std::fs::write(&unsigned, b"not a signed package").unwrap();
-    assert!(signed_like(&unsigned, &unsigned).is_err());
+    assert!(signed_like(&unsigned, &unsigned).is_ok());
 }
 
 #[test]
@@ -366,12 +368,14 @@ fn the_helper_is_only_ever_the_one_beside_the_launcher() {
 
 #[cfg(windows)]
 #[test]
-fn an_unsigned_helper_is_never_started() {
+fn an_unknown_helper_is_never_started() {
+    // Snipe fork: upstream's unsigned-reference refusal is skipped (see signed_like), so a
+    // planted file now fails the this-build's-helper check instead of the signature check.
     let dir = tempfile::tempdir().unwrap();
     let helper = dir.path().join(HELPER);
     std::fs::write(&helper, b"not a signed program").unwrap();
     let error = checked_helper(&helper, &helper).unwrap_err();
-    assert!(error.contains("isn't signed") && error.contains("Nothing was changed"), "{error}");
+    assert!(error.contains("installer helper") && error.contains("Nothing was changed"), "{error}");
     let error = checked_helper(&helper, &dir.path().join("missing.exe")).unwrap_err();
     assert!(error.contains("couldn't find the installer helper"), "{error}");
 }

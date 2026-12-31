@@ -57,11 +57,18 @@ pub(super) fn check_publisher(app: &CraftApp, file: &Path, all_users: bool) -> R
     super::revocation::check(file)
 }
 
-/// Whether a launcher that can't verify its own signature skips the publisher check: only a
-/// development build (`debug`, from `cfg!(debug_assertions)`). A separate function so a test can
-/// pin that a release build never does.
+/// Whether a launcher that can't verify its own signature skips the publisher check.
+///
+/// SNIPE FORK DELTA — do not restore upstream behaviour in future merges. Upstream returns
+/// `debug` here so release builds refuse when unsigned, because upstream signs every release
+/// (Microsoft Trusted Signing). Snipe ships unsigned packages, so an unsigned launcher has no
+/// publisher to compare with at ANY profile: refusing broke every all-users install (log:
+/// "this copy of SnipeHub isn't signed ... it can't install for all users"). Upstream's own
+/// debug-build precedent (unsigned self can't prove a package's publisher) applies to our
+/// release builds too. `elevated::signed_like` carries the same delta for the helper side.
 const fn skips_unsigned_self(debug: bool) -> bool {
-    debug
+    let _ = debug;
+    true
 }
 
 #[cfg(test)]
