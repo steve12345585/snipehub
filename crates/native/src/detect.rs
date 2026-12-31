@@ -173,11 +173,20 @@ pub(crate) fn appimage_version(name: &str, stems: &[&str]) -> Option<Option<Stri
 #[cfg_attr(not(windows), allow(dead_code))]
 const PUBLISHER: &str = "Snipe Group Limited";
 
+/// SNIPE FORK DELTA — do not restore upstream behaviour in future merges: the first Windows
+/// packages this fork shipped still named upstream's publisher ("Learning Machines LLC", kept in
+/// the apps' .wxs before the rebrand). Accept it as a legacy alias so installs made from those
+/// MSIs still detect; packages built now name [`PUBLISHER`].
+#[cfg_attr(not(windows), allow(dead_code))]
+const LEGACY_PUBLISHER: &str = "Learning Machines LLC";
+
 /// Whether an uninstall entry's `DisplayName` and `Publisher` are `app`'s, under any name its
 /// installers have registered.
 #[cfg_attr(not(windows), allow(dead_code))]
 fn is_installer_entry(app: &CraftApp, display_name: &str, publisher: &str) -> bool {
-    publisher == app.msi_publisher.unwrap_or(PUBLISHER) && app.names().any(|n| n == display_name)
+    let ours = publisher == app.msi_publisher.unwrap_or(PUBLISHER)
+        || (app.msi_publisher.is_none() && publisher == LEGACY_PUBLISHER);
+    ours && app.names().any(|n| n == display_name)
 }
 
 /// Where a Windows install of `app` may keep its exe, in the order to try: the entry's
@@ -378,6 +387,11 @@ impl UninstallFilters {
             let publisher = app.msi_publisher.unwrap_or(PUBLISHER);
             let names = by_publisher.entry(publisher).or_default();
             names.extend(app.names());
+            // SNIPE FORK DELTA: the same names under the legacy publisher (see LEGACY_PUBLISHER).
+            if app.msi_publisher.is_none() {
+                let names = by_publisher.entry(LEGACY_PUBLISHER).or_default();
+                names.extend(app.names());
+            }
         };
         if let Some(app) = only_app {
             add(app);
