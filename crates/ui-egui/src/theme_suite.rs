@@ -31,8 +31,8 @@ use crate::theme::{Palette, Tokens};
 /// The launcher's id in theme files' `apps` blocks.
 pub const APP_ID: &str = "snipe-hub";
 
-const SNIPEHUB_FILE: &[u8] = include_bytes!("../themes/artcraft-launcher.artcraft.json");
-const LEGACY_FILE: &[u8] = include_bytes!("../themes/artcraft-launcher.legacy.json");
+const SNIPEHUB_FILE: &[u8] = include_bytes!("../themes/snipe-hub.artcraft.json");
+const LEGACY_FILE: &[u8] = include_bytes!("../themes/snipe-hub.legacy.json");
 
 /// Where the launcher takes its colours from. Settings > Appearance > Theme.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]

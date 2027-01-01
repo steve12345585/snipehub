@@ -6647,7 +6647,7 @@ dependencies = [
 
 [[package]]
 name = "snipe-hub"
-version = "0.21.4"
+version = "0.21.5"
 dependencies = [
  "eframe",
  "egui",
@@ -6675,7 +6675,7 @@ dependencies = [
 
 [[package]]
 name = "snipe-hub-core"
-version = "0.21.4"
+version = "0.21.5"
 dependencies = [
  "base64 0.22.1",
  "ed25519-dalek 2.2.0",
@@ -6690,7 +6690,7 @@ dependencies = [
 
 [[package]]
 name = "snipe-hub-helper"
-version = "0.21.4"
+version = "0.21.5"
 dependencies = [
  "log",
  "sha2 0.10.9",
@@ -6701,14 +6701,14 @@ dependencies = [
 
 [[package]]
 name = "snipe-hub-mcp"
-version = "0.21.4"
+version = "0.21.5"
 dependencies = [
  "snipe-ai-mcp",
 ]
 
 [[package]]
 name = "snipe-hub-native"
-version = "0.21.4"
+version = "0.21.5"
 dependencies = [
  "craft-flags",
  "craft-nightly",
@@ -6739,7 +6739,7 @@ dependencies = [
 
 [[package]]
 name = "snipe-hub-ui-egui"
-version = "0.21.4"
+version = "0.21.5"
 dependencies = [
  "craft-font-manager",
  "craft-font-store",
@@ -6768,7 +6768,7 @@ dependencies = [
 
 [[package]]
 name = "snipe-hub-web"
-version = "0.21.4"
+version = "0.21.5"
 dependencies = [
  "eframe",
  "egui",
@@ -8581,7 +8581,7 @@ checksum = "ec7a2a501ed189703dba8b08142f057e887dfc4b2cc4db2d343ac6376ba3e0b9"
 
 [[package]]
 name = "xtask"
-version = "0.21.4"
+version = "0.21.5"
 dependencies = [
  "image",
  "jiff 0.2.38",
